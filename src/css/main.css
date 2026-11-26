@@ -457,6 +457,9 @@ button {
 .page-hero .chips {
   margin-top: 28px;
 }
+.page-hero .field .chips {
+  margin-top: 0;
+}
 [data-list] {
   margin-top: 28px;
 }
@@ -1062,6 +1065,9 @@ button {
 .house {
   margin-top: 47px;
 }
+section.house:first-of-type {
+  margin-top: 41px;
+}
 .house__head {
   display: flex;
   flex-wrap: wrap;
@@ -1161,11 +1167,11 @@ button {
   text-underline-offset: 3px;
 }
 .callout {
-  margin-top: 48px;
+  margin-top: 40px;
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 24px 24px;
+  padding: 21px 24px;
   background: var(--cream-soft);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1367,7 +1373,7 @@ fieldset.field legend {
   grid-template-columns: 1.4fr 0.86fr;
   gap: 24px;
   align-items: start;
-  margin-top: 36px;
+  margin-top: 31px;
 }
 .side-stack {
   display: grid;
@@ -1456,6 +1462,12 @@ fieldset.field legend {
 }
 
 /* ---------- Shop page ---------- */
+.shop-hero {
+  padding-top: 70px;
+}
+.shop-hero .chips {
+  margin-top: 16px;
+}
 .shop-hero .h1 {
   font-size: clamp(2.5rem, 8vw, 4rem);
 }
@@ -1528,7 +1540,7 @@ fieldset.field legend {
 .feature {
   background: var(--coffee);
   color: var(--cream);
-  padding-block: 56px 60px;
+  padding-block: 72px 78px;
 }
 .feature__grid {
   display: grid;
@@ -1622,7 +1634,7 @@ fieldset.field legend {
   line-height: 1.1;
 }
 .section--tight {
-  padding-bottom: 56px;
+  padding-block: 56px;
 }
 .service {
   padding: 22px 22px 20px;
@@ -1718,6 +1730,7 @@ fieldset.field legend {
 }
 .timeline {
   position: relative;
+  padding-bottom: 24px;
 }
 .timeline::before {
   content: "";
@@ -1732,7 +1745,7 @@ fieldset.field legend {
   display: grid;
   grid-template-columns: 129px 1fr;
   gap: 0 20px;
-  padding-bottom: 17px;
+  padding-bottom: 25px;
   position: relative;
 }
 .tl-item:last-child {
@@ -1941,6 +1954,12 @@ fieldset.field legend {
 .careers-hero {
   padding-bottom: 48px;
 }
+.events-hero {
+  padding-bottom: 48px;
+}
+section[aria-labelledby="jobs-title"] {
+  padding-block: 60px 40px;
+}
 .perks {
   margin-top: 31px;
   gap: 16px;
@@ -2064,11 +2083,11 @@ fieldset.field legend {
 }
 .post--feature .post__tile {
   aspect-ratio: auto;
-  height: 360px;
+  height: 300px;
 }
 .post--feature .post__tile .boss {
-  width: 180px;
-  height: 180px;
+  width: 150px;
+  height: 150px;
 }
 .post--side .post__tile {
   aspect-ratio: 357 / 175;
@@ -2225,7 +2244,7 @@ fieldset.field legend {
     grid-template-columns: 1fr;
   }
   .post--feature .post__tile {
-    height: 360px;
+    height: 300px;
   }
   .search {
     width: 280px;
