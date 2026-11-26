@@ -1,0 +1,348 @@
+{
+  "_readme": "Mọi nội dung có thể đổi của website nằm ở file này (menu, quà lưu niệm, sự kiện, tuyển dụng, bài viết, đội ngũ, liên hệ). Chỗ nào còn [GIÁ], [SỐ ĐIỆN THOẠI]... là chỗ chủ quán điền số thật. Giá: điền số nguyên (vd 35000) thì web tự hiện '35.000đ'; để null thì hiện [GIÁ]. Sửa xong chạy 'pnpm build'.",
+
+  "site": {
+    "name": "Xô Cafe",
+    "tagline": "Ghé vào. Ngồi xuống. Có em lo.",
+    "baseUrl": "https://qa-io-vn.github.io/xocafe-web/",
+    "basePath": "/xocafe-web/",
+    "ogImage": "assets/og.png",
+    "themeColor": "#F6EEDF"
+  },
+
+  "zalo": {
+    "miniAppUrl": "https://zalo.me/s/3066460489921042826/",
+    "accountName": "Xô Cafe",
+    "qrPlaceholder": "[MÃ QR ZALO]",
+    "qrImage": null
+  },
+
+  "contact": {
+    "address": "93 Marina, Ecopark",
+    "addressLine2": "Văn Giang, Hưng Yên",
+    "landmark": "đối diện sân bóng Edison",
+    "hours": "07:00–23:00 mỗi ngày",
+    "openFrom": "07:00",
+    "openTo": "23:00",
+    "phone": "[SỐ ĐIỆN THOẠI]",
+    "handle": "@xocafe.ecopark",
+    "wifi": "Wi-Fi miễn phí, ổ cắm điện",
+    "mapsQuery": "93 Marina, Ecopark, Văn Giang, Hưng Yên"
+  },
+
+  "forms": {
+    "endpoint": null,
+    "bookingConfirmMinutes": "[SỐ]"
+  },
+
+  "values": [
+    { "icon": "clock", "title": "Chậm", "text": "Pha phin từng ly. Không ai hối, ngồi bao lâu cũng được.", "short": "Pha phin từng ly, không hối." },
+    { "icon": "home", "title": "Mềm", "text": "Ghế sofa, ánh sáng dịu, nhạc nhỏ. Chỗ để ngồi lâu không mỏi.", "short": "Ghế êm, đèn dịu, nhạc nhỏ." },
+    { "icon": "users", "title": "Thân", "text": "Quán xưng em, nhớ món quen của bạn, hỏi han như người nhà.", "short": "Nhớ món quen, hỏi han như người nhà." }
+  ],
+
+  "seats": [
+    { "id": "sofa", "name": "Góc sofa", "text": "Ghế êm, đèn vàng, hợp ngồi đọc sách", "color": "terra" },
+    { "id": "ban-dai", "name": "Bàn dài làm việc", "text": "Ổ cắm từng chỗ, Wi-Fi mạnh", "color": "moss" },
+    { "id": "tang-2", "name": "Tầng 2 yên tĩnh", "text": "Nhạc nhỏ hơn, hợp học bài, họp nhóm", "color": "butter" },
+    { "id": "san", "name": "Sân ngoài trời", "text": "Gió Ecopark, hợp đi cùng thú cưng", "color": "sand" }
+  ],
+
+  "characters": [
+    {
+      "id": "boss",
+      "name": "Boss",
+      "text": "Chiếc ghế đầu tiên của quán. Ai ngồi lên là bị giữ chân.",
+      "quote": "Ngồi đi, vội gì.",
+      "art": "boss"
+    },
+    {
+      "id": "em-nga",
+      "name": "Em Ngả",
+      "text": "Rồng nệm ngủ trên ghế sofa, chuyên trông ca chiều.",
+      "quote": "Năm phút nữa thôi…",
+      "art": "em-nga"
+    },
+    {
+      "id": "em-ngo",
+      "name": "Em Ngơ",
+      "text": "Rồng rêu phụ quầy, hay quên ly cà phê trên sừng.",
+      "quote": "Ơ… mình vừa định làm gì nhỉ?",
+      "art": "em-ngo"
+    }
+  ],
+
+  "menu": {
+    "intro": "Giá và món đang để minh họa, điền thực đơn thật trước khi đưa lên.",
+    "categories": [
+      { "id": "ca-phe", "label": "Cà phê" },
+      { "id": "tra", "label": "Trà & cây" },
+      { "id": "banh", "label": "Bánh" },
+      { "id": "luu-niem", "label": "Đồ lưu niệm" }
+    ],
+    "houses": [
+      {
+        "id": "ca-phe",
+        "title": "Cà phê phin",
+        "by": "Boss pha",
+        "quote": "Ngồi đi, vội gì.",
+        "tone": "terra",
+        "note": null,
+        "items": [
+          { "name": "Cà phê phin đen", "desc": "Đậm, đắng nhẹ, pha phin tại chỗ", "price": null, "color": "terra" },
+          { "name": "Cà phê phin sữa", "desc": "Sữa đặc vừa đủ ngọt", "price": null, "color": "terra", "featured": true },
+          { "name": "Bạc xỉu", "desc": "Nhiều sữa, ít cà phê", "price": null, "color": "butter" },
+          { "name": "Cà phê muối", "desc": "Kem muối béo mặn nhẹ", "price": null, "color": "butter", "featured": true }
+        ]
+      },
+      {
+        "id": "tra",
+        "title": "Trà & cây",
+        "by": "nhà Em Ngơ",
+        "quote": "Ơ… mình vừa định làm gì nhỉ?",
+        "tone": "moss",
+        "note": null,
+        "items": [
+          { "name": "Trà đào cam sả", "desc": "Thanh mát, nhiều miếng đào", "price": null, "color": "moss", "featured": true },
+          { "name": "Trà sen vàng", "desc": "Hương sen, hạt sen bùi", "price": null, "color": "moss" },
+          { "name": "Matcha sữa", "desc": "Matcha đánh tay, sữa tươi", "price": null, "color": "moss" }
+        ]
+      },
+      {
+        "id": "banh",
+        "title": "Bánh & giờ chiều",
+        "by": "nhà Em Ngả",
+        "quote": "Năm phút nữa thôi…",
+        "tone": "butter",
+        "note": "Giờ ngả lưng 14:00–17:00 · ly thứ hai [ƯU ĐÃI]",
+        "items": [
+          { "name": "Bánh chuối nướng", "desc": "Nướng mới mỗi sáng", "price": null, "color": "sand", "featured": true },
+          { "name": "Croissant bơ", "desc": "Giòn vỏ, mềm ruột", "price": null, "color": "sand" }
+        ]
+      }
+    ],
+    "emptyMerch": "Đồ lưu niệm của các em nằm ở trang Quà lưu niệm."
+  },
+
+  "shop": {
+    "intro": "Sổ, bút, ly và cà phê gói mang dấu Xô Cafe. Mua tại quầy, hoặc nhắn Zalo để các em giữ hàng.",
+    "categories": [
+      { "id": "so-but", "label": "Sổ & bút" },
+      { "id": "ly-tui", "label": "Ly & túi" },
+      { "id": "ca-phe-goi", "label": "Cà phê gói" },
+      { "id": "hop-qua", "label": "Hộp quà" }
+    ],
+    "items": [
+      { "name": "Sổ da in tên", "desc": "Bìa da bò, in tên hoặc chữ ký của bạn", "price": null, "color": "terra", "tag": "Làm riêng", "category": "so-but", "cta": "Đặt in tên", "ctaStyle": "dark" },
+      { "name": "Sổ kraft Em Ngả", "desc": "A5, giấy kem, 120 trang", "price": null, "color": "kraft", "tag": null, "category": "so-but", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
+      { "name": "Bút bi Boss", "desc": "Thân gỗ, mực xanh đen", "price": null, "color": "coffee", "tag": null, "category": "so-but", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
+      { "name": "Ly sứ Xô Cafe", "desc": "350 ml, men kem", "price": null, "color": "terra", "tag": "Bán chạy", "category": "ly-tui", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
+      { "name": "Túi vải Có em lo", "desc": "Vải canvas dày, quai dài", "price": null, "color": "moss", "tag": null, "category": "ly-tui", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
+      { "name": "Cà phê rang xay 250 g", "desc": "Gói kraft, hạt rang mộc tại quán", "price": null, "color": "sand", "tag": null, "category": "ca-phe-goi", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
+      { "name": "Bộ sticker ba em", "desc": "12 hình dán chống nước", "price": null, "color": "butter", "tag": null, "category": "so-but", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
+      { "name": "Hộp quà Ngồi xuống", "desc": "Sổ + bút + cà phê gói", "price": null, "color": "terra", "tag": "Quà tặng", "category": "hop-qua", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" }
+    ],
+    "feature": {
+      "eyebrow": "Làm riêng cho bạn",
+      "title": "Sổ da in tên, nhận trong [SỐ] ngày",
+      "text": "Chọn màu da, in tên hoặc một câu ngắn lên bìa. Hợp làm quà sinh nhật, quà cảm ơn đồng nghiệp.",
+      "bullets": [
+        "Chọn màu: nâu cà phê, đất nung, rêu",
+        "In tối đa [SỐ] ký tự",
+        "Đặt từ 10 cuốn: in logo công ty"
+      ],
+      "coverText": "[TÊN CỦA BẠN]"
+    },
+    "services": [
+      { "icon": "pin", "title": "Lấy tại quán", "text": "Giữ hàng 3 ngày sau khi nhắn Zalo." },
+      { "icon": "bag", "title": "Giao trong Ecopark", "text": "[PHÍ GIAO] · nhận trong ngày." },
+      { "icon": "gift", "title": "Gói quà miễn phí", "text": "Kèm thiệp viết tay của các em." }
+    ]
+  },
+
+  "story": {
+    "intro": "Xô Cafe là quán cà phê pha chậm ở Ecopark. Trước đây quán tên Xofa, khách quen gọi tắt là “Xô”, nên quán giữ luôn tên đó. Quán tự xưng là “em”, vì muốn bạn thấy như được người nhà lo cho.",
+    "whyTitle": "“Xô” là tên thân của Xofa. “Em” là người lo cho bạn.",
+    "whyText": "Ở Xô, bạn không cần làm gì nhiều. Ghé vào, chọn một chỗ, ngồi xuống. Gọi món, trả tiền, tích điểm, dọn bàn, các em lo hết.",
+    "timeline": [
+      { "when": "10/2026", "state": "done", "title": "Mở cửa ở 93 Marina", "text": "Hai tầng, sân ngoài trời, rất nhiều sofa." },
+      { "when": "[NGÀY X]", "state": "done", "title": "Đổi tên thành Xô Cafe", "text": "Vẫn quán đó, vẫn các em đó. Tên Xofa gọi gọn lại thành Xô." },
+      { "when": "Sắp tới", "state": "soon", "title": "Gọi món qua Zalo", "text": "Quét QR ở bàn, các em mang ra tận nơi." },
+      { "when": "Sắp tới", "state": "soon", "title": "Workshop làm sổ", "text": "Tự tay đóng một cuốn sổ da ở quán." }
+    ],
+    "team": [
+      { "name": "[TÊN]", "role": "Pha chế", "quote": "[CÂU YÊU THÍCH]", "color": "terra", "photo": null },
+      { "name": "[TÊN]", "role": "Phục vụ", "quote": "[CÂU YÊU THÍCH]", "color": "moss", "photo": null },
+      { "name": "[TÊN]", "role": "Quản lý cửa hàng", "quote": "[CÂU YÊU THÍCH]", "color": "butter", "photo": null }
+    ]
+  },
+
+  "events": {
+    "intro": "Mỗi tháng các em bày vài buổi nhỏ: tự tay làm sổ, học pha phin, đọc sách, nghe nhạc.",
+    "filters": [
+      { "id": "all", "label": "Tháng [THÁNG]" },
+      { "id": "workshop", "label": "Workshop" },
+      { "id": "free", "label": "Miễn phí" },
+      { "id": "weekend", "label": "Cuối tuần" }
+    ],
+    "items": [
+      {
+        "id": "so-da",
+        "title": "Workshop tự đóng sổ da",
+        "badge": "Nổi bật",
+        "when": "[THỨ], [NGÀY] · 09:00–11:30",
+        "dateLabel": "[NGÀY]",
+        "text": "Tự cắt, khâu và in tên lên một cuốn sổ da A6. Đã gồm nguyên liệu và 1 đồ uống.",
+        "price": null,
+        "priceSuffix": "/người",
+        "seats": "Còn [SỐ] chỗ",
+        "color": "terra",
+        "tags": ["workshop", "weekend"],
+        "action": "register",
+        "cta": "Đăng ký",
+        "ctaStyle": "primary"
+      },
+      {
+        "id": "pha-phin",
+        "title": "Pha phin tại nhà cho người mới",
+        "badge": null,
+        "when": "[THỨ], [NGÀY] · 15:00–16:30",
+        "dateLabel": "[NGÀY]",
+        "text": "Chọn hạt, xay, ủ phin sao cho đậm mà không đắng. Mang về 100 g cà phê.",
+        "price": null,
+        "priceSuffix": "/người",
+        "seats": "Còn [SỐ] chỗ",
+        "color": "sand",
+        "tags": ["workshop"],
+        "action": "register",
+        "cta": "Đăng ký",
+        "ctaStyle": "outline"
+      },
+      {
+        "id": "doc-sach",
+        "title": "Tối đọc sách im lặng",
+        "badge": null,
+        "when": "Tối thứ Sáu hằng tuần · 19:30–21:30",
+        "dateLabel": "[NGÀY]",
+        "text": "Tắt nhạc, giảm đèn, mỗi người một cuốn. Không cần đăng ký.",
+        "price": "Miễn phí",
+        "priceSuffix": "",
+        "seats": "Ghế là có chỗ",
+        "color": "moss",
+        "tags": ["free"],
+        "action": "booking",
+        "cta": "Giữ chỗ",
+        "ctaStyle": "outline"
+      },
+      {
+        "id": "nhac-moc",
+        "title": "Đêm nhạc mộc trên sân",
+        "badge": null,
+        "when": "[THỨ], [NGÀY] · 20:00",
+        "dateLabel": "[NGÀY]",
+        "text": "Guitar, hát nhỏ, gió Ecopark. Gọi món như bình thường.",
+        "price": "Miễn phí",
+        "priceSuffix": "",
+        "seats": "Nên giữ chỗ",
+        "color": "butter",
+        "tags": ["free", "weekend"],
+        "action": "booking",
+        "cta": "Giữ chỗ",
+        "ctaStyle": "outline"
+      }
+    ],
+    "group": {
+      "title": "Đi nhóm hoặc công ty?",
+      "text": "Từ 8 người, các em mở buổi riêng theo giờ bạn chọn."
+    },
+    "refundNote": "Các em xác nhận qua Zalo và gửi hướng dẫn chuyển khoản. Hủy trước 24 giờ được hoàn tiền."
+  },
+
+  "careers": {
+    "intro": "Các em tìm người thích pha cà phê, thích nói chuyện và thích chăm cho người khác thấy dễ chịu.",
+    "perks": [
+      { "icon": "cup", "title": "Đồ uống miễn phí", "text": "Trong ca và [SỐ] ly mỗi tuần ngoài ca." },
+      { "icon": "clock", "title": "Ca linh hoạt", "text": "Đăng ký ca theo tuần ngay trên ứng dụng." },
+      { "icon": "star", "title": "Được dạy nghề", "text": "Pha phin, pha máy, latte art, phục vụ." },
+      { "icon": "wallet", "title": "Lương rõ ràng", "text": "Tính theo công thức làm, xem được từng ngày." }
+    ],
+    "jobs": [
+      {
+        "id": "pha-che",
+        "title": "Pha chế",
+        "terms": "Toàn thời gian · xoay ca sáng / chiều / tối",
+        "text": "Pha phin, máy, trà; giữ quầy sạch; nhớ món quen của khách.",
+        "pay": "[MỨC LƯƠNG]"
+      },
+      {
+        "id": "phuc-vu",
+        "title": "Phục vụ",
+        "terms": "Toàn thời gian hoặc bán thời gian",
+        "text": "Đón khách, mang món, dọn bàn, hướng dẫn khách gọi qua Zalo.",
+        "pay": "[MỨC LƯƠNG]"
+      },
+      {
+        "id": "quan-ly",
+        "title": "Quản lý cửa hàng",
+        "terms": "Toàn thời gian",
+        "text": "Xếp ca, chấm công, kiểm kho, chăm sóc khách và đội ngũ.",
+        "pay": "[MỨC LƯƠNG] + thưởng theo kết quả"
+      }
+    ],
+    "shifts": ["Sáng", "Chiều", "Tối", "Cuối tuần"],
+    "callbackDays": "[SỐ]"
+  },
+
+  "blog": {
+    "intro": "Các em viết về cách pha, về Ecopark và về những ngày ở quầy.",
+    "categories": [
+      { "id": "ca-phe", "label": "Cà phê" },
+      { "id": "chuyen-quan", "label": "Chuyện quán" },
+      { "id": "su-kien", "label": "Sự kiện" },
+      { "id": "ecopark", "label": "Ecopark" }
+    ],
+    "posts": [
+      { "title": "Pha phin thế nào cho đậm mà không đắng", "text": "Ba thứ quyết định: độ xay, nhiệt độ nước và thời gian ủ.", "category": "ca-phe", "color": "terra", "date": "[NGÀY]", "minutes": "[SỐ]", "featured": true, "url": null },
+      { "title": "Vì sao quán xưng “em”", "text": "Một chữ nhỏ, nhưng đổi cả cách các em đón khách.", "category": "chuyen-quan", "color": "butter", "date": "[NGÀY]", "minutes": "[SỐ]", "side": true, "url": null },
+      { "title": "Lịch workshop và sự kiện tháng [THÁNG]", "text": "Làm sổ, học pha phin, tối đọc sách, đêm nhạc mộc.", "category": "su-kien", "color": "moss", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null },
+      { "title": "5 góc dạo bộ gần quán", "text": "Đi bộ mười phút, quay về vẫn còn ấm ly cà phê.", "category": "ecopark", "color": "sand", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null },
+      { "title": "Bạc xỉu, nâu đá, cà phê muối khác nhau thế nào", "text": "Bảng so sánh nhanh để lần sau gọi đúng món.", "category": "ca-phe", "color": "terra", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null },
+      { "title": "Một ngày của Em Ngơ ở quầy", "text": "Truyện tranh ngắn: ly cà phê trên sừng và những lần quên.", "category": "chuyen-quan", "color": "moss", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null }
+    ],
+    "followBand": {
+      "title": "Nhận bài mới qua Zalo",
+      "text": "Mỗi tháng một tin, kèm lịch sự kiện. Không quảng cáo dồn dập.",
+      "cta": "Theo dõi Zalo Xô Cafe"
+    }
+  },
+
+  "booking": {
+    "formNote": "Các em xác nhận qua Zalo trong vòng [SỐ] phút.",
+    "walkInTitle": "Thích ghé luôn?",
+    "walkInText": "Không cần giữ chỗ, cứ tới là có ghế.",
+    "faq": [
+      {
+        "q": "Có chỗ đỗ xe không?",
+        "a": "Các em đang cập nhật thông tin chỗ đỗ xe quanh 93 Marina. Bạn nhắn Zalo, em báo chỗ gần nhất nhé. [THÔNG TIN ĐỖ XE]"
+      },
+      {
+        "q": "Mang thú cưng được không?",
+        "a": "Sân ngoài trời đón thú cưng. Trong nhà em xin phép hỏi lại ca trực cho chắc. [QUY ĐỊNH THÚ CƯNG]"
+      },
+      {
+        "q": "Có tổ chức sinh nhật, họp nhóm không?",
+        "a": "Có nhé. Từ 8 người, các em mở buổi riêng theo giờ bạn chọn. Bạn ghi vào ô Ghi chú hoặc nhắn Zalo để em sắp xếp."
+      },
+      {
+        "q": "Ngồi làm việc cả ngày được không?",
+        "a": "Được. Bàn dài làm việc có ổ cắm từng chỗ, Wi-Fi mạnh; ghế sofa ngồi lâu không mỏi. Bạn cứ gọi món đều đều là các em vui."
+      }
+    ]
+  },
+
+  "notFound": {
+    "title": "Ơ… trang này đâu rồi nhỉ?",
+    "text": "Em Ngơ tìm mãi mà không thấy. Có thể đường dẫn bị gõ sai, hoặc trang đã đổi chỗ.",
+    "quote": "Ơ… mình vừa định làm gì nhỉ?"
+  }
+}

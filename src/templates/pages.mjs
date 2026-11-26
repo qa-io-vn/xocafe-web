@@ -1,0 +1,641 @@
+import { esc, icon, boss, img, link, zaloLink, phoneHtml, mapsUrl, formatPrice, chips, withAll } from './lib.mjs';
+
+const A = 'assets/art/';
+
+// ---------- shared pieces ---------------------------------------------------------------------------
+
+const eyebrow = (t) => `<p class="eyebrow">${esc(t)}</p>`;
+
+function scene(kind = 'home') {
+  const pattern = kind === 'home' ? ' scene--pattern' : '';
+  const mod = kind === 'story' ? ' scene--story' : '';
+  return `<div class="scene${pattern}${mod}" role="img" aria-label="Boss, Em Ngả ngủ trên sofa và Em Ngơ, ba em nhà Xô">
+          <img class="scene__boss" src="${A}boss.svg" width="200" height="200" alt="">
+          <img class="scene__nga" src="${A}em-nga.svg" width="320" height="240" alt="">
+          <img class="scene__ngo" src="${A}em-ngo.svg" width="260" height="300" alt="">
+        </div>`;
+}
+
+const toneOf = (color) => (color === 'kraft' ? 'sand' : color);
+
+function field({ id, label, type = 'text', name, placeholder = '', required = true, attrs = '', hint = '', tag = 'input', form }) {
+  const fid = `${form}-${id}`;
+  const control =
+    tag === 'textarea'
+      ? `<textarea id="${fid}" name="${name}" rows="3" placeholder="${esc(placeholder)}"${required ? ' required' : ''} ${attrs}></textarea>`
+      : `<input id="${fid}" name="${name}" type="${type}" placeholder="${esc(placeholder)}"${required ? ' required' : ''} ${attrs}>`;
+  return `<div class="field" data-field="${name}">
+          <label for="${fid}">${esc(label)}</label>
+          ${control}${hint ? `<span class="field__hint" id="${fid}-hint">${esc(hint)}</span>` : ''}
+          <p class="field__error" id="${fid}-error" hidden></p>
+        </div>`;
+}
+
+function radioChips({ form, name, legend, options, checked = 0, type = 'radio', required = true }) {
+  return `<fieldset class="field" data-field="${name}" data-group="${type}"${required ? ' data-required' : ''}>
+          <legend>${esc(legend)}</legend>
+          <div class="chips chips--tight">${options
+            .map(
+              (o, i) =>
+                `<label class="chip-input"><input type="${type}" name="${name}" value="${esc(o)}"${i === checked || (Array.isArray(checked) && checked.includes(i)) ? ' checked' : ''}><span>${esc(o)}</span></label>`,
+            )
+            .join('')}</div>
+          <p class="field__error" id="${form}-${name}-error" hidden></p>
+        </fieldset>`;
+}
+
+function formShell({ data, form, submit, children, intro = '' }) {
+  return `<form class="form" data-form="${form}" novalidate aria-label="${esc(submit)}">
+        ${intro}
+        <div class="form__summary" role="alert" hidden></div>
+        ${children}
+        <div class="hp" aria-hidden="true"><label>Để trống ô này <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <button class="btn btn--primary" type="submit">${icon('check')}<span>${esc(submit)}</span></button>
+      </form>
+      <div class="confirm" data-confirm tabindex="-1" hidden>
+        <h3 data-confirm-title>Yêu cầu của bạn đã sẵn sàng</h3>
+        <p data-confirm-text></p>
+        <pre class="confirm__summary" data-confirm-summary></pre>
+        <div class="confirm__actions">
+          <a class="btn btn--primary" data-confirm-zalo href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${icon('qr')}<span>Mở trong Zalo</span></a>
+          <button class="btn btn--outline" type="button" data-copy>Sao chép nội dung</button>
+          <button class="btn btn--outline" type="button" data-edit>Sửa lại</button>
+        </div>
+        <p class="confirm__status" role="status" aria-live="polite" data-copy-status></p>
+      </div>`;
+}
+
+function pageHero({ key, eyebrowText, title, lead, art = '', extra = '', h1Class = 'h1' }) {
+  return `<section class="page-hero ${key}">
+  <div class="container">
+    <div class="page-hero__row">
+      <div>
+        ${eyebrow(eyebrowText)}
+        <h1 class="${h1Class}">${title}</h1>
+        ${lead ? `<p class="lead">${esc(lead)}</p>` : ''}
+      </div>
+      ${art ? `<div class="page-hero__art">${art}</div>` : ''}
+    </div>
+    ${extra}
+  </div>
+</section>`;
+}
+
+// ---------- Home --------------------------------------------------------------------------------------
+
+export function home(data) {
+  const c = data.contact;
+  const featured = data.menu.houses.flatMap((h) => h.items.filter((i) => i.featured));
+  const hero = `<section class="hero">
+  <div class="container hero__grid">
+    <div>
+      ${eyebrow('Quán cà phê pha chậm · Ecopark')}
+      <h1 class="h1 h1--xl">Ghé vào.<br>Ngồi xuống.<br><span class="accent">Có em lo.</span></h1>
+      <p class="hero__lead">Ghế mềm, cà phê pha phin, Wi-Fi mạnh và ba em Boss, Em Ngả, Em Ngơ lo cho bạn từ ly đầu tiên tới lúc về.</p>
+      <div class="hero__actions">
+        ${zaloLink(data, 'Gọi món qua Zalo')}
+        <a class="btn btn--outline" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin')}<span>Chỉ đường</span></a>
+      </div>
+      <p class="hero__open">Mở cửa ${esc(c.hours)} · ${esc(c.address)}</p>
+    </div>
+    ${scene('home')}
+  </div>
+</section>`;
+
+  const values = `<section class="section" aria-labelledby="values-title">
+  <div class="container">
+    <div class="section__head">${eyebrow('Ba điều ở Xô')}<h2 class="h2" id="values-title">Chậm, mềm và thân</h2></div>
+    <div class="grid grid--3">${data.values
+      .map(
+        (v) => `<article class="card value">
+        <div class="value__icon">${icon(v.icon)}</div>
+        <h3>${esc(v.title)}</h3>
+        <p>${esc(v.text)}</p>
+      </article>`,
+      )
+      .join('')}</div>
+  </div>
+</section>`;
+
+  const menu = `<section class="section section--cream" aria-labelledby="menu-title">
+  <div class="container">
+    <div class="section__head section__head--split">
+      <div>${eyebrow('Thực đơn')}<h2 class="h2" id="menu-title">Món các em hay pha</h2></div>
+      <a class="link-arrow" href="thuc-don.html">Xem cả thực đơn →</a>
+    </div>
+    <div class="grid grid--4 keep-2">${featured
+      .map(
+        (i) => `<article class="card dish">
+        <div class="dish__tile">${boss(i.color)}</div>
+        <div class="dish__row"><h3 class="dish__name">${esc(i.name)}</h3><span class="price">${esc(formatPrice(i.price))}</span></div>
+        <p class="dish__desc">${esc(i.desc)}</p>
+      </article>`,
+      )
+      .join('')}</div>
+  </div>
+</section>`;
+
+  const seats = `<section class="section" aria-labelledby="seats-title">
+  <div class="container">
+    <div class="section__head">${eyebrow('Góc ngồi')}<h2 class="h2" id="seats-title">Chọn chỗ hợp với bạn</h2></div>
+    <div class="grid grid--4 keep-2">${data.seats
+      .map(
+        (s) => `<article class="card seat">
+        <div class="seat__tile tone-${toneOf(s.color)}"><span class="tile-label">[ẢNH GÓC NGỒI]</span></div>
+        <h3>${esc(s.name)}</h3>
+        <p>${esc(s.text)}</p>
+      </article>`,
+      )
+      .join('')}</div>
+  </div>
+</section>`;
+
+  const chars = `<section class="section section--cream" aria-labelledby="chars-title">
+  <div class="container">
+    <div class="section__head section__head--center">${eyebrow('Gặp các em')}<h2 class="h2" id="chars-title">Ba em nhà Xô</h2></div>
+    <div class="grid grid--3">${data.characters
+      .map(
+        (ch) => `<article class="card char">
+        <div class="char__art char__art--${ch.art}">${img(`${A}${ch.art === 'boss' ? 'boss' : ch.art}.svg`, ch.art === 'em-nga' ? 320 : ch.art === 'em-ngo' ? 260 : 200, ch.art === 'em-nga' ? 240 : ch.art === 'em-ngo' ? 300 : 200, '')}</div>
+        <h3>${esc(ch.name)}</h3>
+        <p>${esc(ch.text)}</p>
+        <p class="quote hand">“${esc(ch.quote)}”</p>
+      </article>`,
+      )
+      .join('')}</div>
+  </div>
+</section>`;
+
+  const qr = `<section class="band qr-band" aria-labelledby="qr-title">
+  <div class="container qr-band__grid">
+    <div>
+      ${eyebrow('Gọi món không cần đứng dậy')}
+      <h2 class="h2" id="qr-title">Quét QR ở bàn,<br>gọi món qua Zalo</h2>
+      <p class="lead">Không cần tải ứng dụng. Gọi món, trả tiền, tích điểm thẻ thân với em ngay trong Zalo.</p>
+      ${zaloLink(data, 'Mở trong Zalo', 'btn btn--butter')}
+    </div>
+    <div class="qr-band__art">
+      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 176, 176, 'Mã QR mở Xô Cafe trong Zalo') : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
+      ${img(`${A}em-nga.svg`, 320, 240, '', 'sofa')}
+    </div>
+  </div>
+</section>`;
+
+  const visit = `<section class="section visit" aria-labelledby="visit-title">
+  <div class="container visit__grid">
+    <div>
+      ${eyebrow('Ghé quán')}
+      <h2 class="h2" id="visit-title">${esc(c.address)}</h2>
+      <p class="visit__where">${esc(c.addressLine2)} · ${esc(c.landmark)}</p>
+      <div class="card info-card">
+        <p class="info-line">${icon('clock')}<span>Mở cửa ${esc(c.hours)}</span></p>
+        <p class="info-line">${icon('phone')}<span>${phoneHtml(c)}</span></p>
+        <p class="info-line">${icon('wifi')}<span>${esc(c.wifi)}</span></p>
+      </div>
+      <div class="visit__actions">
+        <a class="btn btn--primary" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin')}<span>Chỉ đường Google Maps</span></a>
+        <a class="btn btn--outline" href="dat-ban.html">${icon('calendar')}<span>Đặt bàn</span></a>
+      </div>
+    </div>
+    ${mapBlock(data)}
+  </div>
+</section>`;
+
+  return hero + values + menu + seats + chars + qr + visit;
+}
+
+function mapBlock(data) {
+  return `<div class="map" role="img" aria-label="Bản đồ minh họa: Xô Cafe ở ${esc(data.contact.address)}, ${esc(data.contact.addressLine2)}">
+      <svg viewBox="0 0 614 366" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <rect width="614" height="366" fill="#e9e3d6"/>
+        <rect x="29" y="43" width="97" height="75" rx="10" fill="#d1e1c6"/>
+        <rect x="499" y="55" width="97" height="106" rx="10" fill="#bcd6ea"/>
+        <path d="M161 0h22l64 366h-26z" fill="#fff"/>
+        <path d="M444 0h18l30 140 26 120 24 106h-26l-26-100-24-124z" fill="#fff"/>
+        <path d="M0 256c120 -4 330 -2 614 18v28c-260 -22 -470 -30 -614 -26z" fill="#fff"/>
+      </svg>
+      <div class="map__pin"><div class="map__pin-dot">${boss('butter')}</div><span class="map__pin-name">${esc(data.site.name)}</span></div>
+      <span class="map__caption">Bản đồ minh họa · nhúng Google Maps khi làm thật</span>
+    </div>`;
+}
+
+// ---------- Menu --------------------------------------------------------------------------------------
+
+export function menu(data) {
+  const m = data.menu;
+  const search = `<div class="search">${icon('search')}<label class="visually-hidden" for="menu-search">Tìm món</label><input id="menu-search" type="search" placeholder="Tìm món" autocomplete="off" enterkeyhint="search"></div>`;
+  const houses = m.houses
+    .map(
+      (h) => `<section class="house" data-category="${esc(h.id)}" aria-labelledby="house-${esc(h.id)}">
+      <div class="house__head">
+        <h2 class="house__title" id="house-${esc(h.id)}">${esc(h.title)} · ${esc(h.by)}</h2>
+        <span class="house__quote hand house__quote--${esc(h.tone)}">“${esc(h.quote)}”</span>
+        ${h.note ? `<span class="pill">${esc(h.note)}</span>` : ''}
+      </div>
+      <ul class="menu-list menu-list--${Math.min(h.items.length, 3)}">${h.items
+        .map(
+          (i) => `<li class="card item" data-item>
+          <div class="item__tile">${boss(i.color)}</div>
+          <div class="item__body"><h3 class="item__name">${esc(i.name)}</h3><p class="item__desc">${esc(i.desc)}</p></div>
+          <span class="price">${esc(formatPrice(i.price))}</span>
+        </li>`,
+        )
+        .join('')}</ul>
+    </section>`,
+    )
+    .join('');
+  return `<section class="page-hero menu-page" data-filter-root="menu">
+  <div class="container">
+    <div class="menu-hero__row">
+      <div>
+        ${eyebrow('Thực đơn')}
+        <h1 class="h1 h1--md">Hôm nay uống gì?</h1>
+        <p class="lead lead--sm">${esc(m.intro)}</p>
+      </div>
+      ${search}
+    </div>
+    ${chips(withAll(m.categories), 'Nhóm món')}
+    <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+    ${houses}
+    <div class="empty" data-empty hidden>
+      <p data-empty-text>Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc nhắn Zalo hỏi các em nhé.</p>
+    </div>
+    <div class="empty" data-merch hidden>
+      <p>${esc(m.emptyMerch).replace('Quà lưu niệm', '<a href="qua-luu-niem.html">Quà lưu niệm</a>')}</p>
+    </div>
+    <aside class="callout" aria-labelledby="callout-title">
+      ${img(`${A}em-ngo.svg`, 84, 98, '', 'callout__art')}
+      <div class="callout__body"><h2 id="callout-title">Ngồi ở quán? Gọi qua Zalo nhé</h2><p>Quét QR trên bàn, các em mang ra tận nơi.</p></div>
+      ${zaloLink(data, 'Mở ứng dụng gọi món')}
+    </aside>
+  </div>
+</section>
+<div class="page-end"></div>`;
+}
+
+// ---------- Booking -----------------------------------------------------------------------------------
+
+export function booking(data) {
+  const c = data.contact;
+  const b = data.booking;
+  const areas = [...data.seats.map((s) => s.name), 'Để các em chọn'];
+  const f = (o) => field({ ...o, form: 'booking' });
+  const form = formShell({
+    data,
+    form: 'booking',
+    submit: 'Gửi yêu cầu giữ chỗ',
+    children: `
+        <div class="form__row">
+          ${f({ id: 'name', name: 'name', label: 'Tên của bạn', placeholder: 'Ví dụ: Lan', attrs: 'autocomplete="name" maxlength="80"' })}
+          ${f({ id: 'phone', name: 'phone', label: 'Số điện thoại / Zalo', type: 'tel', placeholder: '09xx xxx xxx', attrs: 'autocomplete="tel" inputmode="tel" maxlength="20"' })}
+        </div>
+        <div class="form__row">
+          ${f({ id: 'date', name: 'date', label: 'Ngày', type: 'date' })}
+          ${f({ id: 'time', name: 'time', label: 'Giờ', type: 'time', attrs: `min="${esc(c.openFrom)}" max="${esc(c.openTo)}" step="900"` })}
+        </div>
+        ${f({ id: 'guests', name: 'guests', label: 'Số người', type: 'number', placeholder: '2', attrs: 'min="1" max="20" step="1" inputmode="numeric"' })}
+        ${radioChips({ form: 'booking', name: 'area', legend: 'Khu vực muốn ngồi', options: areas })}
+        ${f({ id: 'note', name: 'note', label: 'Ghi chú', tag: 'textarea', required: false, placeholder: 'Sinh nhật, cần ổ cắm, đi cùng thú cưng…', attrs: 'maxlength="300"' })}`,
+    intro: '',
+  });
+  return `<section class="page-hero booking-page">
+  <div class="container">
+    ${eyebrow('Đặt bàn & liên hệ')}
+    <h1 class="h1 h1--md">Để em giữ chỗ cho bạn</h1>
+    <div class="booking__grid">
+      <div class="card form-card">
+        <h2 class="h3">Giữ chỗ trước</h2>
+        <p class="form-note">${esc(b.formNote.replace('[SỐ]', data.forms.bookingConfirmMinutes))}</p>
+        ${form}
+      </div>
+      <div class="side-stack">
+        <div class="card walkin">
+          <div class="walkin__head">${img(`${A}boss.svg`, 82, 82, '', '', false)}<div><h2>${esc(b.walkInTitle)}</h2><p>${esc(b.walkInText)}</p></div></div>
+          <div class="info-card">
+            <p class="info-line">${icon('pin')}<span>${esc(c.address)}, ${esc(c.addressLine2)}</span></p>
+            <p class="info-line">${icon('clock')}<span>${esc(c.hours)}</span></p>
+            <p class="info-line">${icon('phone')}<span>${phoneHtml(c)}</span></p>
+            <p class="info-line">${icon('qr')}<span>Zalo: ${esc(data.zalo.accountName)}</span></p>
+          </div>
+        </div>
+        <div class="card faq">
+          <h2>Câu hỏi hay gặp</h2>
+          ${b.faq.map((q) => `<details><summary>${esc(q.q)}</summary><p class="faq__a">${esc(q.a)}</p></details>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="page-end"></div>`;
+}
+
+// ---------- Shop --------------------------------------------------------------------------------------
+
+export function shop(data) {
+  const s = data.shop;
+  const products = s.items
+    .map(
+      (i) => `<article class="card product" data-item data-category="${esc(i.category)}">
+        <div class="product__tile">${i.tag ? `<span class="tag">${esc(i.tag)}</span>` : ''}${boss(i.color)}</div>
+        <div class="product__body">
+          <div class="product__row"><h3 class="product__name">${esc(i.name)}</h3><span class="price">${esc(formatPrice(i.price))}</span></div>
+          <p class="product__desc">${esc(i.desc)}</p>
+        </div>
+        <a class="btn ${i.ctaStyle === 'dark' ? 'btn--dark' : 'btn--outline'}" href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${esc(i.cta)}</a>
+      </article>`,
+    )
+    .join('');
+  const f = s.feature;
+  const filterBlock = `<div data-filter-root="shop" class="shop-filter">
+      ${chips(withAll(s.categories), 'Nhóm quà')}
+      <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+      <div class="grid grid--4 keep-2 shop-grid" data-list>${products}</div>
+      <div class="empty" data-empty hidden><p>Chưa có món nào ở nhóm này. Bạn xem nhóm khác nhé.</p></div>
+    </div>`;
+  return `${pageHero({
+    key: 'shop-hero',
+    eyebrowText: 'Quà lưu niệm',
+    title: 'Mang em về nhà',
+    lead: s.intro,
+    art: img(`${A}em-ngo.svg`, 148, 171, '', '', false),
+    extra: filterBlock,
+  })}
+<section class="feature" aria-labelledby="feature-title">
+  <div class="container feature__grid">
+    <div>
+      ${eyebrow(f.eyebrow)}
+      <h2 class="h2" id="feature-title">${esc(f.title)}</h2>
+      <p class="lead">${esc(f.text)}</p>
+      <ul class="feature__list">${f.bullets.map((b) => `<li>${icon('check')}<span>${esc(b)}</span></li>`).join('')}</ul>
+      <div class="feature__actions">
+        ${zaloLink(data, 'Đặt in tên qua Zalo', 'btn btn--butter', 'pencil')}
+        <a class="btn btn--ghost-terra" href="su-kien.html#dang-ky">Đăng ký workshop tự làm sổ</a>
+      </div>
+    </div>
+    <div class="notebook-wrap"><div class="notebook" role="img" aria-label="Sổ da màu đất nung in logo Boss và tên của bạn">${boss('butter')}<span class="notebook__text hand">${esc(f.coverText)}</span></div></div>
+  </div>
+</section>
+<section class="section section--tight" aria-label="Dịch vụ">
+  <div class="container"><div class="grid grid--3">${s.services
+    .map((v) => `<article class="card service">${icon(v.icon)}<h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></article>`)
+    .join('')}</div></div>
+</section>`;
+}
+
+// ---------- Story -------------------------------------------------------------------------------------
+
+export function story(data) {
+  const st = data.story;
+  return `<section class="page-hero story-hero">
+  <div class="container story-hero__grid">
+    <div>
+      ${eyebrow('Câu chuyện')}
+      <h1 class="h1">Bắt đầu từ một<br>chiếc ghế</h1>
+      <p class="lead">${esc(st.intro)}</p>
+    </div>
+    ${scene('story')}
+  </div>
+</section>
+<section class="section why" aria-labelledby="why-title">
+  <div class="container why__grid">
+    <div>
+      ${eyebrow('Vì sao là Xô Cafe')}
+      <h2 class="h2" id="why-title">${esc(st.whyTitle).replace('. ', '.<br>')}</h2>
+      <p class="copy">${esc(st.whyText)}</p>
+    </div>
+    <div class="why__cards">${data.values
+      .map((v) => `<article class="card"><h3>${esc(v.title)}</h3><p>${esc(v.short)}</p></article>`)
+      .join('')}</div>
+  </div>
+</section>
+<section class="section section--cream" aria-labelledby="tl-title">
+  <div class="container">
+    <div class="section__head">${eyebrow('Hành trình')}<h2 class="h2" id="tl-title">Từ ngày mở cửa tới giờ</h2></div>
+    <ol class="timeline">${st.timeline
+      .map(
+        (t) => `<li class="tl-item tl-item--${esc(t.state)}"><span class="tl-item__when">${esc(t.when)}</span><div class="tl-item__body"><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div></li>`,
+      )
+      .join('')}</ol>
+  </div>
+</section>
+<section class="section" aria-labelledby="team-title">
+  <div class="container">
+    <div class="section__head section__head--center">${eyebrow('Những người pha cho bạn')}<h2 class="h2" id="team-title">Đội ngũ Xô Cafe</h2></div>
+    <div class="grid grid--3">${st.team
+      .map(
+        (m) => `<article class="card team-card">
+        <div class="team-card__photo tone-${toneOf(m.color)}">${m.photo ? img(m.photo, 326, 214, `Ảnh ${m.role}`) : '<span class="tile-label">[ẢNH NHÂN VIÊN]</span>'}</div>
+        <h3>${esc(m.name)}</h3>
+        <p class="role">${esc(m.role)}</p>
+        <p class="quote hand">“${esc(m.quote)}”</p>
+      </article>`,
+      )
+      .join('')}</div>
+    <div class="center-cta"><a class="btn btn--dark" href="tuyen-dung.html">${icon('users')}<span>Muốn làm cùng các em? Xem vị trí đang tuyển</span></a></div>
+  </div>
+</section>`;
+}
+
+// ---------- Events ------------------------------------------------------------------------------------
+
+export function events(data) {
+  const e = data.events;
+  const list = e.items
+    .map((ev) => {
+      const priceText = ev.price === null ? '[GIÁ]' : formatPrice(ev.price);
+      const cta =
+        ev.action === 'register'
+          ? `<a class="btn ${ev.ctaStyle === 'primary' ? 'btn--primary' : 'btn--outline'}" href="#dang-ky" data-event="${esc(ev.id)}">${esc(ev.cta)}</a>`
+          : `<a class="btn ${ev.ctaStyle === 'primary' ? 'btn--primary' : 'btn--outline'}" href="dat-ban.html">${esc(ev.cta)}</a>`;
+      return `<article class="card event" data-item data-tags="${esc(ev.tags.join(' '))}">
+        <div class="event__date tone-${toneOf(ev.color)}">${icon('calendar')}<span>${esc(ev.dateLabel)}</span></div>
+        <div class="event__body">
+          ${ev.badge ? `<span class="event__badge">${esc(ev.badge)}</span>` : ''}
+          <h2 class="event__title">${esc(ev.title)}</h2>
+          <p class="event__when">${esc(ev.when)}</p>
+          <p class="event__text">${esc(ev.text)}</p>
+          <p class="event__meta"><span class="event__price">${esc(priceText)}${esc(ev.priceSuffix)}</span><span class="event__seats">${esc(ev.seats)}</span></p>
+        </div>
+        <div class="event__cta">${cta}</div>
+      </article>`;
+    })
+    .join('');
+  const regOptions = e.items
+    .filter((ev) => ev.action === 'register')
+    .map((ev) => `<option value="${esc(ev.id)}">${esc(ev.title)} · ${esc(ev.dateLabel)}</option>`)
+    .join('');
+  const f = (o) => field({ ...o, form: 'workshop' });
+  const form = formShell({
+    data,
+    form: 'workshop',
+    submit: 'Gửi đăng ký',
+    children: `
+        <div class="field" data-field="session">
+          <label for="workshop-session">Chọn buổi</label>
+          <select id="workshop-session" name="session" required>${regOptions}</select>
+          <p class="field__error" id="workshop-session-error" hidden></p>
+        </div>
+        <div class="form__row">
+          ${f({ id: 'name', name: 'name', label: 'Tên của bạn', placeholder: 'Ví dụ: Lan', attrs: 'autocomplete="name" maxlength="80"' })}
+          ${f({ id: 'phone', name: 'phone', label: 'Số điện thoại / Zalo', type: 'tel', placeholder: '09xx xxx xxx', attrs: 'autocomplete="tel" inputmode="tel" maxlength="20"' })}
+        </div>
+        ${f({ id: 'guests', name: 'guests', label: 'Số người', type: 'number', placeholder: '1', attrs: 'min="1" max="10" step="1" inputmode="numeric"' })}`,
+  });
+  return `<section class="page-hero events-hero">
+  <div class="container">
+    <div class="page-hero__row">
+      <div>
+        ${eyebrow('Sự kiện & workshop')}
+        <h1 class="h1">Ngồi lâu hơn một chút</h1>
+        <p class="lead">${esc(e.intro)}</p>
+      </div>
+      <div class="page-hero__art">${img(`${A}em-nga.svg`, 203, 152, '', '', false)}</div>
+    </div>
+    <div data-filter-root="events" class="events-filter">
+      ${chips(e.filters, 'Lọc sự kiện')}
+      <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+      <div class="event-list" data-list>${list}</div>
+      <div class="empty" data-empty hidden><p>Chưa có buổi nào ở nhóm này. Bạn xem nhóm khác nhé.</p></div>
+    </div>
+  </div>
+</section>
+<section class="section register" id="dang-ky" aria-labelledby="register-title">
+  <div class="container register__grid">
+    <div>
+      ${eyebrow('Đăng ký')}
+      <h2 class="h2" id="register-title">Giữ một chỗ trong<br>workshop</h2>
+      <p class="lead">${esc(e.refundNote)}</p>
+      <div class="group-card">${img(`${A}boss.svg`, 72, 72, '', '')}<div><h3>${esc(e.group.title)}</h3><p>${esc(e.group.text)}</p></div></div>
+    </div>
+    <div class="card form-card">${form}</div>
+  </div>
+</section>`;
+}
+
+// ---------- Careers -----------------------------------------------------------------------------------
+
+export function careers(data) {
+  const cr = data.careers;
+  const f = (o) => field({ ...o, form: 'job' });
+  const form = formShell({
+    data,
+    form: 'job',
+    submit: 'Gửi hồ sơ',
+    children: `
+        <div class="form__row">
+          ${f({ id: 'name', name: 'name', label: 'Họ và tên', attrs: 'autocomplete="name" maxlength="80"' })}
+          ${f({ id: 'phone', name: 'phone', label: 'Số điện thoại / Zalo', type: 'tel', placeholder: '09xx xxx xxx', attrs: 'autocomplete="tel" inputmode="tel" maxlength="20"' })}
+        </div>
+        ${radioChips({ form: 'job', name: 'position', legend: 'Vị trí', options: cr.jobs.map((j) => j.title) })}
+        ${radioChips({ form: 'job', name: 'shifts', legend: 'Ca có thể làm', options: cr.shifts, type: 'checkbox', checked: [0] })}
+        ${f({ id: 'about', name: 'about', label: 'Kể ngắn về bạn', tag: 'textarea', required: false, attrs: 'maxlength="500"' })}`,
+  });
+  return `<section class="page-hero careers-hero">
+  <div class="container">
+    <div class="page-hero__row">
+      <div>
+        ${eyebrow('Tuyển dụng')}
+        <h1 class="h1">Làm “em” ở Xô</h1>
+        <p class="lead">${esc(cr.intro)}</p>
+      </div>
+      <div class="page-hero__art">${img(`${A}boss.svg`, 150, 150, '', '', false)}</div>
+    </div>
+    <div class="grid grid--4 perks">${cr.perks
+      .map((p) => `<article class="card perk"><div class="perk__icon">${icon(p.icon)}</div><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></article>`)
+      .join('')}</div>
+  </div>
+</section>
+<section class="section" aria-labelledby="jobs-title">
+  <div class="container">
+    <div class="section__head">${eyebrow('Vị trí đang tuyển')}<h2 class="h2" id="jobs-title">Ba chỗ còn trống</h2></div>
+    ${cr.jobs
+      .map(
+        (j) => `<article class="card job">
+      <div><h3 class="job__title">${esc(j.title)}</h3><p class="job__terms">${esc(j.terms)}</p><p class="job__text">${esc(j.text)}</p><p class="job__pay">Thu nhập: ${esc(j.pay)}</p></div>
+      <a class="btn btn--dark" href="#ung-tuyen" data-job="${esc(j.title)}">Ứng tuyển</a>
+    </article>`,
+      )
+      .join('')}
+  </div>
+</section>
+<section class="section section--cream apply" id="ung-tuyen" aria-labelledby="apply-title">
+  <div class="container apply__grid">
+    <div>
+      ${eyebrow('Ứng tuyển')}
+      <h2 class="h2" id="apply-title">Để lại vài dòng cho các em</h2>
+      <p class="lead">Quản lý gọi lại trong ${esc(cr.callbackDays)} ngày làm việc. Không cần kinh nghiệm cho vị trí phục vụ.</p>
+    </div>
+    <div class="card form-card">${form}</div>
+  </div>
+</section>`;
+}
+
+// ---------- Blog --------------------------------------------------------------------------------------
+
+export function blog(data) {
+  const b = data.blog;
+  const catLabel = Object.fromEntries(b.categories.map((c) => [c.id, c.label]));
+  const card = (p, cls = '') => {
+    const title = p.url ? `<a href="${esc(p.url)}">${esc(p.title)}</a>` : esc(p.title);
+    return `<article class="card post ${cls}" data-item data-category="${esc(p.category)}">
+        <div class="post__tile"><span class="tag">${esc(catLabel[p.category] || p.category)}</span>${boss(p.color)}</div>
+        <h3>${title}</h3>
+        <p>${esc(p.text)}</p>
+        <p class="post__meta">${esc(p.date)} · ${esc(p.minutes)} phút đọc</p>
+      </article>`;
+  };
+  const feat = b.posts.find((p) => p.featured);
+  const side = b.posts.find((p) => p.side);
+  const rest = b.posts.filter((p) => p !== feat && p !== side);
+  return `<section class="page-hero blog-hero">
+  <div class="container">
+    ${eyebrow('Góc đọc')}
+    <h1 class="h1">Chuyện cà phê và chuyện quán</h1>
+    <p class="lead">${esc(b.intro)}</p>
+    <div data-filter-root="blog" class="blog-filter">
+      ${chips(withAll(b.categories), 'Chủ đề bài viết')}
+      <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+      <div class="posts" data-list>
+        <div class="blog-grid">${feat ? card(feat, 'post--feature') : ''}${side ? card(side, 'post--side') : ''}</div>
+        <div class="post-grid">${rest.map((p) => card(p)).join('')}</div>
+      </div>
+      <div class="empty" data-empty hidden><p>Chưa có bài nào ở chủ đề này.</p></div>
+    </div>
+  </div>
+</section>
+<section class="band follow" aria-labelledby="follow-title">
+  <div class="container follow__row">
+    <div class="follow__art">${img(`${A}em-ngo.svg`, 108, 125, '', '')}<div><h2 id="follow-title">${esc(b.followBand.title)}</h2><p>${esc(b.followBand.text)}</p></div></div>
+    ${zaloLink(data, b.followBand.cta, 'btn btn--butter')}
+  </div>
+</section>`;
+}
+
+// ---------- 404 ---------------------------------------------------------------------------------------
+
+export function notFound(data) {
+  const n = data.notFound;
+  return `<section class="nf">
+  <div class="container">
+    <div class="nf__art">${img(`${A}em-ngo.svg`, 242, 280, 'Em Ngơ đang gãi đầu, không biết trang đi đâu', '', false)}</div>
+    <h1 class="h1">${esc(n.title)}</h1>
+    <p>${esc(n.text)}</p>
+    <p class="quote hand">“${esc(n.quote)}”</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="index.html">Về trang chủ</a>
+      <a class="btn btn--outline" href="thuc-don.html">Xem thực đơn</a>
+    </div>
+  </div>
+</section>`;
+}
+
+export const PAGES = [
+  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: 'Xô Cafe: quán cà phê pha chậm ở Ecopark. Ghế mềm, cà phê pha phin, Wi-Fi mạnh và ba em Boss, Em Ngả, Em Ngơ lo cho bạn. Gọi món qua Zalo.' },
+  { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: 'Thực đơn Xô Cafe: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, gọi qua Zalo.' },
+  { key: 'booking', file: 'dat-ban.html', render: booking, title: 'Đặt bàn', description: 'Đặt bàn ở Xô Cafe, 93 Marina, Ecopark. Chọn ngày, giờ, số người và góc ngồi, các em xác nhận qua Zalo.' },
+  { key: 'shop', file: 'qua-luu-niem.html', render: shop, title: 'Quà lưu niệm', description: 'Quà lưu niệm Xô Cafe: sổ da in tên, bút, ly sứ, túi vải, cà phê gói và hộp quà. Mua tại quầy hoặc nhắn Zalo để các em giữ hàng.' },
+  { key: 'story', file: 'cau-chuyen.html', render: story, title: 'Câu chuyện', description: 'Vì sao quán tên Xô Cafe và quán xưng “em”? Câu chuyện, hành trình và đội ngũ của Xô Cafe ở Ecopark.' },
+  { key: 'events', file: 'su-kien.html', render: events, title: 'Sự kiện & workshop', description: 'Workshop tự đóng sổ da, pha phin cho người mới, tối đọc sách im lặng và đêm nhạc mộc ở Xô Cafe. Đăng ký giữ chỗ trực tuyến.' },
+  { key: 'careers', file: 'tuyen-dung.html', render: careers, title: 'Tuyển dụng', description: 'Làm “em” ở Xô Cafe: pha chế, phục vụ, quản lý cửa hàng. Ca linh hoạt, được dạy nghề, lương rõ ràng.' },
+  { key: 'blog', file: 'goc-doc.html', render: blog, title: 'Góc đọc', description: 'Góc đọc của Xô Cafe: chuyện cà phê, chuyện quán, sự kiện và những góc dạo bộ ở Ecopark.' },
+];
