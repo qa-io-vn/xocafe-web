@@ -643,7 +643,13 @@ button {
 .seat {
   padding: 14px;
 }
+.tile-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .seat__tile {
+  overflow: hidden;
   aspect-ratio: 239 / 150;
   border-radius: var(--radius-sm);
   display: grid;
@@ -2273,6 +2279,22 @@ fieldset.field legend {
 }
 
 @media (max-width: 720px) {
+  .chip,
+  .chip-input span {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+  .footer__col li a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .faq summary {
+    min-height: 48px;
+  }
+  .btn--sm {
+    min-height: 48px;
+  }
   :root {
     --gutter: 20px;
     --header-h: 68px;
@@ -2461,9 +2483,58 @@ fieldset.field legend {
 }
 
 @media (max-width: 440px) {
+  .dish {
+    padding: 10px;
+  }
+  .dish__row {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .dish__name {
+    font-size: 1.0625rem;
+  }
+  .dish__desc {
+    margin-top: -2px;
+    font-size: 0.8125rem;
+  }
+  .seat {
+    padding: 10px;
+  }
+  .seat h3 {
+    font-size: 1.125rem;
+  }
+  .seat p {
+    font-size: 0.8125rem;
+  }
+  .qr-band__art {
+    flex-wrap: nowrap;
+    gap: 10px;
+    justify-content: flex-start;
+    padding-right: 0;
+  }
+  .qr-box {
+    width: 138px;
+    height: 138px;
+  }
+  .qr-band__art .sofa {
+    width: 160px;
+  }
+  .char {
+    padding: 24px 18px 22px;
+  }
+  .char__art {
+    height: 150px;
+  }
+  .char__art--boss img {
+    height: 126px;
+  }
+  .char__art--em-nga img,
+  .char__art--em-ngo img {
+    height: 150px;
+  }
   .dish__tile .boss {
-    width: 100px;
-    height: 100px;
+    width: 84px;
+    height: 84px;
   }
   .product {
     padding: 10px;

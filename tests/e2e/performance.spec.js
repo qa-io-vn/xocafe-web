@@ -1,0 +1,56 @@
+import { test, expect, PAGES } from './fixtures.js';
+
+const BUDGET = 300 * 1024; // bytes, first load per page, fonts excluded
+
+test.describe('Performance budget (no framework runtime)', () => {
+  for (const p of PAGES) {
+    test(`${p.file}: total transfer without fonts stays under 300 kB`, async ({ page }) => {
+      const sizes = [];
+      page.on('response', async (r) => {
+        const url = r.url();
+        if (url.includes('fonts.g')) return; // fonts are excluded from the budget
+        try {
+          sizes.push({ url: url.split('/xocafe-web/')[1] || url, bytes: (await r.body()).length, type: r.headers()['content-type'] });
+        } catch {
+          /* redirected or aborted */
+        }
+      });
+      await page.goto(p.file);
+      await page.waitForLoadState('networkidle');
+      // scroll through so lazy images are fetched too: this is the worst case for the page
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.body.scrollHeight; y += 500) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 30));
+        }
+      });
+      await page.waitForLoadState('networkidle');
+      const total = sizes.reduce((s, x) => s + x.bytes, 0);
+      expect(total, JSON.stringify(sizes.map((s) => [s.url, s.bytes]))).toBeLessThan(BUDGET);
+      // and the JavaScript is tiny and has no framework
+      const js = sizes.filter((s) => /javascript/.test(s.type || ''));
+      expect(js.reduce((s, x) => s + x.bytes, 0)).toBeLessThan(30 * 1024);
+    });
+  }
+
+  test('below-the-fold images are lazy; only a handful of requests happen before scrolling', async ({ page }) => {
+    const reqs = [];
+    page.on('request', (r) => reqs.push(r.url()));
+    await page.goto('index.html');
+    await page.waitForLoadState('networkidle');
+    const lazyCount = await page.locator('img[loading="lazy"]').count();
+    expect(lazyCount).toBeGreaterThan(2);
+    const svgsLoaded = reqs.filter((u) => u.endsWith('.svg')).length;
+    const svgsOnPage = new Set(await page.$$eval('img', (i) => i.map((x) => x.getAttribute('src')))).size;
+    expect(svgsLoaded).toBeLessThanOrEqual(svgsOnPage + 3);
+  });
+
+  test('fonts use display=swap and only the Vietnamese + Latin subsets are requested', async ({ page }) => {
+    const css = [];
+    page.on('request', (r) => r.url().includes('fonts.googleapis.com') && css.push(r.url()));
+    await page.goto('index.html');
+    expect(css).toHaveLength(1);
+    expect(css[0]).toContain('display=swap');
+    for (const fam of ['Baloo+2:wght@800', 'Be+Vietnam+Pro:wght@400;500;600;700', 'Patrick+Hand']) expect(css[0]).toContain(fam);
+  });
+});

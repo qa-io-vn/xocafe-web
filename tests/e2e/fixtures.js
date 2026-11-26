@@ -1,0 +1,57 @@
+import { test as base, expect } from '@playwright/test';
+import { routeFonts, ALLOWED_HOSTS } from '../fonts-route.mjs';
+
+export const PAGES = [
+  { file: 'index.html', name: 'Trang chủ' },
+  { file: 'thuc-don.html', name: 'Thực đơn' },
+  { file: 'dat-ban.html', name: 'Đặt bàn' },
+  { file: 'qua-luu-niem.html', name: 'Quà lưu niệm' },
+  { file: 'cau-chuyen.html', name: 'Câu chuyện' },
+  { file: 'su-kien.html', name: 'Sự kiện' },
+  { file: 'tuyen-dung.html', name: 'Tuyển dụng' },
+  { file: 'goc-doc.html', name: 'Góc đọc' },
+];
+
+/**
+ * Test fixture: fonts are served from tests/fixtures (hermetic), and every page collects
+ * console errors, page errors, failed requests, HTTP >= 400 responses and requests to hosts we do not expect.
+ */
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await routeFonts(context);
+    await use(context);
+  },
+  problems: async ({ page }, use) => {
+    const problems = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error' || m.type() === 'warning') problems.push(`console.${m.type()}: ${m.text()}`);
+    });
+    page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+    page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+    page.on('response', (r) => {
+      if (r.status() >= 400 && !r.request().isNavigationRequest()) problems.push(`http ${r.status()}: ${r.url()}`);
+    });
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (!ALLOWED_HOSTS.includes(u.hostname)) problems.push(`unexpected host: ${r.url()}`);
+    });
+    await use(problems);
+  },
+});
+
+export { expect };
+
+/** Waits until the web fonts are loaded so layout is stable. */
+export async function ready(page) {
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** yyyy-mm-dd in the browser's local time (the page's timezone), n days from today. */
+export async function isoDay(page, n = 0) {
+  return page.evaluate((n) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    const p = (x) => String(x).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }, n);
+}

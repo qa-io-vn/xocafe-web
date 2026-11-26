@@ -141,7 +141,7 @@ export function home(data) {
     <div class="grid grid--4 keep-2">${data.seats
       .map(
         (s) => `<article class="card seat">
-        <div class="seat__tile tone-${toneOf(s.color)}"><span class="tile-label">[ẢNH GÓC NGỒI]</span></div>
+        <div class="seat__tile tone-${toneOf(s.color)}">${s.photo ? img(s.photo, 239, 150, `Góc ngồi: ${s.name}`, 'tile-photo') : '<span class="tile-label">[ẢNH GÓC NGỒI]</span>'}</div>
         <h3>${esc(s.name)}</h3>
         <p>${esc(s.text)}</p>
       </article>`,
@@ -349,6 +349,7 @@ export function shop(data) {
   const filterBlock = `<div data-filter-root="shop" class="shop-filter">
       ${chips(withAll(s.categories), 'Nhóm quà')}
       <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+      <h2 class="visually-hidden">Tất cả quà lưu niệm</h2>
       <div class="grid grid--4 keep-2 shop-grid" data-list>${products}</div>
       <div class="empty" data-empty hidden><p>Chưa có món nào ở nhóm này. Bạn xem nhóm khác nhé.</p></div>
     </div>`;
@@ -540,6 +541,7 @@ export function careers(data) {
       </div>
       <div class="page-hero__art">${img(`${A}boss.svg`, 150, 150, '', '', false)}</div>
     </div>
+    <h2 class="visually-hidden">Vì sao làm ở Xô</h2>
     <div class="grid grid--4 perks">${cr.perks
       .map((p) => `<article class="card perk"><div class="perk__icon">${icon(p.icon)}</div><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></article>`)
       .join('')}</div>
@@ -595,6 +597,7 @@ export function blog(data) {
     <div data-filter-root="blog" class="blog-filter">
       ${chips(withAll(b.categories), 'Chủ đề bài viết')}
       <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+      <h2 class="visually-hidden">Bài viết</h2>
       <div class="posts" data-list>
         <div class="blog-grid">${feat ? card(feat, 'post--feature') : ''}${side ? card(side, 'post--side') : ''}</div>
         <div class="post-grid">${rest.map((p) => card(p)).join('')}</div>

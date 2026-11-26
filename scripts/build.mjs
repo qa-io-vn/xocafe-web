@@ -7,8 +7,9 @@ import { layout } from '../src/templates/layout.mjs';
 import { PAGES, notFound } from '../src/templates/pages.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dist = path.join(root, 'dist');
-const data = JSON.parse(await readFile(path.join(root, 'data', 'site.json'), 'utf8'));
+// SITE_DATA and DIST_DIR are only for tests; normal builds read data/site.json and write dist/.
+const dist = path.resolve(process.env.DIST_DIR || path.join(root, 'dist'));
+const data = JSON.parse(await readFile(path.resolve(process.env.SITE_DATA || path.join(root, 'data', 'site.json')), 'utf8'));
 
 function validate(d) {
   if (!/^https:\/\/zalo\.me\//.test(d.zalo.miniAppUrl)) throw new Error('zalo.miniAppUrl must start with https://zalo.me/');
@@ -55,4 +56,4 @@ await writeFile(
 );
 await writeFile(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`);
 
-console.log(`Built ${PAGES.length + 1} pages into ${path.relative(root, dist)}/`);
+console.log(`Built ${PAGES.length + 1} pages into ${path.relative(root, dist) || '.'}/`);

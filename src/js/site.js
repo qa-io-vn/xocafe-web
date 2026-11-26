@@ -39,6 +39,19 @@
     });
   })();
 
+  /* ---------- Skip link (works on the 404 page too, where a <base> tag changes how #main resolves) ---------- */
+  (function skip() {
+    var link = document.querySelector('.skip-link');
+    var main = document.getElementById('main');
+    if (!link || !main) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      main.setAttribute('tabindex', '-1');
+      main.focus();
+      main.scrollIntoView();
+    });
+  })();
+
   /* ---------- Text helpers ---------- */
   function fold(s) {
     return String(s || '')

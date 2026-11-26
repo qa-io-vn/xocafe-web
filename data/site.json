@@ -42,10 +42,10 @@
   ],
 
   "seats": [
-    { "id": "sofa", "name": "Góc sofa", "text": "Ghế êm, đèn vàng, hợp ngồi đọc sách", "color": "terra" },
-    { "id": "ban-dai", "name": "Bàn dài làm việc", "text": "Ổ cắm từng chỗ, Wi-Fi mạnh", "color": "moss" },
-    { "id": "tang-2", "name": "Tầng 2 yên tĩnh", "text": "Nhạc nhỏ hơn, hợp học bài, họp nhóm", "color": "butter" },
-    { "id": "san", "name": "Sân ngoài trời", "text": "Gió Ecopark, hợp đi cùng thú cưng", "color": "sand" }
+    { "id": "sofa", "name": "Góc sofa", "text": "Ghế êm, đèn vàng, hợp ngồi đọc sách", "color": "terra", "photo": null },
+    { "id": "ban-dai", "name": "Bàn dài làm việc", "text": "Ổ cắm từng chỗ, Wi-Fi mạnh", "color": "moss", "photo": null },
+    { "id": "tang-2", "name": "Tầng 2 yên tĩnh", "text": "Nhạc nhỏ hơn, hợp học bài, họp nhóm", "color": "butter", "photo": null },
+    { "id": "san", "name": "Sân ngoài trời", "text": "Gió Ecopark, hợp đi cùng thú cưng", "color": "sand", "photo": null }
   ],
 
   "characters": [
