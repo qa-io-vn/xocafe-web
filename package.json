@@ -1,0 +1,23 @@
+{
+  "name": "xocafe-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static marketing website for Xô Cafe (GitHub Pages).",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node scripts/build.mjs && node scripts/check-links.mjs && playwright test",
+    "test:e2e": "playwright test",
+    "check:links": "node scripts/check-links.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "sharp": "^0.35.5",
+    "svgo": "^4.1.0"
+  }
+}
