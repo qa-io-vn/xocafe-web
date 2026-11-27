@@ -129,7 +129,8 @@
   });
 
   /* ---------- Forms ---------- */
-  var MAX_DAYS_AHEAD = 90;
+  var MAX_DAYS_AHEAD = 60; // the endpoint takes bookings up to 60 days ahead
+  var MIN_LEAD_MINUTES = 30; // and at least 30 minutes ahead
   // Limits of the shop's web-requests endpoint (its contract; see README "The forms").
   var NAME_MAX = 60;
   var SUBJECT_MAX = 100;
@@ -266,7 +267,9 @@
       if (isNaN(mins) || mins < lo || mins > hi) return 'Quán mở cửa ' + (config.open || '07:00') + '–' + (config.close || '23:00') + ', bạn chọn giờ trong khoảng này nhé.';
       if (all && all.date === isoDate(new Date())) {
         var now = new Date();
-        if (mins < now.getHours() * 60 + now.getMinutes()) return 'Giờ này đã qua rồi, bạn chọn giờ muộn hơn nhé.';
+        var nowMins = now.getHours() * 60 + now.getMinutes();
+        if (mins < nowMins) return 'Giờ này đã qua rồi, bạn chọn giờ muộn hơn nhé.';
+        if (mins < nowMins + MIN_LEAD_MINUTES) return 'Em cần ít nhất ' + MIN_LEAD_MINUTES + ' phút để chuẩn bị chỗ, bạn chọn giờ muộn hơn nhé.';
       }
       return '';
     },

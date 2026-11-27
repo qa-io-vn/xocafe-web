@@ -231,22 +231,22 @@ test.describe('Booking form: boundary values', () => {
     });
   }
 
-  test('date: yesterday rejected, today and +90 days accepted, +91 days rejected', async ({ page }) => {
+  test('date: yesterday rejected, today and +60 days accepted, +61 days rejected (the endpoint limit)', async ({ page }) => {
     await page.goto('dat-ban.html');
     await fillBooking(page, { date: await isoDay(page, -1) });
     await submitBooking(page);
     await expect(errorOf(page, 'date')).toContainText('đã qua');
 
-    await fillBooking(page, { date: await isoDay(page, 91) });
+    await fillBooking(page, { date: await isoDay(page, 61) });
     await submitBooking(page);
-    await expect(errorOf(page, 'date')).toContainText('90 ngày');
+    await expect(errorOf(page, 'date')).toContainText('60 ngày');
 
-    await fillBooking(page, { date: await isoDay(page, 90) });
+    await fillBooking(page, { date: await isoDay(page, 60) });
     await submitBooking(page);
     await expect(page.locator('[data-confirm]')).toBeVisible();
   });
 
-  test('date: today is accepted with a later time and rejected with a time that already passed', async ({ page }) => {
+  test('date: today needs a time at least 30 minutes ahead; a passed time or a nearer one is rejected (BVA)', async ({ page }) => {
     // Freeze the browser clock at 10:00 (Vietnam time) so the test is deterministic.
     await page.clock.setFixedTime(new Date('2026-12-01T03:00:00Z'));
     await page.goto('dat-ban.html');
@@ -254,7 +254,13 @@ test.describe('Booking form: boundary values', () => {
     await fillBooking(page, { date: '2026-12-01', time: '09:59' });
     await submitBooking(page);
     await expect(errorOf(page, 'time')).toContainText('đã qua');
-    await fillBooking(page, { date: '2026-12-01', time: '10:00' }); // exactly now: accepted (boundary)
+    await fillBooking(page, { date: '2026-12-01', time: '10:00' }); // exactly now: too soon
+    await submitBooking(page);
+    await expect(errorOf(page, 'time')).toContainText('30 phút');
+    await fillBooking(page, { date: '2026-12-01', time: '10:29' }); // one minute inside the lead: too soon
+    await submitBooking(page);
+    await expect(errorOf(page, 'time')).toContainText('30 phút');
+    await fillBooking(page, { date: '2026-12-01', time: '10:30' }); // exactly 30 minutes ahead: accepted (boundary)
     await submitBooking(page);
     await expect(page.locator('[data-confirm]')).toBeVisible();
   });

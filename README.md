@@ -93,7 +93,7 @@ What is sent (`POST`, `Content-Type: application/json`, `credentials: 'omit'`, n
 - `request_id` is a UUID made when the form is shown. Sending the same content again (after "Sửa lại", or after an error) reuses it, which the endpoint treats as a harmless replay; changed content gets a new one.
 - `elapsed_ms` counts from when the form was shown. The endpoint quietly drops forms sent in under 3 seconds, so the page waits until 3 seconds have passed before sending ("Em đang gửi yêu cầu của bạn…"). It is capped at 24 hours, the endpoint's maximum.
 - The hidden honeypot field (`website`): if it is filled, the panel looks the same as an unsent form and nothing is sent.
-- Known difference: the page takes a booking from now up to 90 days ahead, but the shop's database takes 30 minutes to 60 days ahead (and workshops the same). Anything outside that comes back `time_invalid` and the visitor gets the copy-to-Zalo fallback.
+- The booking window matches the shop's database: from 30 minutes to 60 days ahead. The page checks it with the visitor's clock; the database checks it again in Vietnam time and answers `time_invalid` (copy-to-Zalo fallback) if they disagree.
 
 What the visitor sees (never a raw code; the summary and the Zalo buttons stay in every case):
 
