@@ -32,6 +32,7 @@
 
   "forms": {
     "endpoint": null,
+    "store": null,
     "bookingConfirmMinutes": "[SỐ]"
   },
 
@@ -192,6 +193,8 @@
         "badge": "Nổi bật",
         "when": "[THỨ], [NGÀY] · 09:00–11:30",
         "dateLabel": "[NGÀY]",
+        "date": null,
+        "time": null,
         "text": "Tự cắt, khâu và in tên lên một cuốn sổ da A6. Đã gồm nguyên liệu và 1 đồ uống.",
         "price": null,
         "priceSuffix": "/người",
@@ -208,6 +211,8 @@
         "badge": null,
         "when": "[THỨ], [NGÀY] · 15:00–16:30",
         "dateLabel": "[NGÀY]",
+        "date": null,
+        "time": null,
         "text": "Chọn hạt, xay, ủ phin sao cho đậm mà không đắng. Mang về 100 g cà phê.",
         "price": null,
         "priceSuffix": "/người",
@@ -224,6 +229,8 @@
         "badge": null,
         "when": "Tối thứ Sáu hằng tuần · 19:30–21:30",
         "dateLabel": "[NGÀY]",
+        "date": null,
+        "time": null,
         "text": "Tắt nhạc, giảm đèn, mỗi người một cuốn. Không cần đăng ký.",
         "price": "Miễn phí",
         "priceSuffix": "",
@@ -240,6 +247,8 @@
         "badge": null,
         "when": "[THỨ], [NGÀY] · 20:00",
         "dateLabel": "[NGÀY]",
+        "date": null,
+        "time": null,
         "text": "Guitar, hát nhỏ, gió Ecopark. Gọi món như bình thường.",
         "price": "Miễn phí",
         "priceSuffix": "",

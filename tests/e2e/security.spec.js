@@ -26,7 +26,7 @@ test.describe('Security of the built site (static checks on dist/)', () => {
       expect(d['style-src'], f).toEqual(["'self'", 'https://fonts.googleapis.com']);
       expect(d['font-src'], f).toEqual(['https://fonts.gstatic.com']);
       expect(d['img-src'], f).toEqual(["'self'"]);
-      expect(d['connect-src'], f).toEqual(["'self'"]); // endpoint is null -> nothing else allowed
+      expect(d['connect-src'], f).toEqual(["'self'"]); // endpoint is null -> nothing else allowed (both states: forms-config.spec.js)
       expect(d['object-src'], f).toEqual(["'none'"]);
       expect(d['base-uri'], f).toEqual(["'self'"]);
       expect(d['form-action'], f).toEqual(["'self'"]);
@@ -103,7 +103,8 @@ test.describe('Security of the built site (static checks on dist/)', () => {
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/); // no e-mail addresses
     expect(text).not.toMatch(/\b0\d{9}\b/); // no real phone numbers
     const data = JSON.parse(text);
-    expect(data.forms.endpoint).toBeNull();
+    expect(data.forms.endpoint).toBeNull(); // the forms stay copy-to-Zalo until both are set on purpose
+    expect(data.forms.store).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { esc, icon, boss, img, link, zaloLink, phoneHtml, mapsUrl, formatPrice, chips, withAll } from './lib.mjs';
+import { esc, icon, boss, img, link, zaloLink, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax } from './lib.mjs';
 
 const A = 'assets/art/';
 
@@ -54,7 +54,7 @@ function formShell({ data, form, submit, children, intro = '' }) {
       </form>
       <div class="confirm" data-confirm tabindex="-1" hidden>
         <h3 data-confirm-title>Yêu cầu của bạn đã sẵn sàng</h3>
-        <p data-confirm-text></p>
+        <p data-confirm-text aria-live="polite"></p>
         <pre class="confirm__summary" data-confirm-summary></pre>
         <div class="confirm__actions">
           <a class="btn btn--primary" data-confirm-zalo href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${icon('qr')}<span>Mở trong Zalo</span></a>
@@ -275,10 +275,13 @@ export function menu(data) {
 
 // ---------- Booking -----------------------------------------------------------------------------------
 
+/** The seating areas a booking can ask for (the booking note starts with "Khu vực: <area>"). */
+export const bookingAreas = (data) => [...data.seats.map((s) => s.name), 'Để các em chọn'];
+
 export function booking(data) {
   const c = data.contact;
   const b = data.booking;
-  const areas = [...data.seats.map((s) => s.name), 'Để các em chọn'];
+  const areas = bookingAreas(data);
   const f = (o) => field({ ...o, form: 'booking' });
   const form = formShell({
     data,
@@ -286,7 +289,7 @@ export function booking(data) {
     submit: 'Gửi yêu cầu giữ chỗ',
     children: `
         <div class="form__row">
-          ${f({ id: 'name', name: 'name', label: 'Tên của bạn', placeholder: 'Ví dụ: Lan', attrs: 'autocomplete="name" maxlength="80"' })}
+          ${f({ id: 'name', name: 'name', label: 'Tên của bạn', placeholder: 'Ví dụ: Lan', attrs: 'autocomplete="name" maxlength="60"' })}
           ${f({ id: 'phone', name: 'phone', label: 'Số điện thoại / Zalo', type: 'tel', placeholder: '09xx xxx xxx', attrs: 'autocomplete="tel" inputmode="tel" maxlength="20"' })}
         </div>
         <div class="form__row">
@@ -463,7 +466,7 @@ export function events(data) {
     .join('');
   const regOptions = e.items
     .filter((ev) => ev.action === 'register')
-    .map((ev) => `<option value="${esc(ev.id)}">${esc(ev.title)} · ${esc(ev.dateLabel)}</option>`)
+    .map((ev) => `<option value="${esc(ev.id)}" data-title="${esc(ev.title)}"${ev.date && ev.time ? ` data-date="${esc(ev.date)}" data-time="${esc(ev.time)}"` : ''}>${esc(ev.title)} · ${esc(ev.dateLabel)}</option>`)
     .join('');
   const f = (o) => field({ ...o, form: 'workshop' });
   const form = formShell({
@@ -477,7 +480,7 @@ export function events(data) {
           <p class="field__error" id="workshop-session-error" hidden></p>
         </div>
         <div class="form__row">
-          ${f({ id: 'name', name: 'name', label: 'Tên của bạn', placeholder: 'Ví dụ: Lan', attrs: 'autocomplete="name" maxlength="80"' })}
+          ${f({ id: 'name', name: 'name', label: 'Tên của bạn', placeholder: 'Ví dụ: Lan', attrs: 'autocomplete="name" maxlength="60"' })}
           ${f({ id: 'phone', name: 'phone', label: 'Số điện thoại / Zalo', type: 'tel', placeholder: '09xx xxx xxx', attrs: 'autocomplete="tel" inputmode="tel" maxlength="20"' })}
         </div>
         ${f({ id: 'guests', name: 'guests', label: 'Số người', type: 'number', placeholder: '1', attrs: 'min="1" max="10" step="1" inputmode="numeric"' })}`,
@@ -524,12 +527,12 @@ export function careers(data) {
     submit: 'Gửi hồ sơ',
     children: `
         <div class="form__row">
-          ${f({ id: 'name', name: 'name', label: 'Họ và tên', attrs: 'autocomplete="name" maxlength="80"' })}
+          ${f({ id: 'name', name: 'name', label: 'Họ và tên', attrs: 'autocomplete="name" maxlength="60"' })}
           ${f({ id: 'phone', name: 'phone', label: 'Số điện thoại / Zalo', type: 'tel', placeholder: '09xx xxx xxx', attrs: 'autocomplete="tel" inputmode="tel" maxlength="20"' })}
         </div>
         ${radioChips({ form: 'job', name: 'position', legend: 'Vị trí', options: cr.jobs.map((j) => j.title) })}
         ${radioChips({ form: 'job', name: 'shifts', legend: 'Ca có thể làm', options: cr.shifts, type: 'checkbox', checked: [0] })}
-        ${f({ id: 'about', name: 'about', label: 'Kể ngắn về bạn', tag: 'textarea', required: false, attrs: 'maxlength="500"' })}`,
+        ${f({ id: 'about', name: 'about', label: 'Kể ngắn về bạn', tag: 'textarea', required: false, attrs: `maxlength="${aboutMax(cr.shifts)}"` })}`,
   });
   return `<section class="page-hero careers-hero">
   <div class="container">

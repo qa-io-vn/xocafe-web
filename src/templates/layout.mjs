@@ -10,7 +10,8 @@ export const NAV = [
   { key: 'booking', file: 'dat-ban.html', label: 'Đặt bàn' },
 ];
 
-function csp(data) {
+/** The page's Content-Security-Policy. connect-src is 'self' only, plus the origin (never the path) of forms.endpoint once it is set. */
+export function csp(data) {
   let connect = "'self'";
   if (data.forms.endpoint) {
     try {
@@ -93,6 +94,7 @@ export function layout(data, page, content) {
   const clientConfig = {
     zaloUrl: data.zalo.miniAppUrl,
     endpoint: data.forms.endpoint,
+    store: data.forms.store ?? null,
     open: data.contact.openFrom,
     close: data.contact.openTo,
     shopName: data.site.name,
