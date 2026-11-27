@@ -4,7 +4,7 @@ import { test, expect, isoDay } from './fixtures.js';
  * Forms: booking (dat-ban.html), workshop registration (su-kien.html), job application (tuyen-dung.html).
  * Techniques: equivalence partitions, boundary value analysis (phone 9/10/11 digits, guests 0/1/20/21, dates, opening hours),
  * negative / hostile input (HTML, script, SQL-looking text), state transition (form -> confirmation -> back),
- * and "no network request while forms.endpoint is null".
+ * and "no network request while forms.endpoint is null" (the committed site; forms-endpoint.spec.js covers the rest).
  */
 
 const submitBooking = (page) => page.getByRole('button', { name: 'Gửi yêu cầu giữ chỗ' }).click();
@@ -191,6 +191,10 @@ test.describe('Booking form: boundary values', () => {
     ['+84 prefix', '+84912345678', true],
     ['84 prefix', '84912345678', true],
     ['does not start with 0', '1912345678', false],
+    ['04x (no such numbers; the endpoint refuses them)', '0412345678', false],
+    ['06x (no such numbers; the endpoint refuses them)', '0612345678', false],
+    ['03x mobile', '0398765432', true],
+    ['02x landline with dots', '024.3826.123', true],
     ['letters inside', '09123abc78', false],
     ['only letters', 'abcdefghij', false],
   ];
@@ -446,71 +450,7 @@ test.describe('Job application form', () => {
   });
 });
 
-test.describe('Pluggable endpoint (forms.endpoint) - simulated by rewriting the page config', () => {
-  const API = 'https://api.example.test/forms';
-
-  async function withEndpoint(page, status = 200) {
-    const posts = [];
-    await page.route('**/dat-ban.html', async (route) => {
-      const res = await route.fetch();
-      let body = await res.text();
-      body = body.replace('"endpoint":null', `"endpoint":"${API}"`).replace('connect-src &#39;self&#39;', 'connect-src &#39;self&#39; https://api.example.test');
-      await route.fulfill({ response: res, body });
-    });
-    await page.route(`${API}**`, async (route) => {
-      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, OPTIONS' };
-      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-      posts.push({ method: route.request().method(), type: route.request().headers()['content-type'], body: route.request().postDataJSON() });
-      return route.fulfill({ status, headers, contentType: 'application/json', body: '{"ok":true}' });
-    });
-    return posts;
-  }
-
-  test('when set, a valid submit POSTs JSON once and shows "Em nhận được rồi!"', async ({ page }) => {
-    const posts = await withEndpoint(page);
-    await page.goto('dat-ban.html');
-    await fillBooking(page, { name: 'Lan' });
-    await submitBooking(page);
-    await expect(page.locator('[data-confirm] h3')).toHaveText('Em nhận được rồi!');
-    expect(posts).toHaveLength(1);
-    expect(posts[0].method).toBe('POST');
-    expect(posts[0].type).toContain('application/json');
-    expect(posts[0].body.form).toBe('booking');
-    expect(posts[0].body.fields.name).toBe('Lan');
-    expect(posts[0].body.fields.guests).toBe('4');
-    expect(posts[0].body.submittedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-  });
-
-  test('invalid input never reaches the endpoint', async ({ page }) => {
-    const posts = await withEndpoint(page);
-    await page.goto('dat-ban.html');
-    await fillBooking(page, { phone: '123' });
-    await submitBooking(page);
-    await expect(errorOf(page, 'phone')).toBeVisible();
-    await page.waitForTimeout(300);
-    expect(posts).toHaveLength(0);
-  });
-
-  test('server error -> friendly fallback to copy and Zalo, summary still available', async ({ page }) => {
-    await withEndpoint(page, 500);
-    await page.goto('dat-ban.html');
-    await fillBooking(page);
-    await submitBooking(page);
-    await expect(page.locator('[data-confirm-text]')).toContainText('Em chưa gửi được yêu cầu này');
-    await expect(page.locator('[data-confirm-summary]')).toContainText('Tên: Lan');
-  });
-
-  test('honeypot filled (bot) -> same screen, but nothing is posted', async ({ page }) => {
-    const posts = await withEndpoint(page);
-    await page.goto('dat-ban.html');
-    await fillBooking(page);
-    await page.locator('input[name="website"]').evaluate((i) => (i.value = 'http://spam.example'));
-    await submitBooking(page);
-    await expect(page.locator('[data-confirm]')).toBeVisible();
-    await page.waitForTimeout(300);
-    expect(posts).toHaveLength(0);
-  });
-});
+// The endpoint path (forms.endpoint + forms.store set) is tested in forms-endpoint.spec.js against a faked endpoint.
 
 test.describe('Forms on a phone (360px)', () => {
   test.use({ viewport: { width: 360, height: 780 }, hasTouch: true });
