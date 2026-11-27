@@ -4,7 +4,7 @@ Static marketing website for **Xô Cafe** (quán cà phê pha chậm, 93 Marina,
 
 Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuyện, Sự kiện & workshop, Tuyển dụng, Góc đọc, plus a 404 page where Em Ngơ looks for the missing page.
 
-- Plain static output: HTML + one CSS file + one small vanilla JS file (about 18 kB, unminified). No framework, no tracker, no third-party script.
+- Plain static output: HTML + one CSS file + one small vanilla JS file (about 28 kB, unminified). No framework, no tracker, no third-party script.
 - Fonts from Google Fonts (Baloo 2, Be Vietnam Pro, Patrick Hand; OFL licence, `display=swap`). Nothing else is loaded from outside.
 - Works under a sub-path: every link and asset is relative (the single exception is the `<base>` tag on `404.html`, see below).
 - Responsive from 360 px phones to 1440 px desktop, keyboard friendly, WCAG AA colours, respects `prefers-reduced-motion`.
@@ -19,12 +19,12 @@ Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuy
 | Zalo Mini App link, QR image | `zalo` (`miniAppUrl`, `qrImage`) |
 | Menu items and prices, the three "houses" | `menu.houses[].items[]` |
 | Souvenir items, the leather notebook band, service cards | `shop` |
-| Events and workshops | `events.items[]` |
+| Events and workshops (and the date and start time a workshop sign-up is sent with) | `events.items[]` (`date`, `time`) |
 | Open jobs and perks | `careers` |
 | Blog posts | `blog.posts[]` |
 | Timeline and team | `story` |
 | Booking FAQ | `booking.faq[]` |
-| Form submit target | `forms.endpoint` |
+| Where the forms send to, and for which store | `forms.endpoint`, `forms.store` |
 
 ### Prices
 
@@ -51,15 +51,60 @@ Texts in square brackets are placeholders from the design. Search the file for `
 
 ## The forms (Đặt bàn, đăng ký workshop, ứng tuyển)
 
-There is no back end yet, so no data is sent anywhere. A valid form shows a confirmation panel with a neat text summary, a **Sao chép nội dung** button (copies the summary) and a button that opens the Zalo Mini App, so the visitor can paste it to the shop.
+A valid form always shows a confirmation panel with a neat text summary, a **Sao chép nội dung** button (copies the summary) and a button that opens the Zalo Mini App, so the visitor can paste it to the shop. Validation is in `src/js/site.js` (Vietnamese messages: the shop says "em", the visitor is "bạn").
 
-When a back end exists, set `forms.endpoint` in `data/site.json` to its **https** address. The forms then also `POST` this JSON to it (and the Content-Security-Policy `connect-src` is widened to that one origin automatically):
+### Off (today): nothing leaves the browser
+
+While `forms.endpoint` or `forms.store` is `null` (the committed state), the page never makes a network request on submit and the panel says "Em chưa gửi gì đi đâu cả…". The Content-Security-Policy keeps `connect-src 'self'`.
+
+### On: the forms post to the shop's `web-requests` endpoint
+
+Set **both** in `data/site.json`, then build and deploy:
 
 ```json
-{ "form": "booking", "submittedAt": "2026-12-01T03:00:00.000Z", "fields": { "name": "Lan", "phone": "0912 345 678", "date": "05/12/2026", "time": "19:30", "guests": "4", "area": "Góc sofa", "note": "" } }
+"forms": {
+  "endpoint": "https://<project>.supabase.co/functions/v1/web-requests",
+  "store": "<the store's customer code>",
+  "bookingConfirmMinutes": "[SỐ]"
+}
 ```
 
-`form` is `booking`, `workshop` or `job`. While `endpoint` is `null` the page never makes a network request on submit. A hidden honeypot field makes bots look successful without being processed. Validation is in `src/js/site.js` (Vietnamese messages: the shop says "em", the visitor is "bạn").
+- `store` is the store's customer code (the one in the customer app's links): 1–40 of `A-Z a-z 0-9 _ -`.
+- On the back end, `WEB_REQUEST_ORIGINS` must list the site's origin with its brand: `https://qa-io-vn.github.io=<brand uuid>` (the origin only, no `/xocafe-web/` path). The endpoint answers any other origin with 403, and the browser then shows the copy-to-Zalo fallback.
+- The store must have the request kinds switched on (`booking`, `workshop`, `application`), or the endpoint refuses them (`kind_not_offered`) and the visitor gets the fallback.
+- The build widens the CSP to `connect-src 'self' <endpoint origin>` (the origin only, never the path) on every page. Nothing else changes; no key or token is needed or allowed (the endpoint takes no `apikey` or `Authorization` header, and the build refuses an endpoint URL with a query, a user or a `#`).
+- A workshop is sent only once its event has `date` (`YYYY-MM-DD`) and `time` (`HH:MM`, the start) set in `events.items[]`; until then a sign-up for it shows the copy-to-Zalo panel and sends nothing.
+- If only one of the two settings is set, the build prints a note and the forms stay off.
+
+What is sent (`POST`, `Content-Type: application/json`, `credentials: 'omit'`, no referrer; at most 4 KiB, exactly these fields):
+
+| Form | Body |
+| --- | --- |
+| Đặt bàn | `kind: "booking"`, `store`, `request_id`, `name`, `phone`, `date`, `time`, `guests` (number 1–20), `note` = `"Khu vực: <area> · <the visitor's note>"`, `website`, `elapsed_ms` |
+| Đăng ký workshop | `kind: "workshop"`, `store`, `request_id`, `name`, `phone`, `date`, `time` (from the event), `subject` = the event title, `note` = `"Số người: N"`, `website`, `elapsed_ms` |
+| Ứng tuyển | `kind: "application"`, `store`, `request_id`, `name`, `phone`, `subject` = the position, `note` = `"Ca: <shifts> · <the introduction>"`, `website`, `elapsed_ms` |
+
+```json
+{ "kind": "booking", "store": "<code>", "request_id": "6f1c…", "name": "Lan", "phone": "0912345678", "date": "2026-12-05", "time": "19:30", "guests": 4, "note": "Khu vực: Góc sofa · Sinh nhật", "website": "", "elapsed_ms": 48210 }
+```
+
+- The endpoint takes the note on **one line**, so its parts are joined with ` · ` and the visitor's line breaks become spaces. Names are at most 60 characters; the introduction is limited so that the whole application note fits 500 characters with every shift ticked.
+- `phone` is sent as digits (`0912345678`); the page accepts only numbers the endpoint accepts (`0` then 2, 3, 5, 7, 8 or 9).
+- `request_id` is a UUID made when the form is shown. Sending the same content again (after "Sửa lại", or after an error) reuses it, which the endpoint treats as a harmless replay; changed content gets a new one.
+- `elapsed_ms` counts from when the form was shown. The endpoint quietly drops forms sent in under 3 seconds, so the page waits until 3 seconds have passed before sending ("Em đang gửi yêu cầu của bạn…"). It is capped at 24 hours, the endpoint's maximum.
+- The hidden honeypot field (`website`): if it is filled, the panel looks the same as an unsent form and nothing is sent.
+- Known difference: the page takes a booking from now up to 90 days ahead, but the shop's database takes 30 minutes to 60 days ahead (and workshops the same). Anything outside that comes back `time_invalid` and the visitor gets the copy-to-Zalo fallback.
+
+What the visitor sees (never a raw code; the summary and the Zalo buttons stay in every case):
+
+| Answer | Panel |
+| --- | --- |
+| 200 `submitted` (also a replay) | "Em nhận được rồi!" |
+| 422 `time_outside_hours` | outside opening hours: choose another time or send it on Zalo |
+| 422 `too_many_open_requests` | already a few requests waiting; the shop will reply on Zalo |
+| 429 `rate_limited` | too many requests right now; try again a little later or send it on Zalo |
+| any other 4xx/5xx, or an unexpected answer | "Em chưa nhận được yêu cầu này qua web…" + copy to Zalo |
+| network error, a blocked request, or no answer within 15 s | "Em chưa gửi được yêu cầu này…" + copy to Zalo |
 
 ## Develop and preview locally
 
@@ -103,7 +148,8 @@ What is covered (designed with ISTQB techniques):
 - **Smoke and structure**: every page loads with no console errors and no failed requests; landmarks, one `h1`, titles, descriptions, Open Graph tags, 404 behaviour from any depth, sitemap and robots.
 - **Navigation**: all internal links and `#anchors` resolve under `/xocafe-web/`; relative URLs only; Zalo and Google Maps links.
 - **Chips and search**: equivalence partitions (match, no match, Vietnamese with and without diacritics such as "ca phe" finds "Cà phê", markup in the search box), chip plus search, keyboard use.
-- **Forms**: valid submit sends nothing while the endpoint is null; every required field empty; boundary values (phone 9/10/11 digits, guests 0/1/20/21, date yesterday/today/+90/+91, opening hours 06:59/07:00/23:00/23:01); hostile input shown as text and never run; the endpoint, error and honeypot paths.
+- **Forms**: valid submit sends nothing while the endpoint is null; every required field empty; boundary values (phone 9/10/11 digits and the 04x/06x prefixes, guests 0/1/20/21, date yesterday/today/+90/+91, opening hours 06:59/07:00/23:00/23:01); hostile input shown as text and never run.
+- **Forms and the endpoint** (`forms-endpoint.spec.js`, `forms-config.spec.js`; the endpoint is faked with route interception, nothing reaches a real back end): a decision table of endpoint/store set or null for all three forms; the exact body per kind; boundaries (name 60/61, guests 0/1/20/21, application note 500/501, body under 4 KiB, the 3-second minimum and the 24-hour cap of `elapsed_ms`); `request_id` across retry, edit and reload; every answer class (200, replayed, 400, 403, 405/413/415, each 422 refusal, 429, 5xx, network error, timeout); security (no request while off, honeypot, `credentials: omit`, no referrer, no keys, nothing personal in the URL, CSP `connect-src` in both states and proven to block a tampered config, server text never put in the page); the build's checks of the settings.
 - **Layout**: no horizontal scroll at 360/414/768/1440; mobile menu at 360 px; 44 px touch targets.
 - **Accessibility**: axe-core on every page at 1440 and 360 px and in the open states (menu, FAQ, errors, confirmation, empty results): zero violations; contrast pairs from the brand handbook.
 - **Security**: strict Content-Security-Policy on every page (and proven to block an injected inline script), no inline handlers, no third-party scripts, safe external links, secret scan, no cookies or storage.
