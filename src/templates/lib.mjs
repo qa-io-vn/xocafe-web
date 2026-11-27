@@ -74,3 +74,10 @@ export const chips = (items, label) =>
     .map((c, i) => `<button type="button" class="chip" data-filter="${esc(c.id)}" aria-pressed="${i === 0}">${esc(c.label)}</button>`)
     .join('')}</div>`;
 export const withAll = (items, label = 'Tất cả') => [{ id: 'all', label }, ...items];
+
+// ---- the shop's web-requests endpoint: the limits that shape the forms (src/js/site.js uses the same numbers) ----
+export const FORM_LIMITS = { name: 60, subject: 100, note: 500, bookingNote: 300 };
+/** The endpoint takes the note on one line, so the parts of a note are joined with this. */
+export const NOTE_SEP = ' · ';
+/** Characters left for the job application's "about" once "Ca: <every shift> · " is in front of it. */
+export const aboutMax = (shifts) => FORM_LIMITS.note - `Ca: ${shifts.join(', ')}${NOTE_SEP}`.length;

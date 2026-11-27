@@ -4,19 +4,50 @@ import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { layout } from '../src/templates/layout.mjs';
-import { PAGES, notFound } from '../src/templates/pages.mjs';
+import { PAGES, notFound, bookingAreas } from '../src/templates/pages.mjs';
+import { FORM_LIMITS, NOTE_SEP, aboutMax } from '../src/templates/lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // SITE_DATA and DIST_DIR are only for tests; normal builds read data/site.json and write dist/.
 const dist = path.resolve(process.env.DIST_DIR || path.join(root, 'dist'));
 const data = JSON.parse(await readFile(path.resolve(process.env.SITE_DATA || path.join(root, 'data', 'site.json')), 'utf8'));
 
+const realDate = (s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+};
+const chars = (s) => [...String(s)].length;
+
 function validate(d) {
   if (!/^https:\/\/zalo\.me\//.test(d.zalo.miniAppUrl)) throw new Error('zalo.miniAppUrl must start with https://zalo.me/');
-  if (d.forms.endpoint !== null && !/^https:\/\//.test(d.forms.endpoint)) throw new Error('forms.endpoint must be null or an https URL');
   if (!/^https:\/\/.+\/$/.test(d.site.baseUrl)) throw new Error('site.baseUrl must be an https URL ending with /');
   if (!/^\/.*\/$|^\/$/.test(d.site.basePath)) throw new Error('site.basePath must start and end with /');
-  for (const k of ['menu', 'shop', 'events', 'careers', 'blog', 'story', 'booking']) if (!d[k]) throw new Error(`data/site.json is missing "${k}"`);
+  for (const k of ['menu', 'shop', 'events', 'careers', 'blog', 'story', 'booking', 'forms']) if (!d[k]) throw new Error(`data/site.json is missing "${k}"`);
+
+  // The forms post to the shop's web-requests endpoint only when forms.endpoint AND forms.store are both set.
+  const { endpoint, store = null } = d.forms;
+  if (endpoint !== null && (typeof endpoint !== 'string' || !/^https:\/\//.test(endpoint))) throw new Error('forms.endpoint must be null or an https URL');
+  if (endpoint !== null) {
+    const u = new URL(endpoint);
+    if (u.username || u.password || u.search || u.hash) throw new Error('forms.endpoint must be a plain https URL (no user, password, query or #fragment)');
+  }
+  if (store !== null && (typeof store !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(store))) {
+    throw new Error("forms.store must be null or the store's customer code (1-40 of A-Z a-z 0-9 _ -)");
+  }
+  if ((endpoint === null) !== (store === null)) console.warn('Note: forms.endpoint and forms.store must both be set before the forms send anything; until then they only copy to Zalo.');
+
+  // What the forms send must fit the endpoint's limits whatever the visitor types.
+  for (const ev of d.events.items) {
+    if ((ev.date ?? null) !== null && !realDate(ev.date)) throw new Error(`events.items "${ev.id}": date must be null or a real YYYY-MM-DD`);
+    if ((ev.time ?? null) !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(ev.time)) throw new Error(`events.items "${ev.id}": time must be null or HH:MM (the start)`);
+    if (ev.action === 'register' && chars(ev.title) > FORM_LIMITS.subject) throw new Error(`events.items "${ev.id}": title must be at most ${FORM_LIMITS.subject} characters`);
+  }
+  for (const j of d.careers.jobs) if (chars(j.title) > FORM_LIMITS.subject) throw new Error(`careers.jobs "${j.id}": title must be at most ${FORM_LIMITS.subject} characters`);
+  if (aboutMax(d.careers.shifts) < 200) throw new Error('careers.shifts are too long: the application note would leave under 200 characters for the introduction');
+  const longestArea = Math.max(...bookingAreas(d).map(chars));
+  if ('Khu vực: '.length + longestArea + NOTE_SEP.length + FORM_LIMITS.bookingNote > FORM_LIMITS.note) throw new Error('seats[].name is too long for the booking note');
 }
 validate(data);
 

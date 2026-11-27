@@ -129,7 +129,82 @@
   });
 
   /* ---------- Forms ---------- */
-  var MAX_DAYS_AHEAD = 90;
+  var MAX_DAYS_AHEAD = 60; // the endpoint takes bookings up to 60 days ahead
+  var MIN_LEAD_MINUTES = 30; // and at least 30 minutes ahead
+  // Limits of the shop's web-requests endpoint (its contract; see README "The forms").
+  var NAME_MAX = 60;
+  var SUBJECT_MAX = 100;
+  var NOTE_MAX = 500;
+  var BODY_MAX = 4096;
+  var MIN_FILL_MS = 3000; // the endpoint quietly drops a form sent faster than this, so the page waits until then
+  var MAX_FILL_MS = 86400000;
+  var SEND_TIMEOUT_MS = 15000;
+  var NOTE_SEP = ' · '; // the endpoint takes the note on one line only
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  var SAY = {
+    notSent: 'Em chưa gửi gì đi đâu cả. Bạn bấm “Sao chép nội dung”, rồi mở Zalo và dán cho em là xong nhé.',
+    sending: 'Em đang gửi yêu cầu của bạn…',
+    sent: 'Các em sẽ nhắn lại bạn qua Zalo. Nếu cần gấp, bạn mở Zalo nhắn thẳng cho em nhé.',
+    offline: 'Em chưa gửi được yêu cầu này. Bạn bấm “Sao chép nội dung” rồi nhắn qua Zalo giúp em nhé.',
+    refused: 'Em chưa nhận được yêu cầu này qua web. Bạn bấm “Sao chép nội dung” rồi nhắn qua Zalo giúp em nhé.',
+    hours: 'Giờ bạn chọn nằm ngoài giờ mở cửa của quán, nên em chưa nhận được qua web. Bạn bấm “Sửa lại” để chọn giờ khác, hoặc sao chép nội dung rồi nhắn Zalo cho em nhé.',
+    open: 'Bạn đang có vài yêu cầu chờ các em xác nhận rồi, nên em chưa nhận thêm qua web. Các em sẽ nhắn bạn qua Zalo sớm; cần gấp, bạn sao chép nội dung rồi nhắn Zalo cho em nhé.',
+    busy: 'Lúc này em nhận hơi nhiều yêu cầu nên chưa kịp nhận của bạn. Bạn đợi một lát rồi gửi lại, hoặc sao chép nội dung rồi nhắn Zalo cho em nhé.',
+  };
+
+  /** Free text as the summary shows it and the endpoint takes it: one line, no control characters, NFC. */
+  function clean(v) {
+    var s = String(v || '');
+    if (s.normalize) s = s.normalize('NFC');
+    // C0/C1 control characters become spaces; \s also covers the line and paragraph separators
+    return s.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function joinNote(head, rest) {
+    return rest ? head + NOTE_SEP + rest : head;
+  }
+  /** Characters left for the job application's "about" once "Ca: <every shift> · " is in front of it. */
+  function aboutMax(form) {
+    var shifts = Array.prototype.map.call(form.querySelectorAll('[name="shifts"]'), function (c) {
+      return c.value;
+    });
+    return NOTE_MAX - ('Ca: ' + shifts.join(', ') + NOTE_SEP).length;
+  }
+  function uuid() {
+    var c = window.crypto;
+    try {
+      if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+    } catch (e) {
+      /* not a secure context: fall through */
+    }
+    var b = new Uint8Array(16);
+    if (c && c.getRandomValues) c.getRandomValues(b);
+    else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map
+      .call(b, function (x) {
+        return (x + 256).toString(16).slice(1);
+      })
+      .join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function now() {
+    return window.performance && performance.now ? performance.now() : Date.now();
+  }
+  /** Sends only when both forms.endpoint and forms.store are set; otherwise the forms work exactly as copy-to-Zalo. */
+  function canSend() {
+    return typeof fetch === 'function' && typeof config.endpoint === 'string' && /^https:\/\//.test(config.endpoint) && typeof config.store === 'string' && config.store !== '';
+  }
+  /** The line shown for an answer that is not a success. Server text is never shown, only mapped to our own words. */
+  function answerLine(status, data) {
+    if (status === 429) return SAY.busy;
+    var refusal = status === 422 && data && typeof data === 'object' ? data.refusal : '';
+    if (refusal === 'time_outside_hours') return SAY.hours;
+    if (refusal === 'too_many_open_requests') return SAY.open;
+    return SAY.refused;
+  }
 
   function pad(n) {
     return (n < 10 ? '0' : '') + n;
@@ -157,16 +232,17 @@
 
   var V = {
     name: function (v) {
-      v = v.replace(/\s+/g, ' ').trim();
+      v = clean(v);
       if (!v) return 'Bạn cho em xin tên nhé.';
       if (v.length < 2) return 'Tên hơi ngắn, bạn điền từ 2 ký tự giúp em nhé.';
-      if (v.length > 80) return 'Tên dài quá 80 ký tự, bạn rút gọn giúp em nhé.';
+      if (v.length > NAME_MAX) return 'Tên dài quá ' + NAME_MAX + ' ký tự, bạn rút gọn giúp em nhé.';
       if (!/\p{L}/u.test(v)) return 'Tên của bạn nên có chữ cái nhé.';
       return '';
     },
     phone: function (v) {
       if (!v.trim()) return 'Bạn cho em xin số điện thoại hoặc Zalo để em xác nhận nhé.';
-      if (!/^0[2-9]\d{8}$/.test(normPhone(v))) return 'Số điện thoại chưa đúng. Bạn nhập 10 số, bắt đầu bằng 0 (ví dụ 0912 345 678) nhé.';
+      // second digit 2, 3, 5, 7, 8 or 9: the Vietnamese numbers in use (and what the endpoint takes)
+      if (!/^0[235789]\d{8}$/.test(normPhone(v))) return 'Số điện thoại chưa đúng. Bạn nhập 10 số, bắt đầu bằng 0 (ví dụ 0912 345 678) nhé.';
       return '';
     },
     date: function (v) {
@@ -191,7 +267,9 @@
       if (isNaN(mins) || mins < lo || mins > hi) return 'Quán mở cửa ' + (config.open || '07:00') + '–' + (config.close || '23:00') + ', bạn chọn giờ trong khoảng này nhé.';
       if (all && all.date === isoDate(new Date())) {
         var now = new Date();
-        if (mins < now.getHours() * 60 + now.getMinutes()) return 'Giờ này đã qua rồi, bạn chọn giờ muộn hơn nhé.';
+        var nowMins = now.getHours() * 60 + now.getMinutes();
+        if (mins < nowMins) return 'Giờ này đã qua rồi, bạn chọn giờ muộn hơn nhé.';
+        if (mins < nowMins + MIN_LEAD_MINUTES) return 'Em cần ít nhất ' + MIN_LEAD_MINUTES + ' phút để chuẩn bị chỗ, bạn chọn giờ muộn hơn nhé.';
       }
       return '';
     },
@@ -216,8 +294,17 @@
         return String(v || '').length > n ? msg : '';
       };
     },
+    // "Ca: <shifts> · <about>" must fit the endpoint's 500-character note whichever shifts are ticked
+    about: function (v, all, el) {
+      var max = aboutMax(el.form);
+      return clean(v).length > max ? 'Phần giới thiệu tối đa ' + max + ' ký tự nhé.' : '';
+    },
   };
 
+  /*
+   * Each schema: the summary (title + labelled lines, copied to Zalo) and body(), the fields this form sends to the
+   * endpoint besides store, request_id, website and elapsed_ms. body() returns null when the form cannot be sent.
+   */
   var SCHEMAS = {
     booking: {
       title: 'Xô Cafe ơi, mình muốn giữ chỗ:',
@@ -231,6 +318,17 @@
         ['area', 'Khu vực', V.required('Bạn chọn một khu vực giúp em nhé.')],
         ['note', 'Ghi chú', V.maxLen(300, 'Ghi chú tối đa 300 ký tự nhé.')],
       ],
+      body: function (all) {
+        return {
+          kind: 'booking',
+          name: clean(all.name),
+          phone: normPhone(all.phone),
+          date: all.date,
+          time: all.time,
+          guests: parseInt(all.guests, 10),
+          note: joinNote('Khu vực: ' + clean(all.area), clean(all.note)),
+        };
+      },
     },
     workshop: {
       title: 'Xô Cafe ơi, mình muốn đăng ký workshop:',
@@ -241,6 +339,23 @@
         ['phone', 'Số điện thoại', V.phone],
         ['guests', 'Số người', V.guests(10)],
       ],
+      body: function (all, form) {
+        var sel = form.querySelector('[name="session"]');
+        var opt = sel && sel.selectedOptions[0];
+        var date = opt ? opt.getAttribute('data-date') : '';
+        var time = opt ? opt.getAttribute('data-time') : '';
+        // an event without a real date and start time yet cannot be booked through the endpoint
+        if (!DATE_RE.test(date || '') || !TIME_RE.test(time || '')) return null;
+        return {
+          kind: 'workshop',
+          name: clean(all.name),
+          phone: normPhone(all.phone),
+          date: date,
+          time: time,
+          subject: clean(opt.getAttribute('data-title')),
+          note: 'Số người: ' + parseInt(all.guests, 10),
+        };
+      },
     },
     job: {
       title: 'Xô Cafe ơi, mình muốn ứng tuyển:',
@@ -250,10 +365,42 @@
         ['phone', 'Số điện thoại', V.phone],
         ['position', 'Vị trí', V.required('Bạn chọn một vị trí giúp em nhé.')],
         ['shifts', 'Ca có thể làm', V.required('Bạn chọn ít nhất một ca giúp em nhé.')],
-        ['about', 'Giới thiệu', V.maxLen(500, 'Phần giới thiệu tối đa 500 ký tự nhé.')],
+        ['about', 'Giới thiệu', V.about],
       ],
+      body: function (all) {
+        return {
+          kind: 'application',
+          name: clean(all.name),
+          phone: normPhone(all.phone),
+          subject: clean(all.position),
+          note: joinNote('Ca: ' + clean(all.shifts), clean(all.about)),
+        };
+      },
     },
   };
+
+  /** The request body in the endpoint's contract: exactly these fields, in this order, nothing else. */
+  function contractBody(part, id, website, elapsed) {
+    var b = { kind: part.kind, store: config.store, request_id: id, name: part.name, phone: part.phone };
+    if (part.date !== undefined) {
+      b.date = part.date;
+      b.time = part.time;
+    }
+    if (part.guests !== undefined) b.guests = part.guests;
+    if (part.subject !== undefined) b.subject = part.subject;
+    if (part.note) b.note = part.note;
+    b.website = website;
+    b.elapsed_ms = elapsed;
+    return b;
+  }
+  /** A last check before anything leaves the page: the endpoint's lengths and its 4 KiB limit. */
+  function fits(b) {
+    if (!b.name || b.name.length > NAME_MAX) return false;
+    if (b.subject !== undefined && (!b.subject || b.subject.length > SUBJECT_MAX)) return false;
+    if (b.note && b.note.length > NOTE_MAX) return false;
+    if (b.guests !== undefined && !(b.guests >= 1 && b.guests <= 20)) return false;
+    return new Blob([JSON.stringify(b)]).size <= BODY_MAX;
+  }
 
   function readValue(form, name) {
     var els = form.querySelectorAll('[name="' + name + '"]');
@@ -279,7 +426,7 @@
   function displayValue(form, name, value) {
     if (name === 'phone') return prettyPhone(normPhone(value));
     if (name === 'date') return dmy(value);
-    if (name === 'name' || name === 'note' || name === 'about') return value.replace(/\s+/g, ' ').trim();
+    if (name === 'name' || name === 'note' || name === 'about') return clean(value);
     if (name === 'session') {
       var sel = form.querySelector('[name="session"]');
       return sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : value;
@@ -318,7 +465,15 @@
     var summaryBox = form.querySelector('.form__summary');
     var confirm = card.querySelector('[data-confirm]');
     var copyStatus = confirm.querySelector('[data-copy-status]');
+    var titleEl = confirm.querySelector('[data-confirm-title]');
+    var textEl = confirm.querySelector('[data-confirm-text]');
     var lastText = '';
+    // One request_id per submission: made when the form is shown, kept while the same content is sent again (a
+    // retry is a harmless replay), replaced once the content changes. elapsed_ms counts from when the form was shown.
+    var shownAt = now();
+    var requestId = uuid();
+    var sentKey = null;
+    var seq = 0; // bumps on every submit and "Sửa lại", so a late answer or a pending send of an older try is dropped
 
     // sensible date limits for the date picker
     var dateEl = form.querySelector('input[type="date"]');
@@ -379,54 +534,93 @@
       }
       summaryBox.hidden = true;
 
-      // honeypot: bots fill the hidden field; they get the same screen but nothing is processed
+      // honeypot: bots fill the hidden field; they get the same screen but nothing is processed or sent
       var honey = form.querySelector('[name="website"]');
       var isBot = !!(honey && honey.value);
 
       var lines = [schema.title];
-      var fields = {};
       schema.fields.forEach(function (f) {
         var v = displayValue(form, f[0], all[f[0]]);
-        fields[f[0]] = v;
         if (v) lines.push(f[1] + ': ' + v);
       });
       lastText = lines.join('\n');
-      showConfirm(isBot ? null : { form: form.getAttribute('data-form'), submittedAt: new Date().toISOString(), fields: fields });
+      showConfirm(!isBot && canSend() ? schema.body(all, form) : null);
     });
 
-    function showConfirm(payload) {
+    function showConfirm(part) {
+      var my = ++seq;
       confirm.classList.remove('confirm--sent');
-      confirm.querySelector('[data-confirm-title]').textContent = schema.done;
+      titleEl.textContent = schema.done;
       confirm.querySelector('[data-confirm-summary]').textContent = lastText;
       copyStatus.textContent = '';
-      var text = confirm.querySelector('[data-confirm-text]');
-      text.textContent = 'Em chưa gửi gì đi đâu cả. Bạn bấm “Sao chép nội dung”, rồi mở Zalo và dán cho em là xong nhé.';
+      textEl.textContent = SAY.notSent;
       form.hidden = true;
       confirm.hidden = false;
       confirm.focus();
+      if (!part) return;
 
-      if (payload && config.endpoint) {
-        text.textContent = 'Em đang gửi yêu cầu của bạn…';
-        fetch(config.endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          credentials: 'omit',
-          referrerPolicy: 'no-referrer',
+      // the same content as the last try keeps its request_id (a replay); new content gets a new one
+      var key = config.store + '\n' + JSON.stringify(part);
+      if (sentKey !== null && key !== sentKey) requestId = uuid();
+      var id = requestId;
+      if (!fits(contractBody(part, id, '', 0))) return;
+      sentKey = key;
+      textEl.textContent = SAY.sending;
+      setTimeout(
+        function () {
+          if (my === seq) post(my, part, id);
+        },
+        Math.max(0, MIN_FILL_MS - (now() - shownAt)),
+      );
+    }
+
+    function post(my, part, id) {
+      var elapsed = Math.min(MAX_FILL_MS, Math.max(0, Math.round(now() - shownAt)));
+      var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = ctl
+        ? setTimeout(function () {
+            ctl.abort();
+          }, SEND_TIMEOUT_MS)
+        : 0;
+      fetch(config.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contractBody(part, id, '', elapsed)),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        redirect: 'error',
+        signal: ctl ? ctl.signal : undefined,
+      })
+        .then(function (r) {
+          return r.json().then(
+            function (data) {
+              return [r.status, data];
+            },
+            function () {
+              return [r.status, null];
+            },
+          );
         })
-          .then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
+        .then(function (res) {
+          clearTimeout(timer);
+          if (my !== seq) return;
+          if (res[0] === 200 && res[1] && res[1].state === 'submitted') {
             confirm.classList.add('confirm--sent');
-            confirm.querySelector('[data-confirm-title]').textContent = 'Em nhận được rồi!';
-            text.textContent = 'Các em sẽ nhắn lại bạn qua Zalo. Nếu cần gấp, bạn mở Zalo nhắn thẳng cho em nhé.';
-          })
-          .catch(function () {
-            text.textContent = 'Em chưa gửi được yêu cầu này. Bạn bấm “Sao chép nội dung” rồi nhắn qua Zalo giúp em nhé.';
-          });
-      }
+            titleEl.textContent = 'Em nhận được rồi!';
+            textEl.textContent = SAY.sent;
+          } else {
+            textEl.textContent = answerLine(res[0], res[1]);
+          }
+        })
+        .catch(function () {
+          clearTimeout(timer);
+          if (my === seq) textEl.textContent = SAY.offline;
+        });
     }
 
     confirm.querySelector('[data-edit]').addEventListener('click', function () {
+      seq++; // a send still waiting for its 3 seconds is dropped; the person is changing the form
       confirm.hidden = true;
       form.hidden = false;
       var first = form.querySelector('input:not([type="hidden"]), select, textarea');
