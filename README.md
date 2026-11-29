@@ -5,6 +5,7 @@ Static marketing website for **Xô Đây** (quán cà phê pha chậm, 93 Marina
 Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuyện, Sự kiện & workshop, Tuyển dụng, Góc đọc, plus a 404 page where Em Ngơ looks for the missing page.
 
 - Plain static output: HTML + one CSS file + one small vanilla JS file (about 28 kB, unminified). No framework, no tracker, no third-party script.
+- The home page opens with the brand's call and answer, "Bạn gọi, Xô đây.", the hand-drawn shopfront, the best sellers with their drawings and a hand-drawn map.
 - Fonts from Google Fonts (Baloo 2, Be Vietnam Pro, Patrick Hand; OFL licence, `display=swap`). Nothing else is loaded from outside.
 - Works under a sub-path: every link and asset is relative (the single exception is the `<base>` tag on `404.html`, see below).
 - Responsive from 360 px phones to 1440 px desktop, keyboard friendly, WCAG AA colours, respects `prefers-reduced-motion`.
@@ -27,6 +28,9 @@ Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuy
 | Address, opening hours, phone, handle, map search text | `contact` |
 | Zalo Mini App link, QR image | `zalo` (`miniAppUrl`, `qrImage`) |
 | Menu items and prices, the three "houses" | `menu.houses[].items[]` |
+| The best sellers on the home page ("Món của bạn đây") | `bestSellers[]` (`name`, `art`, optional `desc` and `price`) |
+| The three characters and the house each one runs | `characters[]` (`house` is a `menu.houses[].id`) |
+| Parking line in "Tìm là thấy em" (left out when the field is removed) | `contact.parking` |
 | Souvenir items, the leather notebook band, service cards | `shop` |
 | Events and workshops (and the date and start time a workshop sign-up is sent with) | `events.items[]` (`date`, `time`) |
 | Open jobs and perks | `careers` |
@@ -45,13 +49,21 @@ Every price is a number in dong, or `null` for "not set yet". `null` shows the p
 
 A price can also be text (for example `"Miễn phí"`), which is shown as is.
 
+### Best sellers on the home page
+
+```json
+{ "name": "Trà vải", "art": "tra-vai" }
+```
+
+`art` is the brand's name for the dish drawing; `src/art/mon-<art>.webp` and `mon-<art>-2x.webp` must exist (the build says so if they do not, and `scripts/make-brand-art.mjs` makes them for every dish in the list). Add `"desc"` and `"price"` once the owner has confirmed them: until then the card shows the drawing and the name only, with no `[GIÁ]` place-holder. An empty list removes the section. These dishes are the shop's real best sellers; the menu page still lists the sample menu until the real one is entered.
+
 ### Placeholders to fill
 
-Texts in square brackets are placeholders from the design. Search the file for `[` to find them: `[GIÁ]`, `[SỐ ĐIỆN THOẠI]`, `[ẢNH GÓC NGỒI]`, `[NGÀY]`, `[THỨ]`, `[SỐ]`, `[MÃ QR ZALO]`, `[TÊN]`, `[CÂU YÊU THÍCH]`, `[MỨC LƯƠNG]`, `[PHÍ GIAO]`, `[THÁNG]`, `[THÔNG TIN ĐỖ XE]`, `[QUY ĐỊNH THÚ CƯNG]`, `[ƯU ĐÃI]`, `[TÊN CỦA BẠN]`, `[NGÀY X]`. Replace the text; the page keeps its look.
+Texts in square brackets are placeholders from the design. Search the file for `[` to find them: `[GIÁ]`, `[SỐ ĐIỆN THOẠI]`, `[NGÀY]`, `[THỨ]`, `[SỐ]`, `[MÃ QR ZALO]`, `[TÊN]`, `[CÂU YÊU THÍCH]`, `[MỨC LƯƠNG]`, `[PHÍ GIAO]`, `[THÁNG]`, `[THÔNG TIN ĐỖ XE]`, `[THÔNG TIN CHỖ ĐỖ XE]`, `[QUY ĐỊNH THÚ CƯNG]`, `[ƯU ĐÃI]`, `[TÊN CỦA BẠN]`, `[NGÀY X]`. Replace the text; the page keeps its look.
 
 - The phone number becomes a tap-to-call link as soon as it looks like a real number (for example `0912 345 678`).
 - Put the Zalo QR image in `src/art/` and set `zalo.qrImage` to `assets/art/<file>` to replace the dashed `[MÃ QR ZALO]` box.
-- Photos: set `seats[].photo` (the four seating corners on the home page) and `story.team[].photo` to a file in `src/art/` (`assets/art/<file>`); until then the tinted tile with `[ẢNH GÓC NGỒI]` / `[ẢNH NHÂN VIÊN]` is shown.
+- Photos: set `story.team[].photo` to a file in `src/art/` (`assets/art/<file>`); until then the tinted tile with `[ẢNH NHÂN VIÊN]` is shown. (`seats[]` now only names the areas a booking can ask for; the home page no longer shows the seating corners.)
 - Blog posts: set `url` to a post address when the post exists; until then the title is plain text.
 
 ### Colours of the Boss mark on cards
@@ -134,7 +146,7 @@ data/site.json          all content (edit this)
 src/templates/          page templates (layout.mjs, pages.mjs, lib.mjs)
 src/css/main.css        the one stylesheet
 src/js/site.js          nav, filters + search, forms
-src/art/                optimised brand SVGs (Boss, Em Ngả, Em Ngơ, the Xô Đây logo)
+src/art/                brand art: SVGs (Boss, Em Ngả, Em Ngơ, the Xô Đây logo) and WebP drawings (shopfront, map, dishes)
 src/static/             favicon, apple-touch-icon, og.png (the share image)
 scripts/build.mjs       build: data + templates -> dist/
 scripts/check-links.mjs link and asset checker for dist/
@@ -147,8 +159,8 @@ Brand art comes from the brand file sets; these one-off helpers re-create it and
 
 | Script | Reads | Writes |
 | --- | --- | --- |
-| `node scripts/make-brand-art.mjs <brand folder xo-day/v2>` | the logo masters in `logo/svg/` | the two logo files in `src/art/`, `src/static/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` |
-| `node scripts/optimise-art.mjs <brand folder 02-bo-file-thuong-hieu>` | the mascots and the pattern | `boss.svg`, `em-nga.svg`, `em-ngo.svg`, `hero-bg.svg` in `src/art/` |
+| `node scripts/make-brand-art.mjs <brand folder xo-day/v2>` | the logo masters in `logo/svg/`, the drawing generator in `_src/` (it needs the brand kits beside it) and `bestSellers` in `data/site.json` | the two logo files, the shopfront (`xo-day-mat-tien`), the map (`xo-day-ban-do`) and one `mon-<art>` per best seller in `src/art/`, each drawing as `.webp` and `-2x.webp`; `src/static/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` |
+| `node scripts/optimise-art.mjs <brand folder 02-bo-file-thuong-hieu>` | the mascots | `boss.svg`, `em-nga.svg`, `em-ngo.svg` in `src/art/` |
 | `node scripts/make-og.mjs` | `src/art/` and the test fonts | `src/static/og.png`, the 1200 × 630 share image |
 
 ## Tests
@@ -169,7 +181,8 @@ What is covered (designed with ISTQB techniques):
 - **Layout**: no horizontal scroll at 360/414/768/1440; mobile menu at 360 px; 44 px touch targets.
 - **Accessibility**: axe-core on every page at 1440 and 360 px and in the open states (menu, FAQ, errors, confirmation, empty results): zero violations; contrast pairs from the brand handbook.
 - **Security**: strict Content-Security-Policy on every page (and proven to block an injected inline script), no inline handlers, no third-party scripts, safe external links, secret scan, no cookies or storage.
-- **Performance**: under 300 kB per page without fonts, JavaScript under 30 kB, lazy images.
+- **Home page** (`home.spec.js`): the hero's call and answer with their fonts, buttons and hours line; the sections in the design's order; the best sellers (a decision table for description and price, an empty list, what the build refuses); the find-us section and its links; 1280 and 360 px layouts with the order button within thumb reach; the brand's colour rules.
+- **Performance**: under 300 kB per page without fonts on a 1x screen (the home page under 420 kB on a sharp phone, which gets the `-2x` drawings), JavaScript under 30 kB, lazy images.
 - **Screenshots**: full pages at 1440 and 390 px are written to `test-results/screens/` (git-ignored) to compare with the design.
 
 The tests serve Google Fonts from `tests/fixtures/fonts/` (downloaded once with `pnpm fonts:fixtures`), so they run offline and always use the real brand fonts.

@@ -112,7 +112,7 @@ function footer(data) {
 }
 
 /** What the share image (src/static/og.png, made by scripts/make-og.mjs) shows. */
-const OG_IMAGE_ALT = (data) => `Logo ${data.site.name}, khẩu hiệu “${data.site.tagline}” và ba em Boss, Em Ngả, Em Ngơ`;
+const OG_IMAGE_ALT = (data) => `Logo ${data.site.name}, lời chào “Bạn gọi, Xô đây.” và mặt tiền quán vẽ tay ở ${data.contact.address}`;
 
 /**
  * Wraps page content in the full document.

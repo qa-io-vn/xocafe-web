@@ -68,7 +68,12 @@ test.describe('Semantics checked by hand-written assertions', () => {
       for (const i of imgs) expect(i.alt, `${p.file}: ${i.src}`).not.toBeNull();
     }
     await page.goto('index.html');
-    // the hero scene is one image to assistive tech: role=img with a label, inner art hidden
+    // the drawings that carry words (the shopfront, the map) say them; the dish and mascot drawings sit beside their names
+    await expect(page.locator('.hero__art img')).toHaveAttribute('alt', /Mặt tiền Xô Đây.*“Xô đây! Tìm là thấy em\.”/);
+    await expect(page.locator('.map img')).toHaveAttribute('alt', /Bản đồ vẽ tay.*“Xô đây!”.*93 Marina, Ecopark/);
+    for (const sel of ['.dish__art', '.char__art']) for (const alt of await page.locator(sel).evaluateAll((l) => l.map((i) => i.alt))) expect(alt, sel).toBe('');
+    await page.goto('cau-chuyen.html');
+    // the story's scene is one image to assistive tech: role=img with a label, inner art hidden
     await expect(page.locator('.scene')).toHaveAttribute('role', 'img');
     await expect(page.locator('.scene')).toHaveAttribute('aria-label', /Boss, Em Ngả/);
   });

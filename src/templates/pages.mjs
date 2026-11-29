@@ -1,4 +1,4 @@
-import { esc, icon, boss, img, link, zaloLink, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax } from './lib.mjs';
+import { esc, icon, boss, img, zaloLink, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax } from './lib.mjs';
 
 const A = 'assets/art/';
 
@@ -6,10 +6,8 @@ const A = 'assets/art/';
 
 const eyebrow = (t) => `<p class="eyebrow">${esc(t)}</p>`;
 
-function scene(kind = 'home') {
-  const pattern = kind === 'home' ? ' scene--pattern' : '';
-  const mod = kind === 'story' ? ' scene--story' : '';
-  return `<div class="scene${pattern}${mod}" role="img" aria-label="Boss, Em Ngả ngủ trên sofa và Em Ngơ, ba em nhà Xô">
+function scene() {
+  return `<div class="scene scene--story" role="img" aria-label="Boss, Em Ngả ngủ trên sofa và Em Ngơ, ba em nhà Xô">
           <img class="scene__boss" src="${A}boss.svg" width="200" height="200" alt="">
           <img class="scene__nga" src="${A}em-nga.svg" width="320" height="240" alt="">
           <img class="scene__ngo" src="${A}em-ngo.svg" width="260" height="300" alt="">
@@ -17,6 +15,20 @@ function scene(kind = 'home') {
 }
 
 const toneOf = (color) => (color === 'kraft' ? 'sand' : color);
+
+/**
+ * The v2 page opening: the customer's call in the handwriting font, the café's answer in the display font, closed
+ * by a Đất Nung full stop. Both lines are the page's h1.
+ */
+const answer = (call, say, cls = '') =>
+  `<h1 class="answer${cls ? ' ' + cls : ''}"><span class="answer__call hand">${esc(call)}</span> <span class="answer__say">${esc(say)}<span class="accent">.</span></span></h1>`;
+
+/** The brand's map pin (the logo's heart tile turned 45°) carrying a table number. Decoration only. */
+const pin = (label, cls = '') =>
+  `<svg class="pin${cls ? ' ' + cls : ''}" viewBox="-53 -53 106 127" aria-hidden="true" focusable="false"><path class="pin__body" transform="rotate(-45) translate(-50 -50)" d="M50 0a50 50 0 0 1 50 50a50 50 0 0 1-50 50H3a3 3 0 0 1-3-3V50A50 50 0 0 1 50 0Z"/><text class="pin__label" x="0" y="20" text-anchor="middle">${esc(label)}</text></svg>`;
+
+/** A price is shown only when the data has one (a number, or a text such as "Miễn phí"). */
+const hasPrice = (p) => p !== null && p !== undefined && p !== '';
 
 function field({ id, label, type = 'text', name, placeholder = '', required = true, attrs = '', hint = '', tag = 'input', form }) {
   const fid = `${form}-${id}`;
@@ -83,22 +95,25 @@ function pageHero({ key, eyebrowText, title, lead, art = '', extra = '', h1Class
 
 // ---------- Home --------------------------------------------------------------------------------------
 
+/** A drawing made by scripts/make-brand-art.mjs: <name>.webp and a sharper <name>-2x.webp. */
+const drawing = (name, w, h, alt, cls = '', lazy = true) =>
+  `<img${cls ? ` class="${cls}"` : ''} src="${A}${esc(name)}.webp" srcset="${A}${esc(name)}.webp 1x, ${A}${esc(name)}-2x.webp 2x" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy" decoding="async"' : ''}>`;
+
 export function home(data) {
   const c = data.contact;
-  const featured = data.menu.houses.flatMap((h) => h.items.filter((i) => i.featured));
   const hero = `<section class="hero">
   <div class="container hero__grid">
     <div>
-      ${eyebrow('Quán cà phê pha chậm · Ecopark')}
-      <h1 class="h1 h1--xl">Ghé vào.<br>Ngồi xuống.<br><span class="accent">Có em lo.</span></h1>
-      <p class="hero__lead">Ghế mềm, cà phê pha phin, Wi-Fi mạnh và ba em Boss, Em Ngả, Em Ngơ lo cho bạn từ ly đầu tiên tới lúc về.</p>
+      ${eyebrow(`Quán cà phê pha chậm · ${c.address}`)}
+      ${answer('Bạn gọi,', 'Xô đây', 'answer--xl')}
+      <p class="hero__lead">Tìm là thấy em, gọi là có món. Ghé vào, ngồi xuống, có em lo từ ly đầu tiên tới lúc về.</p>
       <div class="hero__actions">
         ${zaloLink(data, 'Gọi món qua Zalo')}
-        <a class="btn btn--outline" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin')}<span>Chỉ đường</span></a>
+        <a class="btn btn--outline" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin', 'icon--terra')}<span>Chỉ đường tới Xô</span></a>
       </div>
-      <p class="hero__open">Mở cửa ${esc(c.hours)} · ${esc(c.address)}</p>
+      <p class="hero__open">Mở cửa ${esc(c.hours)} · ${esc(String(c.wifi).split(',')[0])}</p>
     </div>
-    ${scene('home')}
+    <div class="hero__art">${drawing('xo-day-mat-tien', 588, 576, `Mặt tiền ${data.site.name} vẽ tay ở ${c.address}: ghim trái tim trên mái và lời đáp “Xô đây! Tìm là thấy em.”`, '', false)}</div>
   </div>
 </section>`;
 
@@ -108,7 +123,6 @@ export function home(data) {
     <div class="grid grid--3">${data.values
       .map(
         (v) => `<article class="card value">
-        <div class="value__icon">${icon(v.icon)}</div>
         <h3>${esc(v.title)}</h3>
         <p>${esc(v.text)}</p>
       </article>`,
@@ -117,51 +131,44 @@ export function home(data) {
   </div>
 </section>`;
 
-  const menu = `<section class="section section--cream" aria-labelledby="menu-title">
-  <div class="container">
-    <div class="section__head section__head--split">
-      <div>${eyebrow('Thực đơn')}<h2 class="h2" id="menu-title">Món các em hay pha</h2></div>
-      <a class="link-arrow" href="thuc-don.html">Xem cả thực đơn →</a>
-    </div>
-    <div class="grid grid--4 keep-2">${featured
+  // The dishes guests order most, each with the brand's drawing. A price or a description shows only once it is in
+  // the data: nothing is printed for a value the owner has not confirmed.
+  const picks = data.bestSellers ?? [];
+  const menu = picks.length
+    ? `<section class="section section--cream" aria-labelledby="menu-title">
+  <div class="container picks">
+    <div class="section__head">${eyebrow('Món khách gọi nhiều nhất')}<h2 class="h2" id="menu-title">Món của bạn đây</h2></div>
+    <ul class="grid grid--4 keep-2 picks__list">${picks
       .map(
-        (i) => `<article class="card dish">
-        <div class="dish__tile">${boss(i.color)}</div>
-        <div class="dish__row"><h3 class="dish__name">${esc(i.name)}</h3><span class="price">${esc(formatPrice(i.price))}</span></div>
-        <p class="dish__desc">${esc(i.desc)}</p>
-      </article>`,
+        (i) => `<li class="card dish">
+        ${drawing(`mon-${i.art}`, 120, 160, '', 'dish__art')}
+        <h3 class="dish__name">${esc(i.name)}</h3>
+        ${i.desc ? `<p class="dish__desc">${esc(i.desc)}</p>` : ''}${hasPrice(i.price) ? `<p class="price">${esc(formatPrice(i.price))}</p>` : ''}
+      </li>`,
       )
-      .join('')}</div>
+      .join('')}</ul>
+    <a class="link-arrow picks__more" href="thuc-don.html">Xem cả thực đơn →</a>
   </div>
-</section>`;
+</section>`
+    : '';
 
-  const seats = `<section class="section" aria-labelledby="seats-title">
+  const houses = Object.fromEntries(data.menu.houses.map((h) => [h.id, h]));
+  const chars = `<section class="section" aria-labelledby="chars-title">
   <div class="container">
-    <div class="section__head">${eyebrow('Góc ngồi')}<h2 class="h2" id="seats-title">Chọn chỗ hợp với bạn</h2></div>
-    <div class="grid grid--4 keep-2">${data.seats
-      .map(
-        (s) => `<article class="card seat">
-        <div class="seat__tile tone-${toneOf(s.color)}">${s.photo ? img(s.photo, 239, 150, `Góc ngồi: ${s.name}`, 'tile-photo') : '<span class="tile-label">[ẢNH GÓC NGỒI]</span>'}</div>
-        <h3>${esc(s.name)}</h3>
-        <p>${esc(s.text)}</p>
-      </article>`,
-      )
-      .join('')}</div>
-  </div>
-</section>`;
-
-  const chars = `<section class="section section--cream" aria-labelledby="chars-title">
-  <div class="container">
-    <div class="section__head section__head--center">${eyebrow('Gặp các em')}<h2 class="h2" id="chars-title">Ba em nhà Xô</h2></div>
+    <div class="section__head">${eyebrow('Gặp các em')}<h2 class="h2" id="chars-title">Ba em nhà Xô</h2></div>
     <div class="grid grid--3">${data.characters
-      .map(
-        (ch) => `<article class="card char">
-        <div class="char__art char__art--${ch.art}">${img(`${A}${ch.art === 'boss' ? 'boss' : ch.art}.svg`, ch.art === 'em-nga' ? 320 : ch.art === 'em-ngo' ? 260 : 200, ch.art === 'em-nga' ? 240 : ch.art === 'em-ngo' ? 300 : 200, '')}</div>
-        <h3>${esc(ch.name)}</h3>
-        <p>${esc(ch.text)}</p>
-        <p class="quote hand">“${esc(ch.quote)}”</p>
-      </article>`,
-      )
+      .map((ch) => {
+        const h = houses[ch.house];
+        const [w, ht] = ch.art === 'em-nga' ? [320, 240] : ch.art === 'em-ngo' ? [260, 300] : [200, 200];
+        return `<article class="card char">
+        ${img(`${A}${ch.art}.svg`, w, ht, '', 'char__art')}
+        <div>
+          <h3>${esc(ch.name)}</h3>
+          ${h ? `<p class="char__house">${esc(h.title)} · ${esc(h.by)}</p>` : ''}
+          <p class="quote hand">“${esc(ch.quote)}”</p>
+        </div>
+      </article>`;
+      })
       .join('')}</div>
   </div>
 </section>`;
@@ -169,54 +176,39 @@ export function home(data) {
   const qr = `<section class="band qr-band" aria-labelledby="qr-title">
   <div class="container qr-band__grid">
     <div>
-      ${eyebrow('Gọi món không cần đứng dậy')}
-      <h2 class="h2" id="qr-title">Quét QR ở bàn,<br>gọi món qua Zalo</h2>
-      <p class="lead">Không cần tải ứng dụng. Gọi món, trả tiền, tích điểm thẻ thân với em ngay trong Zalo.</p>
-      ${zaloLink(data, 'Mở trong Zalo', 'btn btn--butter')}
+      ${eyebrow('Ngồi xuống rồi?')}
+      <h2 class="h2" id="qr-title">Bàn của bạn đây.<br>Quét QR, em mang ra.</h2>
+      <p class="lead">Không cần tải ứng dụng. Gọi món, trả tiền, tích thẻ thân với em ngay trong Zalo.</p>
+      ${zaloLink(data, 'Mở trong Zalo', 'btn btn--butter', '')}
     </div>
     <div class="qr-band__art">
-      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 176, 176, `Mã QR mở ${data.site.name} trong Zalo`) : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
-      ${img(`${A}em-nga.svg`, 320, 240, '', 'sofa')}
+      ${pin('12', 'pin--cream')}
+      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 150, 150, `Mã QR mở ${data.site.name} trong Zalo`) : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
     </div>
   </div>
 </section>`;
 
-  const visit = `<section class="section visit" aria-labelledby="visit-title">
+  const visit = `<section class="section section--cream visit" aria-labelledby="visit-title">
   <div class="container visit__grid">
     <div>
-      ${eyebrow('Ghé quán')}
-      <h2 class="h2" id="visit-title">${esc(c.address)}</h2>
+      ${eyebrow('Tìm là thấy em')}
+      <h2 class="h2" id="visit-title">Xô đây!<br>${esc(c.address)}</h2>
       <p class="visit__where">${esc(c.addressLine2)} · ${esc(c.landmark)}</p>
       <div class="card info-card">
         <p class="info-line">${icon('clock')}<span>Mở cửa ${esc(c.hours)}</span></p>
-        <p class="info-line">${icon('phone')}<span>${phoneHtml(c)}</span></p>
+        ${c.parking ? `<p class="info-line">${icon('pin', 'icon--terra')}<span>${esc(c.parking)}</span></p>` : ''}
         <p class="info-line">${icon('wifi')}<span>${esc(c.wifi)}</span></p>
       </div>
       <div class="visit__actions">
-        <a class="btn btn--primary" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin')}<span>Chỉ đường Google Maps</span></a>
-        <a class="btn btn--outline" href="dat-ban.html">${icon('calendar')}<span>Đặt bàn</span></a>
+        <a class="btn btn--primary" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">Chỉ đường Google Maps</a>
+        <a class="btn btn--outline" href="dat-ban.html">Đặt bàn</a>
       </div>
     </div>
-    ${mapBlock(data)}
+    <div class="map">${drawing('xo-day-ban-do', 700, 400, `Bản đồ vẽ tay: ghim trái tim và lời đáp “Xô đây!” ở ${c.address}, cạnh đường Marina; đường chấm dẫn từ chỗ bạn tới quán`)}</div>
   </div>
 </section>`;
 
-  return hero + values + menu + seats + chars + qr + visit;
-}
-
-function mapBlock(data) {
-  return `<div class="map" role="img" aria-label="Bản đồ minh họa: ${esc(data.site.name)} ở ${esc(data.contact.address)}, ${esc(data.contact.addressLine2)}">
-      <svg viewBox="0 0 614 366" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-        <rect width="614" height="366" fill="#e9e3d6"/>
-        <rect x="29" y="43" width="97" height="75" rx="10" fill="#d1e1c6"/>
-        <rect x="499" y="55" width="97" height="106" rx="10" fill="#bcd6ea"/>
-        <path d="M161 0h22l64 366h-26z" fill="#fff"/>
-        <path d="M444 0h18l30 140 26 120 24 106h-26l-26-100-24-124z" fill="#fff"/>
-        <path d="M0 256c120 -4 330 -2 614 18v28c-260 -22 -470 -30 -614 -26z" fill="#fff"/>
-      </svg>
-      <div class="map__pin"><div class="map__pin-dot">${boss('butter')}</div><span class="map__pin-name">${esc(data.site.name)}</span></div>
-      <span class="map__caption">Bản đồ minh họa · nhúng Google Maps khi làm thật</span>
-    </div>`;
+  return hero + values + menu + chars + qr + visit;
 }
 
 // ---------- Menu --------------------------------------------------------------------------------------
@@ -397,7 +389,7 @@ export function story(data) {
       <h1 class="h1">Bắt đầu từ một<br>chiếc ghế</h1>
       <p class="lead">${esc(st.intro)}</p>
     </div>
-    ${scene('story')}
+    ${scene()}
   </div>
 </section>
 <section class="section why" aria-labelledby="why-title">
@@ -636,7 +628,7 @@ export function notFound(data) {
 }
 
 export const PAGES = [
-  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: 'Xô Đây: quán cà phê pha chậm ở Ecopark. Ghế mềm, cà phê pha phin, Wi-Fi mạnh và ba em Boss, Em Ngả, Em Ngơ lo cho bạn. Gọi món qua Zalo.' },
+  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. Gọi món qua Zalo.' },
   { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: 'Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, gọi qua Zalo.' },
   { key: 'booking', file: 'dat-ban.html', render: booking, title: 'Đặt bàn', description: 'Đặt bàn ở Xô Đây, 93 Marina, Ecopark. Chọn ngày, giờ, số người và góc ngồi, các em xác nhận qua Zalo.' },
   { key: 'shop', file: 'qua-luu-niem.html', render: shop, title: 'Quà lưu niệm', description: 'Quà lưu niệm Xô Đây: sổ da in tên, bút, ly sứ, túi vải, cà phê gói và hộp quà. Mua tại quầy hoặc nhắn Zalo để các em giữ hàng.' },

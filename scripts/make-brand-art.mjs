@@ -58,3 +58,46 @@ for (const [file, size, share] of [
   await writeFile(path.join(statics, file), png);
   console.log(file, kb(png.length));
 }
+
+// ---- drawings: the shopfront, the map and the best sellers, as WebP at 1x and a larger candidate ----------
+// The brand draws them as SVG with thousands of halftone dots (0.1 to 1.1 MB each), so the site ships pictures:
+// each drawing is rendered in Chromium, exactly as the design was, and saved for 1x screens and for sharper ones.
+// Needs the brand's generator (xo-day/v2/_src, which reads the brand kits beside it) and Playwright's Chromium.
+const { chromium } = await import('@playwright/test');
+const { pathToFileURL } = await import('node:url');
+const scenes = await import(pathToFileURL(path.join(v2, '_src', 'scenes.mjs')).href);
+const data = JSON.parse(await readFile(path.join(root, 'data', 'site.json'), 'utf8'));
+
+const browser = await chromium.launch();
+/** Renders an SVG string in a w x h CSS px box at the given pixel ratio. */
+async function render(svg, w, h, scale, transparent) {
+  const ctx = await browser.newContext({ viewport: { width: Math.ceil(w), height: Math.ceil(h) }, deviceScaleFactor: scale });
+  const page = await ctx.newPage();
+  await page.setContent(`<!doctype html><html><head><style>html,body{margin:0;background:transparent}svg{display:block}</style></head><body>${svg}</body></html>`);
+  const png = await page.screenshot({ type: 'png', omitBackground: transparent, clip: { x: 0, y: 0, width: w, height: h } });
+  await ctx.close();
+  return png;
+}
+/** One drawing -> <name>.webp (1x) and <name>-2x.webp (`big` times the size). */
+async function drawing(name, svg, w, h, { big = 2, transparent = false, quality = 70 } = {}) {
+  for (const [suffix, scale] of [['', 1], ['-2x', big]]) {
+    const png = await render(svg, w, h, scale, transparent);
+    const webp = await sharp(png).webp({ quality, alphaQuality: 90, effort: 6 }).toBuffer();
+    await writeFile(path.join(art, `${name}${suffix}.webp`), webp);
+    console.log(`${name}${suffix}.webp`, `${Math.round(w * scale)}x${Math.round(h * scale)}`, kb(webp.length));
+  }
+}
+const sized = (svg, from, to) => {
+  if (!svg.includes(from)) throw new Error(`the brand's drawing changed: "${from}" not found`);
+  return svg.replace(from, to);
+};
+
+// the shopfront with the heart pin and the "Xô đây!" bubble: the right part of the Google Maps cover
+await drawing('xo-day-mat-tien', sized(scenes.mapsCover(), 'viewBox="0 0 1024 576" width="1024" height="576"', 'viewBox="436 0 588 576" width="588" height="576"'), 588, 576, { big: 1.5 });
+// the hand-drawn map with the pin
+await drawing('xo-day-ban-do', scenes.miniMap(700, 400, { key: 'site-map' }), 700, 400, { big: 1.5 });
+// one drawing per best seller in data/site.json (bestSellers[].art is the brand's dish slug)
+for (const dish of data.bestSellers ?? []) {
+  await drawing(`mon-${dish.art}`, sized(scenes.dishSvg(dish.art, 160), 'width="120" height="160"', 'width="120" height="160"'), 120, 160, { transparent: true, quality: 80 });
+}
+await browser.close();

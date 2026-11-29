@@ -224,7 +224,7 @@ button {
   line-height: 1.05;
 }
 .page-home .h2 {
-  font-size: clamp(1.875rem, 4.8vw, 2.75rem);
+  font-size: clamp(1.875rem, 4.6vw, 2.5rem);
 }
 .h3 {
   font-size: 1.375rem;
@@ -405,9 +405,6 @@ button {
 .section__head .h2 {
   margin-top: 3px;
 }
-.page-home .section__head .h2 {
-  margin-top: 25px;
-}
 .section__head--center {
   text-align: center;
 }
@@ -417,9 +414,6 @@ button {
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-}
-.page-home .section__head--split .h2 {
-  margin-top: 17px;
 }
 .link-arrow {
   font-weight: 700;
@@ -490,138 +484,197 @@ button {
   letter-spacing: 0.01em;
 }
 
+/* ---------- The call and the answer (v2 page openings) ---------- */
+/* The customer's call is handwriting; the café's answer is the display face with a Đất Nung full stop. */
+.answer {
+  font-family: var(--font-head);
+  font-weight: 800;
+  color: var(--coffee);
+  line-height: 0.95;
+  font-size: clamp(3.125rem, 9vw, 5.25rem);
+}
+.answer__call {
+  display: block;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--coffee);
+}
+.answer__say {
+  display: block;
+  margin-top: 12px;
+}
+.answer--xl {
+  font-size: clamp(4.625rem, 11.5vw, 7.375rem);
+}
+.answer--xl .answer__call {
+  font-size: 2.375rem;
+}
+.answer--xl .answer__say {
+  margin-top: 0;
+  white-space: nowrap;
+}
+.page-home .eyebrow {
+  font-size: 0.8125rem;
+  letter-spacing: 0.2em;
+}
+
+/* the brand's pin with a table number */
+.pin {
+  flex: none;
+  width: 91px;
+  height: auto;
+}
+.pin__body {
+  fill: var(--terra);
+}
+.pin__label {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 58px;
+  fill: var(--cream);
+}
+.pin--cream .pin__body {
+  fill: var(--cream);
+}
+.pin--cream .pin__label {
+  fill: var(--terra-deep);
+}
+.icon--terra {
+  color: var(--terra-deep);
+}
+
 /* ---------- Home: hero ---------- */
 .hero {
-  padding-block: 53px 70px;
+  padding-block: 48px 56px;
 }
 .hero__grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
+  grid-template-columns: 1fr 520px;
+  gap: 48px;
   align-items: center;
 }
-.hero .eyebrow {
-  margin-bottom: 8px;
+.hero .answer {
+  margin-top: 20px;
 }
 .hero__lead {
-  margin-top: 22px;
+  margin-top: 18px;
   max-width: 520px;
-  font-size: 1.125rem;
-  line-height: 1.45;
+  font-size: 1.25rem;
+  line-height: 1.5;
 }
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 19px;
+  margin-top: 24px;
+}
+.hero__actions .btn,
+.visit__actions .btn {
+  min-height: 52px;
+  padding: 0 22px;
+  white-space: nowrap;
 }
 .hero__open {
-  margin-top: 17px;
-  font-size: 0.9375rem;
-  font-weight: 500;
+  margin-top: 14px;
+  font-size: 0.90625rem;
   color: var(--muted);
 }
+.hero__art {
+  aspect-ratio: 52 / 47;
+  border-radius: 30px;
+  overflow: hidden;
+  border: 2px solid var(--coffee);
+  background: var(--cream);
+}
+.hero__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
 
+/* the story page's scene: the three characters on a Đất Nung panel */
 .scene {
   position: relative;
   overflow: hidden;
   border-radius: 28px;
   background: var(--terra-deep);
-  aspect-ratio: 552 / 421;
   isolation: isolate;
-}
-.scene--pattern {
-  background: #bc4f3a;
-}
-.scene--pattern::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: url("art/hero-bg.svg") center / 100% 100% no-repeat;
-  opacity: 0.45;
 }
 .scene img {
   position: absolute;
   height: auto;
   max-width: none;
 }
-.scene__boss {
-  left: -2.07%;
-  bottom: 6.2%;
-  width: 24.8%;
-}
-.scene__nga {
-  left: 23.3%;
-  bottom: 7.3%;
-  width: 54.3%;
-}
-.scene__ngo {
-  left: 77.7%;
-  bottom: 6.5%;
-  width: 23.7%;
-}
 
-/* ---------- Home: values ---------- */
+/* ---------- Home: sections and cards (v2 measures) ---------- */
+.page-home .section {
+  padding-block: 64px;
+}
+.page-home .section__head {
+  margin-bottom: 22px;
+}
+.page-home .section__head .h2 {
+  margin-top: 6px;
+}
+.page-home .card {
+  border: 1.5px solid var(--sand);
+}
+.page-home .section:not(.section--cream) .card {
+  background: #fffdf8;
+}
 .value {
-  padding: 24px;
-}
-.value__icon {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  background: var(--cream);
-  color: var(--terra-deep);
-  border-radius: 14px;
-}
-.value__icon .icon {
-  width: 22px;
-  height: 22px;
+  padding: 20px;
 }
 .value h3 {
-  margin-top: 14px;
   font-family: var(--font-head);
   font-weight: 800;
-  font-size: 1.875rem;
+  font-size: 1.625rem;
   line-height: 1.1;
   color: var(--terra-deep);
 }
 .value p {
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: 1rem;
   line-height: 1.5;
 }
 
-/* ---------- Menu cards (home preview) ---------- */
+/* ---------- Home: the best sellers ---------- */
+.picks {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+.picks__list {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.picks__more {
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 22px;
+}
 .dish {
-  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  text-align: center;
+  padding: 16px 14px 18px;
 }
-.dish__tile {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-sm);
-  background: var(--sand);
-  display: grid;
-  place-items: center;
-}
-.dish__tile .boss {
-  width: 110px;
-  height: 110px;
-}
-.dish__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+.dish__art {
+  width: auto;
+  height: 150px;
 }
 .dish__name {
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 1.375rem;
-  line-height: 1.15;
+  margin-top: 8px;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+.dish__desc {
+  font-size: 0.84375rem;
+  line-height: 1.45;
+  color: var(--muted);
 }
 .price {
   font-weight: 700;
@@ -629,34 +682,7 @@ button {
   color: var(--terra-deep);
   white-space: nowrap;
 }
-.dish .price {
-  font-size: 0.9375rem;
-}
-.dish__desc {
-  margin-top: -10px;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--muted);
-}
 
-/* ---------- Seats ---------- */
-.seat {
-  padding: 14px;
-}
-.tile-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.seat__tile {
-  overflow: hidden;
-  aspect-ratio: 239 / 150;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 8px;
-}
 .tone-terra {
   background: var(--terra-deep);
   color: var(--cream);
@@ -674,64 +700,39 @@ button {
   background: var(--kraft);
   color: var(--coffee);
 }
-.seat h3 {
-  margin-top: 10px;
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 1.375rem;
-  line-height: 1.2;
-}
-.seat p {
-  margin-top: 0;
-  font-size: 0.875rem;
-  color: var(--muted);
-  line-height: 1.45;
-}
 
 /* ---------- Characters ---------- */
 .char {
-  padding: 32px 24px 28px;
-  text-align: center;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 16px;
+  padding: 20px;
 }
 .char__art {
-  height: 176px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.char__art img {
-  width: auto;
-}
-.char__art--boss img {
-  height: 149px;
-}
-.char__art--em-nga img,
-.char__art--em-ngo img {
-  height: 176px;
+  flex: none;
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
 }
 .char h3 {
-  margin-top: 15px;
   font-family: var(--font-head);
   font-weight: 800;
-  font-size: 1.75rem;
+  font-size: 1.4375rem;
   line-height: 1.1;
-  color: var(--terra-deep);
 }
-.char p {
-  margin-top: 4px;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-}
-.char .quote {
-  margin-top: 8px;
-  font-size: 1.25rem;
+.char__house {
+  font-size: 0.84375rem;
+  line-height: 1.5;
   color: var(--muted);
 }
+.char .quote {
+  margin-top: 4px;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  color: var(--terra-deep);
+}
 
-/* ---------- Bands (terracotta) ---------- */
+/* ---------- Bands (Đất Nung đậm, so small Kem text passes AA) ---------- */
 .band {
   background: var(--terra-deep);
   color: var(--cream);
@@ -740,48 +741,49 @@ button {
   color: var(--cream);
 }
 .qr-band {
-  padding-block: 72px;
+  padding-block: 64px;
 }
 .qr-band__grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
+  grid-template-columns: 1fr auto;
+  gap: 40px;
   align-items: center;
 }
-.qr-band .eyebrow {
-  letter-spacing: 0.14em;
-}
 .qr-band .h2 {
-  margin-top: 14px;
-  font-size: clamp(2rem, 5.2vw, 2.75rem);
+  margin-top: 6px;
+  font-size: clamp(2rem, 5.2vw, 2.875rem);
   line-height: 1.05;
 }
 .qr-band p.lead {
-  margin-top: 10px;
-  max-width: 480px;
+  margin-top: 12px;
+  max-width: 520px;
   color: var(--cream);
-  font-size: 1.0625rem;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 .qr-band .btn {
-  margin-top: 14px;
+  margin-top: 20px;
+  min-height: 52px;
+  padding: 0 22px;
 }
 .qr-band__art {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 20px;
-  padding-right: 45px;
+  gap: 18px;
+}
+.qr-band .pin {
+  width: 144px;
 }
 .qr-box {
-  width: 186px;
-  height: 186px;
+  width: 150px;
+  height: 150px;
   flex: none;
   display: grid;
   place-items: center;
-  border: 3px dashed var(--butter);
+  border: 2px dashed var(--butter);
   background: var(--cream);
-  border-radius: 26px;
-  color: var(--muted);
+  border-radius: 18px;
+  color: var(--coffee);
   font-weight: 700;
   font-size: 0.8125rem;
   text-align: center;
@@ -792,42 +794,40 @@ button {
   height: 100%;
   object-fit: contain;
 }
-.qr-band__art .sofa {
-  width: 222px;
-}
 
-/* ---------- Address and map ---------- */
+/* ---------- Find us: address and the drawn map ---------- */
 .visit__grid {
   display: grid;
-  grid-template-columns: 0.8fr 1fr;
-  gap: 28px;
-  align-items: center;
+  grid-template-columns: 420px 1fr;
+  gap: 36px;
+  align-items: stretch;
 }
 .visit .h2 {
-  margin-top: 10px;
+  margin-top: 6px;
 }
 .visit__where {
-  margin-top: 18px;
+  margin-top: 10px;
   color: var(--muted);
   font-size: 1rem;
 }
 .info-card {
   margin-top: 18px;
-  padding: 21px 20px;
+  padding: 20px;
   display: grid;
-  gap: 21px;
+  gap: 9px;
 }
 .info-line {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 0.9375rem;
+  gap: 9px;
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 1.5;
 }
 .info-line .icon {
-  color: var(--terra-deep);
   width: 18px;
   height: 18px;
+  stroke-width: 2.2;
 }
 .visit__actions {
   display: flex;
@@ -835,62 +835,21 @@ button {
   gap: 12px;
   margin-top: 18px;
 }
-.visit__actions .btn {
-  font-size: 0.9375rem;
-}
 .map {
   position: relative;
-  border-radius: 26px;
+  min-height: 330px;
+  border-radius: 24px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  aspect-ratio: 614 / 366;
-  background: #e8e2d4;
+  border: 1.5px solid var(--sand);
+  background: #f3ebdb;
 }
-.map > svg {
+.map img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-}
-.map__pin {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.map__pin-dot {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: var(--terra-deep);
-  border: 4px solid var(--coffee);
-  display: grid;
-  place-items: center;
-}
-.map__pin-dot .boss {
-  width: 44px;
-  height: 44px;
-}
-.map__pin-name {
-  background: var(--coffee);
-  color: var(--cream);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  padding: 2px 10px;
-  border-radius: 999px;
-}
-.map__caption {
-  position: absolute;
-  left: 16px;
-  bottom: 18px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #5a4a3e;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
+  object-fit: cover;
+  object-position: 62% 50%;
 }
 
 /* ---------- Footer ---------- */
@@ -1401,8 +1360,13 @@ fieldset.field legend {
   margin-top: 10px;
 }
 .walkin .info-line {
+  gap: 12px;
   font-weight: 500;
   font-size: 0.9375rem;
+}
+.walkin .info-line .icon {
+  color: var(--terra-deep);
+  stroke-width: 2;
 }
 .faq {
   padding: 22px 22px 8px;
@@ -2214,7 +2178,6 @@ section[aria-labelledby="jobs-title"] {
     min-height: 150px;
   }
   .hero__grid,
-  .qr-band__grid,
   .visit__grid,
   .story-hero__grid,
   .why__grid,
@@ -2227,16 +2190,18 @@ section[aria-labelledby="jobs-title"] {
   .hero__lead {
     max-width: 620px;
   }
+  .hero__art,
   .scene {
     max-width: 620px;
+  }
+  .map {
+    aspect-ratio: 7 / 4;
+    min-height: 0;
   }
   .why__cards {
     margin-left: 0;
   }
   .notebook-wrap {
-    justify-content: flex-start;
-  }
-  .qr-band__art {
     justify-content: flex-start;
   }
   .blog-grid {
@@ -2360,10 +2325,61 @@ section[aria-labelledby="jobs-title"] {
     width: 100%;
   }
   .hero {
-    padding-block: 32px 48px;
+    padding-block: 26px 34px;
   }
-  .hero__actions .btn {
-    flex: 1 1 100%;
+  .hero__grid {
+    gap: 22px;
+  }
+  .hero__actions .btn,
+  .visit__actions .btn,
+  .qr-band .btn {
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 0.9375rem;
+  }
+  .hero__art {
+    aspect-ratio: 27 / 25;
+    border-radius: 22px;
+  }
+  .page-home .section {
+    padding-block: 40px;
+  }
+  .page-home .grid--3 {
+    gap: 12px;
+  }
+  .value,
+  .char {
+    padding: 16px;
+  }
+  /* one column: the link to the whole menu follows the dishes */
+  .picks {
+    grid-template-columns: 1fr;
+  }
+  .picks__list {
+    grid-row: auto;
+  }
+  .picks__more {
+    grid-column: 1;
+    grid-row: auto;
+    margin: 12px 0 0;
+    justify-self: start;
+  }
+  .qr-band__grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .qr-band .pin {
+    width: 120px;
+  }
+  .visit__grid {
+    gap: 16px;
+  }
+  .map {
+    aspect-ratio: auto;
+    height: 240px;
+  }
+  .map img {
+    object-position: 82% 50%;
   }
   .grid--4,
   .grid--2,
@@ -2389,14 +2405,7 @@ section[aria-labelledby="jobs-title"] {
     height: 42px;
   }
   .qr-band {
-    padding-block: 48px;
-  }
-  .qr-band__art {
-    flex-wrap: wrap;
-    gap: 20px;
-  }
-  .qr-band__art .sofa {
-    width: 190px;
+    padding-block: 40px;
   }
   .scene {
     border-radius: 22px;
@@ -2482,14 +2491,6 @@ section[aria-labelledby="jobs-title"] {
     max-width: 308px;
     height: 340px;
   }
-  .map__pin-dot {
-    width: 64px;
-    height: 64px;
-  }
-  .map__pin-dot img {
-    width: 34px;
-    height: 34px;
-  }
   .group-card {
     flex-direction: column;
     align-items: flex-start;
@@ -2504,57 +2505,17 @@ section[aria-labelledby="jobs-title"] {
 
 @media (max-width: 440px) {
   .dish {
-    padding: 10px;
-  }
-  .dish__row {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .dish__name {
-    font-size: 1.0625rem;
-  }
-  .dish__desc {
-    margin-top: -2px;
-    font-size: 0.8125rem;
-  }
-  .seat {
-    padding: 10px;
-  }
-  .seat h3 {
-    font-size: 1.125rem;
-  }
-  .seat p {
-    font-size: 0.8125rem;
+    padding: 14px 10px 16px;
   }
   .qr-band__art {
-    flex-wrap: nowrap;
-    gap: 10px;
-    justify-content: flex-start;
-    padding-right: 0;
+    gap: 14px;
+  }
+  .visit__actions .btn {
+    padding: 0 14px;
   }
   .qr-box {
-    width: 138px;
-    height: 138px;
-  }
-  .qr-band__art .sofa {
-    width: 160px;
-  }
-  .char {
-    padding: 24px 18px 22px;
-  }
-  .char__art {
-    height: 150px;
-  }
-  .char__art--boss img {
-    height: 126px;
-  }
-  .char__art--em-nga img,
-  .char__art--em-ngo img {
-    height: 150px;
-  }
-  .dish__tile .boss {
-    width: 84px;
-    height: 84px;
+    width: 140px;
+    height: 140px;
   }
   .product {
     padding: 10px;

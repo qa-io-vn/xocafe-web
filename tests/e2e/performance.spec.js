@@ -54,3 +54,42 @@ test.describe('Performance budget (no framework runtime)', () => {
     for (const fam of ['Baloo+2:wght@800', 'Be+Vietnam+Pro:wght@400;500;600;700', 'Patrick+Hand']) expect(css[0]).toContain(fam);
   });
 });
+
+test.describe('Drawings are sized for the screen (home page)', () => {
+  // equivalence partitions of the screen: 1x gets the small files, a sharp phone gets the "-2x" files, never both
+  for (const [label, dpr, viewport, budget] of [
+    ['a 1x desktop', 1, { width: 1280, height: 800 }, 300],
+    ['a 3x phone', 3, { width: 360, height: 780 }, 420],
+  ]) {
+    test(`${label}: one file per drawing, total under ${budget} kB without fonts`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr });
+      const { routeFonts } = await import('../fonts-route.mjs');
+      await routeFonts(ctx);
+      const page = await ctx.newPage();
+      const got = [];
+      page.on('response', async (r) => {
+        if (r.url().includes('fonts.g')) return;
+        try {
+          got.push([r.url().split('/xocafe-web/')[1], (await r.body()).length]);
+        } catch {
+          /* aborted */
+        }
+      });
+      await page.goto('index.html');
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.body.scrollHeight; y += 400) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      });
+      await page.waitForLoadState('networkidle');
+      const webp = got.map(([u]) => u).filter((u) => u.endsWith('.webp'));
+      expect(webp).toHaveLength(6); // shopfront, map, four dishes
+      for (const u of webp) expect(u.endsWith('-2x.webp'), u).toBe(dpr > 1);
+      const total = got.reduce((s, [, n]) => s + n, 0);
+      expect(total, JSON.stringify(got)).toBeLessThan(budget * 1024);
+      for (const [u, n] of got) if (u.endsWith('.webp')) expect(n, u).toBeLessThan(150 * 1024);
+      await ctx.close();
+    });
+  }
+});

@@ -1,6 +1,6 @@
 // Builds the static site into dist/. No framework: plain Node, template literals, copied assets.
 // usage: node scripts/build.mjs            (output: dist/)
-import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, cp, readdir, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { layout } from '../src/templates/layout.mjs';
@@ -38,6 +38,15 @@ function validate(d) {
   }
   if ((endpoint === null) !== (store === null)) console.warn('Note: forms.endpoint and forms.store must both be set before the forms send anything; until then they only copy to Zalo.');
 
+  // The home page's best sellers: a name and the brand's drawing; a description and a price only once confirmed.
+  if (d.bestSellers !== undefined && !Array.isArray(d.bestSellers)) throw new Error('bestSellers must be a list (it may be empty)');
+  for (const b of d.bestSellers ?? []) {
+    if (typeof b?.name !== 'string' || !b.name.trim()) throw new Error('bestSellers: every dish needs a name');
+    if (typeof b.art !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.art)) throw new Error(`bestSellers "${b.name}": art must be the drawing's name in small letters, digits and hyphens`);
+    if (b.price !== undefined && b.price !== null && typeof b.price !== 'string' && !(Number.isInteger(b.price) && b.price >= 0)) throw new Error(`bestSellers "${b.name}": price must be a whole number of dong, a text or null`);
+    if (b.desc !== undefined && b.desc !== null && typeof b.desc !== 'string') throw new Error(`bestSellers "${b.name}": desc must be a text or left out`);
+  }
+
   // What the forms send must fit the endpoint's limits whatever the visitor types.
   for (const ev of d.events.items) {
     if ((ev.date ?? null) !== null && !realDate(ev.date)) throw new Error(`events.items "${ev.id}": date must be null or a real YYYY-MM-DD`);
@@ -50,6 +59,14 @@ function validate(d) {
   if ('Khu vực: '.length + longestArea + NOTE_SEP.length + FORM_LIMITS.bookingNote > FORM_LIMITS.note) throw new Error('seats[].name is too long for the booking note');
 }
 validate(data);
+// every best seller needs its two drawing files (scripts/make-brand-art.mjs makes them)
+for (const b of data.bestSellers ?? []) {
+  for (const f of [`mon-${b.art}.webp`, `mon-${b.art}-2x.webp`]) {
+    await access(path.join(root, 'src', 'art', f)).catch(() => {
+      throw new Error(`bestSellers "${b.name}": the drawing src/art/${f} is missing (run scripts/make-brand-art.mjs)`);
+    });
+  }
+}
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, 'assets', 'art'), { recursive: true });

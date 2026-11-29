@@ -27,6 +27,7 @@
     "phone": "[SỐ ĐIỆN THOẠI]",
     "handle": "@xoday.ecopark",
     "wifi": "Wi-Fi miễn phí, ổ cắm điện",
+    "parking": "[THÔNG TIN CHỖ ĐỖ XE]",
     "mapsQuery": "93 Marina, Ecopark, Văn Giang, Hưng Yên"
   },
 
@@ -49,27 +50,37 @@
     { "id": "san", "name": "Sân ngoài trời", "text": "Gió Ecopark, hợp đi cùng thú cưng", "color": "sand", "photo": null }
   ],
 
+  "bestSellers": [
+    { "name": "Nhài Ngọc Lan", "art": "nhai-ngoc-lan" },
+    { "name": "Phin nâu đá", "art": "phin-nau-da" },
+    { "name": "Trà bưởi hồng", "art": "tra-buoi-hong" },
+    { "name": "Trà vải", "art": "tra-vai" }
+  ],
+
   "characters": [
     {
       "id": "boss",
       "name": "Boss",
+      "house": "ca-phe",
       "text": "Chiếc ghế đầu tiên của quán. Ai ngồi lên là bị giữ chân.",
       "quote": "Ngồi đi, vội gì.",
       "art": "boss"
     },
     {
-      "id": "em-nga",
-      "name": "Em Ngả",
-      "text": "Rồng nệm ngủ trên ghế sofa, chuyên trông ca chiều.",
-      "quote": "Năm phút nữa thôi…",
-      "art": "em-nga"
-    },
-    {
       "id": "em-ngo",
       "name": "Em Ngơ",
+      "house": "tra",
       "text": "Rồng rêu phụ quầy, hay quên ly cà phê trên sừng.",
       "quote": "Ơ… mình vừa định làm gì nhỉ?",
       "art": "em-ngo"
+    },
+    {
+      "id": "em-nga",
+      "name": "Em Ngả",
+      "house": "banh",
+      "text": "Rồng nệm ngủ trên ghế sofa, chuyên trông ca chiều.",
+      "quote": "Năm phút nữa thôi…",
+      "art": "em-nga"
     }
   ],
 
