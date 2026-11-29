@@ -30,7 +30,8 @@
     "handle": "@xoday.ecopark",
     "wifi": "Wi-Fi miễn phí, ổ cắm điện",
     "parking": "[THÔNG TIN CHỖ ĐỖ XE]",
-    "mapsQuery": "93 Marina, Ecopark, Văn Giang, Hưng Yên"
+    "mapsQuery": "93 Marina, Ecopark, Văn Giang, Hưng Yên",
+    "mapsLink": "https://maps.app.goo.gl/aqVENQcqgBxXPbZB8"
   },
 
   "forms": {

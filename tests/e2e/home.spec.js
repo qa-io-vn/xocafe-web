@@ -14,7 +14,8 @@ import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
 // Today the shop takes delivery orders by Zalo chat; ordering at the table through Zalo or the website is not open.
 // Until data/site.json zalo.chatUrl holds the shop's chat link, the order buttons lead to the home page's delivery band.
 const CHAT = 'index.html#dat-giao';
-const MAPS_QUERY = '93 Marina, Ecopark, Văn Giang, Hưng Yên';
+// the shop's own place on Google Maps (contact.mapsLink), not a search by address
+const MAPS_LINK = 'https://maps.app.goo.gl/aqVENQcqgBxXPbZB8';
 const loaded = (img) => img.evaluate((i) => i.complete && i.naturalWidth > 0);
 const fontOf = (loc) => loc.evaluate((el) => getComputedStyle(el).fontFamily);
 
@@ -46,9 +47,7 @@ test.describe('Hero: the call and the answer', () => {
     // the delivery button stays on the site (same tab) while the shop's chat link is not set
     await expect(buttons.nth(0)).toHaveAttribute('href', CHAT);
     expect(await buttons.nth(0).getAttribute('target')).toBeNull();
-    const maps = new URL(await buttons.nth(1).getAttribute('href'));
-    expect(maps.origin + maps.pathname).toBe('https://www.google.com/maps/search/');
-    expect(maps.searchParams.get('query')).toBe(MAPS_QUERY);
+    await expect(buttons.nth(1)).toHaveAttribute('href', MAPS_LINK);
     await expect(buttons.nth(1)).toHaveAttribute('target', '_blank');
     await expect(buttons.nth(1)).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(hero.locator('.hero__open')).toHaveText('Mở cửa 07:00–23:00 mỗi ngày · Wi-Fi miễn phí');
@@ -225,9 +224,7 @@ test.describe('Find us: "Xô đây! 93 Marina, Ecopark"', () => {
     await expect(s.locator('.info-line')).toHaveText(['Mở cửa 07:00–23:00 mỗi ngày', '[THÔNG TIN CHỖ ĐỖ XE]', 'Wi-Fi miễn phí, ổ cắm điện']);
 
     const maps = s.getByRole('link', { name: 'Chỉ đường Google Maps' });
-    const u = new URL(await maps.getAttribute('href'));
-    expect(u.origin + u.pathname).toBe('https://www.google.com/maps/search/');
-    expect(u.searchParams.get('query')).toBe(MAPS_QUERY);
+    await expect(maps).toHaveAttribute('href', MAPS_LINK);
     await expect(maps).toHaveAttribute('target', '_blank');
     await expect(maps).toHaveAttribute('rel', 'noopener noreferrer');
 

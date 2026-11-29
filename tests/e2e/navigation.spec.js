@@ -101,14 +101,14 @@ test.describe('Links and anchors resolve under the /xocafe-web/ sub-path', () =>
     await expect(page.locator('#dat-giao')).toBeInViewport();
   });
 
-  test('map block: static illustration plus a Google Maps search link, no embedded map', async ({ page }) => {
+  test('map block: static illustration plus the link to the shop on Google Maps, no embedded map', async ({ page }) => {
     await page.goto('index.html');
     const a = page.getByRole('link', { name: 'Chỉ đường Google Maps' });
-    const href = await a.getAttribute('href');
-    const u = new URL(href);
-    expect(u.hostname).toBe('www.google.com');
-    expect(u.pathname).toBe('/maps/search/');
-    expect(u.searchParams.get('query')).toBe('93 Marina, Ecopark, Văn Giang, Hưng Yên');
+    const u = new URL(await a.getAttribute('href'));
+    // the owner's share link of the shop's own place, without the share-tracking parameter
+    expect(u.hostname).toBe('maps.app.goo.gl');
+    expect(u.pathname).toBe('/aqVENQcqgBxXPbZB8');
+    expect(u.search).toBe('');
     await expect(page.locator('iframe')).toHaveCount(0);
     await expect(page.locator('.map')).toBeVisible();
   });

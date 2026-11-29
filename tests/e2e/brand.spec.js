@@ -268,7 +268,7 @@ test.describe('Structured data (schema.org) for crawlers', () => {
       image: 'https://qa-io-vn.github.io/xocafe-web/assets/og.png',
       address: { '@type': 'PostalAddress', streetAddress: '93 Marina, Ecopark', addressLocality: 'Văn Giang, Hưng Yên', addressCountry: 'VN' },
       openingHours: 'Mo-Su 07:00-23:00',
-      hasMap: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.contact.mapsQuery),
+      hasMap: d.contact.mapsLink,
     });
     for (const p of ALL.filter((x) => x.file !== 'index.html')) {
       await page.goto(p.file);

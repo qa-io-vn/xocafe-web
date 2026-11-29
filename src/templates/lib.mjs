@@ -79,7 +79,8 @@ export const phoneHtml = (c) => {
   return digits ? `<a href="tel:${esc(digits)}">${esc(c.phone)}</a>` : esc(c.phone);
 };
 
-export const mapsUrl = (c) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.mapsQuery);
+/** The shop's place on Google Maps (contact.mapsLink, the owner's share link); a search by address when it is not set. */
+export const mapsUrl = (c) => c.mapsLink || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.mapsQuery);
 
 export const img = (src, w, h, alt = '', cls = '', lazy = true) =>
   `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy" decoding="async"' : ''}>`;

@@ -57,7 +57,7 @@ test.describe('Security of the built site (static checks on dist/)', () => {
   test('external hosts used by the pages are only Google Fonts, Zalo and Google Maps links', async () => {
     // www.w3.org (the SVG namespace) and schema.org (the structured data's vocabulary) are names, not requests:
     // "no cookies, no storage, no third-party requests on any page" below proves the browser talks to neither
-    const allowed = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'zalo.me', 'www.google.com', 'qa-io-vn.github.io', 'www.w3.org', 'schema.org']);
+    const allowed = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'zalo.me', 'www.google.com', 'maps.app.goo.gl', 'qa-io-vn.github.io', 'www.w3.org', 'schema.org']);
     for (const f of await htmlFiles()) {
       const html = await readFile(path.join(dist, f), 'utf8');
       const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase()));
