@@ -41,6 +41,12 @@ function resolveRef(ref, fromFile) {
   return { file: base, hash };
 }
 const rel = (f) => path.relative(dist, f).split(path.sep).join('/');
+/** The URLs of a srcset attribute ("a.webp 1x, b.webp 2x" -> ["a.webp", "b.webp"]). */
+const srcsetUrls = (value) =>
+  value
+    .split(',')
+    .map((part) => part.trim().split(/\s+/)[0])
+    .filter(Boolean);
 
 async function check(ref, fromFile, what) {
   const r = resolveRef(ref, fromFile);
@@ -71,6 +77,11 @@ for (const f of htmlFiles) {
   const html = rawHtml.replace(/<base [^>]*>/, '');
   for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     if (m[2] !== '') await check(m[2], file, m[1]);
+  }
+  for (const m of html.matchAll(/\ssrcset="([^"]*)"/g)) {
+    const urls = srcsetUrls(m[1]);
+    if (!urls.length) problems.push(`${f}: empty srcset`);
+    for (const u of urls) await check(u, file, 'srcset');
   }
   for (const m of html.matchAll(/<meta[^>]+property="og:(?:url|image)"[^>]+content="([^"]+)"/g)) await check(m[1], file, 'og');
   for (const m of html.matchAll(/<meta[^>]+name="twitter:image"[^>]+content="([^"]+)"/g)) await check(m[1], file, 'twitter:image');
@@ -104,6 +115,7 @@ const referenced = new Set();
 for (const f of htmlFiles) {
   const html = await readFile(path.join(dist, f), 'utf8');
   for (const m of html.matchAll(/(?:href|src|content)="([^"#]+)/g)) referenced.add(path.posix.normalize(m[1].replace(site.baseUrl, '')));
+  for (const m of html.matchAll(/\ssrcset="([^"]*)"/g)) for (const u of srcsetUrls(m[1])) referenced.add(path.posix.normalize(u));
 }
 for (const f of files.filter((x) => x.endsWith('.css'))) {
   const css = await readFile(path.join(dist, f), 'utf8');
