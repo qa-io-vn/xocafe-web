@@ -2,7 +2,7 @@
   "_readme": "Mọi nội dung có thể đổi của website nằm ở file này (menu, quà lưu niệm, sự kiện, tuyển dụng, bài viết, đội ngũ, liên hệ). Chỗ nào còn [GIÁ], [SỐ ĐIỆN THOẠI]... là chỗ chủ quán điền số thật. Giá: điền số nguyên (vd 35000) thì web tự hiện '35.000đ'; để null thì hiện [GIÁ]. Sửa xong chạy 'pnpm build'.",
 
   "site": {
-    "name": "Xô Cafe",
+    "name": "Xô Đây",
     "tagline": "Ghé vào. Ngồi xuống. Có em lo.",
     "baseUrl": "https://qa-io-vn.github.io/xocafe-web/",
     "basePath": "/xocafe-web/",
@@ -12,7 +12,7 @@
 
   "zalo": {
     "miniAppUrl": "https://zalo.me/s/3066460489921042826/",
-    "accountName": "Xô Cafe",
+    "accountName": "Xô Đây",
     "qrPlaceholder": "[MÃ QR ZALO]",
     "qrImage": null
   },
@@ -25,7 +25,7 @@
     "openFrom": "07:00",
     "openTo": "23:00",
     "phone": "[SỐ ĐIỆN THOẠI]",
-    "handle": "@xocafe.ecopark",
+    "handle": "@xoday.ecopark",
     "wifi": "Wi-Fi miễn phí, ổ cắm điện",
     "mapsQuery": "93 Marina, Ecopark, Văn Giang, Hưng Yên"
   },
@@ -126,7 +126,7 @@
   },
 
   "shop": {
-    "intro": "Sổ, bút, ly và cà phê gói mang dấu Xô Cafe. Mua tại quầy, hoặc nhắn Zalo để các em giữ hàng.",
+    "intro": "Sổ, bút, ly và cà phê gói mang dấu Xô Đây. Mua tại quầy, hoặc nhắn Zalo để các em giữ hàng.",
     "categories": [
       { "id": "so-but", "label": "Sổ & bút" },
       { "id": "ly-tui", "label": "Ly & túi" },
@@ -137,7 +137,7 @@
       { "name": "Sổ da in tên", "desc": "Bìa da bò, in tên hoặc chữ ký của bạn", "price": null, "color": "terra", "tag": "Làm riêng", "category": "so-but", "cta": "Đặt in tên", "ctaStyle": "dark" },
       { "name": "Sổ kraft Em Ngả", "desc": "A5, giấy kem, 120 trang", "price": null, "color": "kraft", "tag": null, "category": "so-but", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
       { "name": "Bút bi Boss", "desc": "Thân gỗ, mực xanh đen", "price": null, "color": "coffee", "tag": null, "category": "so-but", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
-      { "name": "Ly sứ Xô Cafe", "desc": "350 ml, men kem", "price": null, "color": "terra", "tag": "Bán chạy", "category": "ly-tui", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
+      { "name": "Ly sứ Xô Đây", "desc": "350 ml, men kem", "price": null, "color": "terra", "tag": "Bán chạy", "category": "ly-tui", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
       { "name": "Túi vải Có em lo", "desc": "Vải canvas dày, quai dài", "price": null, "color": "moss", "tag": null, "category": "ly-tui", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
       { "name": "Cà phê rang xay 250 g", "desc": "Gói kraft, hạt rang mộc tại quán", "price": null, "color": "sand", "tag": null, "category": "ca-phe-goi", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
       { "name": "Bộ sticker ba em", "desc": "12 hình dán chống nước", "price": null, "color": "butter", "tag": null, "category": "so-but", "cta": "Giữ hàng qua Zalo", "ctaStyle": "outline" },
@@ -162,12 +162,12 @@
   },
 
   "story": {
-    "intro": "Xô Cafe là quán cà phê pha chậm ở Ecopark. Trước đây quán tên Xofa, khách quen gọi tắt là “Xô”, nên quán giữ luôn tên đó. Quán tự xưng là “em”, vì muốn bạn thấy như được người nhà lo cho.",
+    "intro": "Xô Đây là quán cà phê pha chậm ở Ecopark. Trước đây quán tên Xofa, khách quen gọi tắt là “Xô”, nên quán giữ luôn tên đó. Quán tự xưng là “em”, vì muốn bạn thấy như được người nhà lo cho.",
     "whyTitle": "“Xô” là tên thân của Xofa. “Em” là người lo cho bạn.",
     "whyText": "Ở Xô, bạn không cần làm gì nhiều. Ghé vào, chọn một chỗ, ngồi xuống. Gọi món, trả tiền, tích điểm, dọn bàn, các em lo hết.",
     "timeline": [
       { "when": "10/2026", "state": "done", "title": "Mở cửa ở 93 Marina", "text": "Hai tầng, sân ngoài trời, rất nhiều sofa." },
-      { "when": "[NGÀY X]", "state": "done", "title": "Đổi tên thành Xô Cafe", "text": "Vẫn quán đó, vẫn các em đó. Tên Xofa gọi gọn lại thành Xô." },
+      { "when": "[NGÀY X]", "state": "done", "title": "Đổi tên thành Xô Đây", "text": "Vẫn quán đó, vẫn các em đó. Tên Xofa gọi gọn lại thành Xô." },
       { "when": "Sắp tới", "state": "soon", "title": "Gọi món qua Zalo", "text": "Quét QR ở bàn, các em mang ra tận nơi." },
       { "when": "Sắp tới", "state": "soon", "title": "Workshop làm sổ", "text": "Tự tay đóng một cuốn sổ da ở quán." }
     ],
@@ -321,7 +321,7 @@
     "followBand": {
       "title": "Nhận bài mới qua Zalo",
       "text": "Mỗi tháng một tin, kèm lịch sự kiện. Không quảng cáo dồn dập.",
-      "cta": "Theo dõi Zalo Xô Cafe"
+      "cta": "Theo dõi Zalo Xô Đây"
     }
   },
 

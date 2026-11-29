@@ -2,7 +2,7 @@
   "name": "xocafe-web",
   "version": "1.0.0",
   "private": true,
-  "description": "Static marketing website for Xô Cafe (GitHub Pages).",
+  "description": "Static marketing website for Xô Đây (GitHub Pages).",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",

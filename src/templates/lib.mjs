@@ -58,9 +58,15 @@ export const link = (href, label, cls = 'btn btn--primary', extra = '') =>
 export const zaloLink = (data, label, cls = 'btn btn--primary', iconName = 'qr') =>
   `<a class="${cls}" href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`;
 
-export const phoneHtml = (c) => {
+/** The shop's phone as digits once contact.phone looks like a real number; null while it is still the placeholder. */
+export const phoneDigits = (c) => {
   const digits = String(c.phone || '').replace(/[^\d+]/g, '');
-  return /^\+?\d{9,12}$/.test(digits) ? `<a href="tel:${esc(digits)}">${esc(c.phone)}</a>` : esc(c.phone);
+  return /^\+?\d{9,12}$/.test(digits) ? digits : null;
+};
+
+export const phoneHtml = (c) => {
+  const digits = phoneDigits(c);
+  return digits ? `<a href="tel:${esc(digits)}">${esc(c.phone)}</a>` : esc(c.phone);
 };
 
 export const mapsUrl = (c) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.mapsQuery);

@@ -17,7 +17,7 @@ test.describe('Every page loads cleanly (ISTQB: smoke / structure)', () => {
 
       const title = await page.title();
       expect(title.length).toBeGreaterThan(8);
-      expect(title).toContain('Xô Cafe');
+      expect(title).toContain('Xô Đây');
       const desc = await page.locator('meta[name="description"]').getAttribute('content');
       expect(desc.length).toBeGreaterThan(40);
       expect(desc.length).toBeLessThan(260);

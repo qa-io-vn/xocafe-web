@@ -118,7 +118,7 @@ test.describe('Shop, events and blog filters', () => {
     await page.goto('qua-luu-niem.html');
     await expect(visibleItems(page)).toHaveCount(8);
     await page.getByRole('button', { name: 'Ly & túi', exact: true }).click();
-    expect(await names(page)).toEqual(['Ly sứ Xô Cafe', 'Túi vải Có em lo']);
+    expect(await names(page)).toEqual(['Ly sứ Xô Đây', 'Túi vải Có em lo']);
     await page.getByRole('button', { name: 'Hộp quà', exact: true }).click();
     await expect(visibleItems(page)).toHaveCount(1);
     await page.getByRole('button', { name: 'Cà phê gói', exact: true }).click();

@@ -121,8 +121,7 @@ for (const f of files.filter((x) => x.endsWith('.css'))) {
   const css = await readFile(path.join(dist, f), 'utf8');
   for (const m of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) referenced.add(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
 }
-// brand logo variants (white, black) are shipped for the owner's future use and are intentionally not referenced yet
-const ignore = new Set(['sitemap.xml', 'robots.txt', '.nojekyll', '404.html', 'assets/art/boss-mark-den.svg', 'assets/art/boss-mark-trang.svg']);
+const ignore = new Set(['sitemap.xml', 'robots.txt', '.nojekyll', '404.html']);
 for (const f of files) {
   if (ignore.has(f) || f.endsWith('/') || !path.extname(f)) continue;
   if (!referenced.has(f) && !htmlFiles.includes(f)) problems.push(`orphan file never referenced: ${f}`);

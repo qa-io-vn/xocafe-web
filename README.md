@@ -1,6 +1,6 @@
-# Xô Cafe website
+# Xô Đây website
 
-Static marketing website for **Xô Cafe** (quán cà phê pha chậm, 93 Marina, Ecopark), built to match the owner's design pixel for pixel and published on GitHub Pages at `https://qa-io-vn.github.io/xocafe-web/`.
+Static marketing website for **Xô Đây** (quán cà phê pha chậm, 93 Marina, Ecopark), built to match the owner's design and published on GitHub Pages at `https://qa-io-vn.github.io/xocafe-web/`. The café was called Xô Cafe before; the repository, the package and the address keep the name `xocafe-web`.
 
 Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuyện, Sự kiện & workshop, Tuyển dụng, Góc đọc, plus a 404 page where Em Ngơ looks for the missing page.
 
@@ -8,6 +8,15 @@ Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuy
 - Fonts from Google Fonts (Baloo 2, Be Vietnam Pro, Patrick Hand; OFL licence, `display=swap`). Nothing else is loaded from outside.
 - Works under a sub-path: every link and asset is relative (the single exception is the `<base>` tag on `404.html`, see below).
 - Responsive from 360 px phones to 1440 px desktop, keyboard friendly, WCAG AA colours, respects `prefers-reduced-motion`.
+
+## The name and the logo
+
+- The name is **Xô Đây**, both words with a capital: page titles, descriptions, Open Graph and Twitter tags, the structured data, the footer line. It comes from `site.name` in `data/site.json`.
+- **"Xô đây!"** (small đ) is the café answering a call. It is written only as that spoken line, ending with "!" or ".", never as the name.
+- Always "đây": đ with its bar, â with its hat, no tone mark. Never "đẩy" or "dây". Only file names and addresses go without diacritics (`xo-day-…`).
+- "đây" is not used in error messages, form validation or the legal line; there the café speaks plainly.
+- The logo is the brand's SVG lockup (logo A2), never typed text: `src/art/xo-day-logo-ngang-mau.svg` on light grounds (header) and `…-nen-toi.svg` on dark (footer). This is the standard master, for tiles 40 px tall and up; below that the brand has a small master. The favicon and the touch icon are the four tiles alone, from the small master.
+- The home page carries a schema.org description of the café (`CafeOrCoffeeShop`: name, address, opening hours, map link, and the phone once `contact.phone` is a real number). It is built from `data/site.json`.
 
 ## Where to change content: `data/site.json`
 
@@ -125,8 +134,8 @@ data/site.json          all content (edit this)
 src/templates/          page templates (layout.mjs, pages.mjs, lib.mjs)
 src/css/main.css        the one stylesheet
 src/js/site.js          nav, filters + search, forms
-src/art/                optimised brand SVGs (Boss, Em Ngả, Em Ngơ, logo marks)
-src/static/             favicon, apple-touch-icon, og.png
+src/art/                optimised brand SVGs (Boss, Em Ngả, Em Ngơ, the Xô Đây logo)
+src/static/             favicon, apple-touch-icon, og.png (the share image)
 scripts/build.mjs       build: data + templates -> dist/
 scripts/check-links.mjs link and asset checker for dist/
 tests/e2e/              Playwright tests
@@ -134,7 +143,13 @@ tests/e2e/              Playwright tests
 
 `404.html` has `<base href="/xocafe-web/">` so its styles and links work from any depth (GitHub Pages serves it for every unknown URL). If the site ever moves to a domain root, change `site.basePath` and `site.baseUrl` in `data/site.json`.
 
-Brand art comes from the brand file set; `scripts/optimise-art.mjs` re-creates `src/art/` from it (it only reads the brand folder).
+Brand art comes from the brand file sets; these one-off helpers re-create it and only read the brand folders:
+
+| Script | Reads | Writes |
+| --- | --- | --- |
+| `node scripts/make-brand-art.mjs <brand folder xo-day/v2>` | the logo masters in `logo/svg/` | the two logo files in `src/art/`, `src/static/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` |
+| `node scripts/optimise-art.mjs <brand folder 02-bo-file-thuong-hieu>` | the mascots and the pattern | `boss.svg`, `em-nga.svg`, `em-ngo.svg`, `hero-bg.svg` in `src/art/` |
+| `node scripts/make-og.mjs` | `src/art/` and the test fonts | `src/static/og.png`, the 1200 × 630 share image |
 
 ## Tests
 
@@ -146,6 +161,7 @@ pnpm test                               # build + link check + all Playwright te
 What is covered (designed with ISTQB techniques):
 
 - **Smoke and structure**: every page loads with no console errors and no failed requests; landmarks, one `h1`, titles, descriptions, Open Graph tags, 404 behaviour from any depth, sitemap and robots.
+- **Name and logo** (`brand.spec.js`): no "Xô Cafe" left in anything published; the two spellings in their roles ("Xô Đây" the name, "Xô đây!" the answer) and no misspelling; no "đây" in errors, validation or the legal line; the logo's accessible name, files and 40 px limit on every page at 1440 and 360 px; icon and share image sizes; the structured data and its phone boundary values.
 - **Navigation**: all internal links and `#anchors` resolve under `/xocafe-web/`; relative URLs only; Zalo and Google Maps links.
 - **Chips and search**: equivalence partitions (match, no match, Vietnamese with and without diacritics such as "ca phe" finds "Cà phê", markup in the search box), chip plus search, keyboard use.
 - **Forms**: valid submit sends nothing while the endpoint is null; every required field empty; boundary values (phone 9/10/11 digits and the 04x/06x prefixes, guests 0/1/20/21, date yesterday/today/+90/+91, opening hours 06:59/07:00/23:00/23:01); hostile input shown as text and never run.

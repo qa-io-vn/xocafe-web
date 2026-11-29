@@ -6,21 +6,21 @@ import { routeFonts } from '../tests/fonts-route.mjs';
 import { FONTS_URL } from './fonts-url.mjs';
 
 const art = async (f) => 'data:image/svg+xml;base64,' + (await readFile(new URL(`../src/art/${f}`, import.meta.url))).toString('base64');
-const [boss, nga, ngo, mark, bg] = await Promise.all(['boss.svg', 'em-nga.svg', 'em-ngo.svg', 'boss-mark.svg', 'hero-bg.svg'].map(art));
+const [boss, nga, ngo, logo, bg] = await Promise.all(['boss.svg', 'em-nga.svg', 'em-ngo.svg', 'xo-day-logo-ngang-mau.svg', 'hero-bg.svg'].map(art));
 const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="${FONTS_URL}">
 <style>
   *{box-sizing:border-box;margin:0}
   body{width:1200px;height:630px;background:#F6EEDF;font-family:"Be Vietnam Pro",sans-serif;color:#2B1D16;position:relative;overflow:hidden}
-  .logo{position:absolute;left:72px;top:60px;display:flex;align-items:center;gap:6px;font:800 54px/1 "Baloo 2"}
-  .logo img{width:84px;height:84px}
+  .logo{position:absolute;left:72px;top:64px;width:244px;height:76px}
   h1{position:absolute;left:72px;top:190px;font:800 92px/0.98 "Baloo 2"}
   h1 span{color:#B44C37}
   p{position:absolute;left:72px;top:520px;font:500 26px/1.3 "Be Vietnam Pro";color:#6B5A4E}
   .panel{position:absolute;right:56px;top:101px;width:560px;height:427px;border-radius:44px;background:#BC4F3A;overflow:hidden}
   .panel::before{content:"";position:absolute;inset:0;background:url(${bg}) center/100% 100% no-repeat;opacity:.45}
   .panel img{position:absolute}
+  img{display:block}
 </style></head><body>
-<div class="logo"><img src="${mark}" alt=""><span>xô cafe</span></div>
+<img class="logo" src="${logo}" alt="">
 <h1>Ghé vào.<br>Ngồi xuống.<br><span>Có em lo.</span></h1>
 <p>Quán cà phê pha chậm · Ecopark</p>
 <div class="panel">

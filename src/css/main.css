@@ -1,4 +1,4 @@
-/* Xô Cafe website. One stylesheet, no framework. Colours follow the brand handbook (pages 06-07). */
+/* Xô Đây website. One stylesheet, no framework. Colours follow the brand handbook (pages 06-07). */
 
 :root {
   --terra: #c8553d; /* art, large areas only */
@@ -25,7 +25,7 @@
   --gutter: 32px;
   --radius: 20px;
   --radius-sm: 14px;
-  --header-h: 76px;
+  --header-h: 72px;
 }
 
 *,
@@ -311,7 +311,7 @@ button {
   top: 0;
   z-index: 50;
   background: var(--cream);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1.5px solid var(--sand);
 }
 .site-header__bar {
   height: var(--header-h);
@@ -320,24 +320,16 @@ button {
   justify-content: space-between;
   gap: 24px;
 }
+/* The logo is the brand's SVG lockup (logo A2). Its standard master is for tiles 40 px tall and up. */
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  flex: none;
   min-height: 44px;
 }
-.logo img,
-.logo svg {
-  width: 44px;
-  height: 44px;
-}
-.logo__text {
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 1.8125rem;
-  line-height: 1;
-  color: var(--coffee);
-  padding-bottom: 2px;
+.logo img {
+  width: auto;
+  height: 42px;
 }
 .nav {
   display: flex;
@@ -347,15 +339,16 @@ button {
 .nav__list {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 28px;
 }
 .nav__link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-size: 0.9375rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--coffee);
+  white-space: nowrap;
 }
 .nav__link:hover {
   color: var(--terra-deep);
@@ -369,20 +362,24 @@ button {
   padding: 0 18px;
   font-size: 0.875rem;
   gap: 8px;
+  white-space: nowrap;
 }
 .nav-toggle {
   display: none;
   width: 44px;
   height: 44px;
+  margin-right: -8px;
   align-items: center;
   justify-content: center;
-  background: var(--paper);
-  border: 1.5px solid var(--sand);
+  background: transparent;
+  border: 0;
   border-radius: 12px;
+  color: var(--coffee);
 }
 .nav-toggle .icon {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.4;
 }
 .nav-toggle .icon-close {
   display: none;
@@ -900,56 +897,51 @@ button {
 .site-footer {
   background: var(--coffee);
   color: var(--cream);
-  padding-block: 56px 36px;
+  padding-block: 48px 36px;
 }
 .footer__grid {
   display: grid;
-  grid-template-columns: 1.74fr 1.52fr 1.52fr 1fr;
-  gap: 32px;
-}
-.footer__brand .logo__text {
-  color: var(--cream);
-  font-size: 2.375rem;
-}
-.footer__brand .logo {
-  gap: 6px;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 30px;
 }
 .footer__brand .logo img {
-  width: 56px;
-  height: 56px;
+  height: 46px;
 }
 .footer__tag {
-  margin-top: -6px;
+  margin-top: 10px;
   font-family: var(--font-hand);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
+  line-height: 1.3;
   color: var(--butter);
 }
 .footer__col h2 {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--butter);
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 .footer__col li,
 .footer__col a,
 .footer__col p {
-  font-size: 0.875rem;
-  line-height: 2;
+  font-size: 0.90625rem;
+  line-height: 1.5;
   color: var(--cream);
 }
+/* the links keep a target of at least 24 px (WCAG 2.5.8), so they sit a little looser than the plain lines */
 .footer__col a {
   display: inline-block;
+  padding-block: 3px;
 }
 .footer__col a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .footer__copy {
-  margin-top: 40px;
-  font-size: 0.75rem;
-  color: #d8cdb9;
+  margin-top: 28px;
+  font-size: 0.78125rem;
+  color: #bfaf9f;
 }
 
 /* ---------- Chips ---------- */
@@ -2194,6 +2186,13 @@ section[aria-labelledby="jobs-title"] {
   :root {
     --gutter: 28px;
   }
+  /* the six links and the order button stay on one line down to the width where the menu button takes over */
+  .nav {
+    gap: 18px;
+  }
+  .nav__list {
+    gap: 16px;
+  }
   .grid--4 {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -2316,7 +2315,7 @@ section[aria-labelledby="jobs-title"] {
   }
   :root {
     --gutter: 20px;
-    --header-h: 68px;
+    --header-h: 60px;
     --radius: 18px;
   }
   body {
@@ -2384,8 +2383,10 @@ section[aria-labelledby="jobs-title"] {
     padding: 22px 18px;
   }
   .footer__grid {
-    grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 28px 24px;
+  }
+  .footer__brand .logo img {
+    height: 42px;
   }
   .qr-band {
     padding-block: 48px;

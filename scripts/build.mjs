@@ -73,7 +73,7 @@ await writeFile(
   path.join(dist, '404.html'),
   layout(
     data,
-    { key: 'notfound', file: '404.html', title: 'Không tìm thấy trang', description: 'Trang bạn tìm không có ở đây. Em Ngơ tìm mãi cũng chưa thấy.', base: true, noindex: true, bodyClass: 'page-404' },
+    { key: 'notfound', file: '404.html', title: 'Không tìm thấy trang', description: 'Trang bạn tìm không có trên website của quán. Em Ngơ tìm mãi cũng chưa thấy.', base: true, noindex: true, bodyClass: 'page-404' },
     notFound(data),
   ),
 );

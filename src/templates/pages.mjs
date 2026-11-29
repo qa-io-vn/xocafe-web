@@ -175,7 +175,7 @@ export function home(data) {
       ${zaloLink(data, 'Mở trong Zalo', 'btn btn--butter')}
     </div>
     <div class="qr-band__art">
-      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 176, 176, 'Mã QR mở Xô Cafe trong Zalo') : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
+      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 176, 176, `Mã QR mở ${data.site.name} trong Zalo`) : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
       ${img(`${A}em-nga.svg`, 320, 240, '', 'sofa')}
     </div>
   </div>
@@ -205,7 +205,7 @@ export function home(data) {
 }
 
 function mapBlock(data) {
-  return `<div class="map" role="img" aria-label="Bản đồ minh họa: Xô Cafe ở ${esc(data.contact.address)}, ${esc(data.contact.addressLine2)}">
+  return `<div class="map" role="img" aria-label="Bản đồ minh họa: ${esc(data.site.name)} ở ${esc(data.contact.address)}, ${esc(data.contact.addressLine2)}">
       <svg viewBox="0 0 614 366" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
         <rect width="614" height="366" fill="#e9e3d6"/>
         <rect x="29" y="43" width="97" height="75" rx="10" fill="#d1e1c6"/>
@@ -403,7 +403,7 @@ export function story(data) {
 <section class="section why" aria-labelledby="why-title">
   <div class="container why__grid">
     <div>
-      ${eyebrow('Vì sao là Xô Cafe')}
+      ${eyebrow(`Vì sao là ${data.site.name}`)}
       <h2 class="h2" id="why-title">${esc(st.whyTitle).replace('. ', '.<br>')}</h2>
       <p class="copy">${esc(st.whyText)}</p>
     </div>
@@ -424,7 +424,7 @@ export function story(data) {
 </section>
 <section class="section" aria-labelledby="team-title">
   <div class="container">
-    <div class="section__head section__head--center">${eyebrow('Những người pha cho bạn')}<h2 class="h2" id="team-title">Đội ngũ Xô Cafe</h2></div>
+    <div class="section__head section__head--center">${eyebrow('Những người pha cho bạn')}<h2 class="h2" id="team-title">Đội ngũ ${esc(data.site.name)}</h2></div>
     <div class="grid grid--3">${st.team
       .map(
         (m) => `<article class="card team-card">
@@ -636,12 +636,12 @@ export function notFound(data) {
 }
 
 export const PAGES = [
-  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: 'Xô Cafe: quán cà phê pha chậm ở Ecopark. Ghế mềm, cà phê pha phin, Wi-Fi mạnh và ba em Boss, Em Ngả, Em Ngơ lo cho bạn. Gọi món qua Zalo.' },
-  { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: 'Thực đơn Xô Cafe: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, gọi qua Zalo.' },
-  { key: 'booking', file: 'dat-ban.html', render: booking, title: 'Đặt bàn', description: 'Đặt bàn ở Xô Cafe, 93 Marina, Ecopark. Chọn ngày, giờ, số người và góc ngồi, các em xác nhận qua Zalo.' },
-  { key: 'shop', file: 'qua-luu-niem.html', render: shop, title: 'Quà lưu niệm', description: 'Quà lưu niệm Xô Cafe: sổ da in tên, bút, ly sứ, túi vải, cà phê gói và hộp quà. Mua tại quầy hoặc nhắn Zalo để các em giữ hàng.' },
-  { key: 'story', file: 'cau-chuyen.html', render: story, title: 'Câu chuyện', description: 'Vì sao quán tên Xô Cafe và quán xưng “em”? Câu chuyện, hành trình và đội ngũ của Xô Cafe ở Ecopark.' },
-  { key: 'events', file: 'su-kien.html', render: events, title: 'Sự kiện & workshop', description: 'Workshop tự đóng sổ da, pha phin cho người mới, tối đọc sách im lặng và đêm nhạc mộc ở Xô Cafe. Đăng ký giữ chỗ trực tuyến.' },
-  { key: 'careers', file: 'tuyen-dung.html', render: careers, title: 'Tuyển dụng', description: 'Làm “em” ở Xô Cafe: pha chế, phục vụ, quản lý cửa hàng. Ca linh hoạt, được dạy nghề, lương rõ ràng.' },
-  { key: 'blog', file: 'goc-doc.html', render: blog, title: 'Góc đọc', description: 'Góc đọc của Xô Cafe: chuyện cà phê, chuyện quán, sự kiện và những góc dạo bộ ở Ecopark.' },
+  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: 'Xô Đây: quán cà phê pha chậm ở Ecopark. Ghế mềm, cà phê pha phin, Wi-Fi mạnh và ba em Boss, Em Ngả, Em Ngơ lo cho bạn. Gọi món qua Zalo.' },
+  { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: 'Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, gọi qua Zalo.' },
+  { key: 'booking', file: 'dat-ban.html', render: booking, title: 'Đặt bàn', description: 'Đặt bàn ở Xô Đây, 93 Marina, Ecopark. Chọn ngày, giờ, số người và góc ngồi, các em xác nhận qua Zalo.' },
+  { key: 'shop', file: 'qua-luu-niem.html', render: shop, title: 'Quà lưu niệm', description: 'Quà lưu niệm Xô Đây: sổ da in tên, bút, ly sứ, túi vải, cà phê gói và hộp quà. Mua tại quầy hoặc nhắn Zalo để các em giữ hàng.' },
+  { key: 'story', file: 'cau-chuyen.html', render: story, title: 'Câu chuyện', description: 'Vì sao quán tên Xô Đây và quán xưng “em”? Câu chuyện, hành trình và đội ngũ của Xô Đây ở Ecopark.' },
+  { key: 'events', file: 'su-kien.html', render: events, title: 'Sự kiện & workshop', description: 'Workshop tự đóng sổ da, pha phin cho người mới, tối đọc sách im lặng và đêm nhạc mộc ở Xô Đây. Đăng ký giữ chỗ trực tuyến.' },
+  { key: 'careers', file: 'tuyen-dung.html', render: careers, title: 'Tuyển dụng', description: 'Làm “em” ở Xô Đây: pha chế, phục vụ, quản lý cửa hàng. Ca linh hoạt, được dạy nghề, lương rõ ràng.' },
+  { key: 'blog', file: 'goc-doc.html', render: blog, title: 'Góc đọc', description: 'Góc đọc của Xô Đây: chuyện cà phê, chuyện quán, sự kiện và những góc dạo bộ ở Ecopark.' },
 ];

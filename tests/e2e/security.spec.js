@@ -42,8 +42,9 @@ test.describe('Security of the built site (static checks on dist/)', () => {
       expect(html, `${f}: inline style attribute`).not.toMatch(/\sstyle\s*=/i);
       const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
       for (const [, attrs, body] of scripts) {
-        if (/type="application\/json"/.test(attrs)) {
-          expect(() => JSON.parse(body), `${f}: config is valid JSON`).not.toThrow();
+        if (/type="application\/(ld\+)?json"/.test(attrs)) {
+          // data blocks (the page config, the structured data): JSON only, never run by the browser
+          expect(() => JSON.parse(body), `${f}: data block is valid JSON`).not.toThrow();
         } else {
           expect(attrs, `${f}: only same-origin scripts`).toMatch(/src="assets\/site\.js"/);
           expect(body.trim(), `${f}: no inline code`).toBe('');
@@ -54,7 +55,9 @@ test.describe('Security of the built site (static checks on dist/)', () => {
   });
 
   test('external hosts used by the pages are only Google Fonts, Zalo and Google Maps links', async () => {
-    const allowed = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'zalo.me', 'www.google.com', 'qa-io-vn.github.io', 'www.w3.org']);
+    // www.w3.org (the SVG namespace) and schema.org (the structured data's vocabulary) are names, not requests:
+    // "no cookies, no storage, no third-party requests on any page" below proves the browser talks to neither
+    const allowed = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'zalo.me', 'www.google.com', 'qa-io-vn.github.io', 'www.w3.org', 'schema.org']);
     for (const f of await htmlFiles()) {
       const html = await readFile(path.join(dist, f), 'utf8');
       const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase()));

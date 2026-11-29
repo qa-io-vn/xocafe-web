@@ -205,7 +205,7 @@ test.describe('The body has exactly the contract fields for each kind (equivalen
     await settled(page);
     const [y, m, d] = v.date.split('-');
     expect((await panel(page).summary.textContent()).split('\n')).toEqual([
-      'Xô Cafe ơi, mình muốn giữ chỗ:',
+      'Xô ơi, mình muốn giữ chỗ:',
       'Tên: Lan',
       'Số điện thoại: 0912 345 678',
       `Ngày: ${d}/${m}/${y}`,

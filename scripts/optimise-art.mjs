@@ -1,18 +1,15 @@
-// One-off helper: reads the brand's SVG files (read only), strips metadata and writes optimised copies into src/art.
-// usage: node scripts/optimise-art.mjs <path to 02-bo-file-thuong-hieu> <path to app-icon folder>
+// One-off helper: reads the brand's mascot and pattern SVG files (read only), strips metadata and writes optimised
+// copies into src/art. The logo and the icons come from scripts/make-brand-art.mjs.
+// usage: node scripts/optimise-art.mjs <path to 02-bo-file-thuong-hieu>
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { optimize } from 'svgo';
 
-const [, , brandDir, iconDir] = process.argv;
-if (!brandDir || !iconDir) throw new Error('usage: optimise-art.mjs <brand folder> <app-icon folder>');
+const [, , brandDir] = process.argv;
+if (!brandDir) throw new Error('usage: optimise-art.mjs <brand folder>');
 const out = new URL('../src/art/', import.meta.url);
 await mkdir(out, { recursive: true });
 
 const jobs = [
-  ['1-Logo/SVG/Xoem-bieu-tuong-mau.svg', 'boss-mark.svg'],
-  ['1-Logo/SVG/Xoem-bieu-tuong-nen-toi.svg', 'boss-mark-nen-toi.svg'],
-  ['1-Logo/SVG/Xoem-bieu-tuong-trang.svg', 'boss-mark-trang.svg'],
-  ['1-Logo/SVG/Xoem-bieu-tuong-den.svg', 'boss-mark-den.svg'],
   ['3-Linh-vat/Boss.svg', 'boss.svg'],
   ['3-Linh-vat/Em-Nga.svg', 'em-nga.svg'],
   ['3-Linh-vat/Em-Ngo.svg', 'em-ngo.svg'],
@@ -70,7 +67,3 @@ for (const [src, dst] of jobs) {
   await writeFile(new URL('hero-bg.svg', out), res.data);
   console.log('hero-bg.svg', kept.length, 'items,', res.data.length, 'bytes');
 }
-const icon = await readFile(`${iconDir}/icon.svg`, 'utf8');
-const ires = optimize(icon, cfg);
-await writeFile(new URL('../static/favicon.svg', out), ires.data);
-console.log('favicon.svg', icon.length, '->', ires.data.length);

@@ -1,4 +1,4 @@
-/* Xô Cafe website: tiny vanilla script. Nav menu, filters + search, forms. No third-party code, no inline handlers. */
+/* Xô Đây website: tiny vanilla script. Nav menu, filters + search, forms. No third-party code, no inline handlers. */
 (function () {
   'use strict';
 
@@ -307,7 +307,7 @@
    */
   var SCHEMAS = {
     booking: {
-      title: 'Xô Cafe ơi, mình muốn giữ chỗ:',
+      title: 'Xô ơi, mình muốn giữ chỗ:',
       done: 'Yêu cầu giữ chỗ của bạn đã sẵn sàng',
       fields: [
         ['name', 'Tên', V.name],
@@ -331,7 +331,7 @@
       },
     },
     workshop: {
-      title: 'Xô Cafe ơi, mình muốn đăng ký workshop:',
+      title: 'Xô ơi, mình muốn đăng ký workshop:',
       done: 'Đăng ký workshop của bạn đã sẵn sàng',
       fields: [
         ['session', 'Buổi', V.required('Bạn chọn một buổi giúp em nhé.')],
@@ -358,7 +358,7 @@
       },
     },
     job: {
-      title: 'Xô Cafe ơi, mình muốn ứng tuyển:',
+      title: 'Xô ơi, mình muốn ứng tuyển:',
       done: 'Hồ sơ của bạn đã sẵn sàng',
       fields: [
         ['name', 'Họ và tên', V.name],

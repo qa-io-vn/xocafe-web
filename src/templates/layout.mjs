@@ -1,4 +1,4 @@
-import { esc, safeJson, sprite, icon, phoneHtml, zaloLink } from './lib.mjs';
+import { esc, safeJson, sprite, icon, phoneHtml, phoneDigits, zaloLink, mapsUrl } from './lib.mjs';
 import { FONTS_URL } from '../../scripts/fonts-url.mjs';
 
 export const NAV = [
@@ -33,6 +33,35 @@ export function csp(data) {
   ].join('; ');
 }
 
+/**
+ * The logo (A2 "Ô đây") as a link home. The lockup is the brand's SVG; the link carries the name for assistive
+ * technology. The standard master is for tiles 40 px tall and up, so the logo is never set smaller than that here.
+ */
+const LOGO_RATIO = 681 / 212;
+function logo(data, file, height, lazy = false) {
+  return `<a class="logo" href="index.html" aria-label="${esc(data.site.name)}, về trang chủ"><img src="assets/art/${file}" width="${Math.round(height * LOGO_RATIO)}" height="${height}" alt=""${lazy ? ' loading="lazy"' : ''}></a>`;
+}
+
+/** schema.org description of the café for crawlers: only what data/site.json already says. */
+export function businessJsonLd(data) {
+  const c = data.contact;
+  const baseUrl = data.site.baseUrl.replace(/\/?$/, '/');
+  const phone = phoneDigits(c);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CafeOrCoffeeShop',
+    name: data.site.name,
+    slogan: data.site.tagline,
+    url: baseUrl,
+    image: baseUrl + data.site.ogImage,
+    address: { '@type': 'PostalAddress', streetAddress: c.address, addressLocality: c.addressLine2, addressCountry: 'VN' },
+    // the same hours every day, as the booking form already takes them
+    openingHours: `Mo-Su ${c.openFrom}-${c.openTo}`,
+    hasMap: mapsUrl(c),
+    ...(phone ? { telephone: phone } : {}),
+  };
+}
+
 function header(data, activeKey) {
   const links = NAV.map(
     (n) =>
@@ -40,7 +69,7 @@ function header(data, activeKey) {
   ).join('');
   return `<header class="site-header">
   <div class="container site-header__bar">
-    <a class="logo" href="index.html" aria-label="Xô Cafe, về trang chủ"><img src="assets/art/boss-mark.svg" width="40" height="40" alt=""><span class="logo__text">xô cafe</span></a>
+    ${logo(data, 'xo-day-logo-ngang-mau.svg', 42)}
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Mở menu">${icon('menu', 'icon-open')}${icon('close', 'icon-close')}</button>
     <nav class="nav" id="site-nav" aria-label="Chính">
       <ul class="nav__list">${links}</ul>
@@ -56,7 +85,7 @@ function footer(data) {
   <div class="container">
     <div class="footer__grid">
       <div class="footer__brand">
-        <a class="logo" href="index.html" aria-label="Xô Cafe, về trang chủ"><img src="assets/art/boss-mark-nen-toi.svg" width="44" height="44" alt="" loading="lazy"><span class="logo__text">xô cafe</span></a>
+        ${logo(data, 'xo-day-logo-ngang-nen-toi.svg', 46, true)}
         <p class="footer__tag">${esc(data.site.tagline)}</p>
       </div>
       <div class="footer__col">
@@ -64,7 +93,7 @@ function footer(data) {
         <p>${esc(c.address)}<br>${esc(c.addressLine2)}<br>${esc(c.hours)}</p>
       </div>
       <div class="footer__col">
-        <h2>Liên hệ</h2>
+        <h2>Gọi Xô</h2>
         <p>${phoneHtml(c)}<br>Zalo: ${esc(data.zalo.accountName)}<br>${esc(c.handle)}</p>
       </div>
       <div class="footer__col">
@@ -81,6 +110,9 @@ function footer(data) {
   </div>
 </footer>`;
 }
+
+/** What the share image (src/static/og.png, made by scripts/make-og.mjs) shows. */
+const OG_IMAGE_ALT = (data) => `Logo ${data.site.name}, khẩu hiệu “${data.site.tagline}” và ba em Boss, Em Ngả, Em Ngơ`;
 
 /**
  * Wraps page content in the full document.
@@ -100,6 +132,9 @@ export function layout(data, page, content) {
     shopName: data.site.name,
     ...(page.clientConfig || {}),
   };
+  // structured data sits on the home page only: one description of the café is enough for crawlers
+  const jsonLd = page.key === 'home' ? `
+<script type="application/ld+json">${safeJson(businessJsonLd(data))}</script>` : '';
   return `<!doctype html>
 <html lang="vi">
 <head>
@@ -119,11 +154,12 @@ ${page.base ? `<base href="${esc(data.site.basePath)}">\n` : ''}${page.noindex ?
 <meta property="og:image" content="${esc(ogImage)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Boss, Em Ngả và Em Ngơ, ba em nhà Xô Cafe">
+<meta property="og:image:alt" content="${esc(OG_IMAGE_ALT(data))}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(page.description)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
+<meta name="twitter:image:alt" content="${esc(OG_IMAGE_ALT(data))}">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -131,7 +167,7 @@ ${page.base ? `<base href="${esc(data.site.basePath)}">\n` : ''}${page.noindex ?
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS_URL}">
 <link rel="stylesheet" href="assets/main.css">
-<script src="assets/site.js" defer></script>
+<script src="assets/site.js" defer></script>${jsonLd}
 </head>
 <body${page.bodyClass ? ` class="${esc(page.bodyClass)}"` : ''}>
 ${sprite()}

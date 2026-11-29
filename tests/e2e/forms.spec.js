@@ -54,7 +54,7 @@ test.describe('Booking form: happy path and "no data leaves the browser"', () =>
     const summary = await confirm.locator('[data-confirm-summary]').textContent();
     const [y, m, d] = v.date.split('-');
     expect(summary.split('\n')).toEqual([
-      'Xô Cafe ơi, mình muốn giữ chỗ:',
+      'Xô ơi, mình muốn giữ chỗ:',
       'Tên: Lan',
       'Số điện thoại: 0912 345 678',
       `Ngày: ${d}/${m}/${y}`,
@@ -369,7 +369,7 @@ test.describe('Workshop registration form', () => {
     await page.getByRole('button', { name: 'Gửi đăng ký' }).click();
     await expect(page.locator('[data-confirm]')).toBeVisible();
     const lines = (await page.locator('[data-confirm-summary]').textContent()).split('\n');
-    expect(lines[0]).toBe('Xô Cafe ơi, mình muốn đăng ký workshop:');
+    expect(lines[0]).toBe('Xô ơi, mình muốn đăng ký workshop:');
     expect(lines).toContain('Buổi: Pha phin tại nhà cho người mới · [NGÀY]');
     expect(lines).toContain('Tên: Trần Văn Bình');
     expect(lines).toContain('Số người: 2');
@@ -419,7 +419,7 @@ test.describe('Job application form', () => {
     await expect(page.locator('[data-confirm]')).toBeVisible();
     const lines = (await page.locator('[data-confirm-summary]').textContent()).split('\n');
     expect(lines).toEqual([
-      'Xô Cafe ơi, mình muốn ứng tuyển:',
+      'Xô ơi, mình muốn ứng tuyển:',
       'Họ và tên: Phạm Hoài Nam',
       'Số điện thoại: 0977 123 456',
       'Vị trí: Phục vụ',
