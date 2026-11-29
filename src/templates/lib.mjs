@@ -34,6 +34,7 @@ export const ICONS = {
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
 };
 
 export const icon = (name, cls = '') =>
@@ -54,9 +55,18 @@ export const boss = (color = 'terra', cls = '') =>
 export const link = (href, label, cls = 'btn btn--primary', extra = '') =>
   `<a class="${cls}" href="${esc(href)}"${extra}>${label}</a>`;
 
-/** Link that opens the Zalo Mini App in a new tab. */
+/** Link that opens the Zalo Mini App in a new tab. Not used while the Mini App takes no orders (delivery is ordered by Zalo chat). */
 export const zaloLink = (data, label, cls = 'btn btn--primary', iconName = 'qr') =>
   `<a class="${cls}" href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`;
+
+/**
+ * Link that opens a Zalo chat with the shop, where delivery orders and requests are taken. While zalo.chatUrl is still
+ * empty it leads, in the same tab, to the home page's delivery band, which shows the placeholder.
+ */
+export const zaloChat = (data, label, cls = 'btn btn--primary', iconName = 'chat') =>
+  data.zalo.chatUrl
+    ? `<a class="${cls}" href="${esc(data.zalo.chatUrl)}" target="_blank" rel="noopener noreferrer">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`
+    : `<a class="${cls}" href="index.html#dat-giao">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`;
 
 /** The shop's phone as digits once contact.phone looks like a real number; null while it is still the placeholder. */
 export const phoneDigits = (c) => {

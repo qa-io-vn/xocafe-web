@@ -12,6 +12,8 @@
 
   "zalo": {
     "miniAppUrl": "https://zalo.me/s/3066460489921042826/",
+    "chatUrl": null,
+    "chatPlaceholder": "[ZALO CỦA QUÁN]",
     "accountName": "Xô Đây",
     "qrPlaceholder": "[MÃ QR ZALO]",
     "qrImage": null

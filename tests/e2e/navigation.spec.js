@@ -82,19 +82,23 @@ test.describe('Links and anchors resolve under the /xocafe-web/ sub-path', () =>
     await expect(page.locator('#main')).toBeFocused();
   });
 
-  test('Zalo buttons point at the customer Mini App and open safely', async ({ page }) => {
-    const url = 'https://zalo.me/s/3066460489921042826/';
+  // Today the shop takes delivery orders by Zalo chat; the customer Mini App takes no orders yet, so nothing links to it.
+  // Decision table per page: the header's order button says "Đặt giao qua Zalo" and, while zalo.chatUrl is empty,
+  // leads to the home page's delivery band in the same tab; no page promises ordering by QR at the table.
+  test('order buttons lead to delivery by Zalo chat, never to the Mini App, on every page', async ({ page }) => {
     for (const p of PAGES) {
       await page.goto(p.file);
-      const hrefs = await page.$$eval('a[href^="https://zalo.me"]', (as) => as.map((a) => [a.href, a.target, a.rel]));
-      expect(hrefs.length, p.file).toBeGreaterThan(0);
-      for (const [href, target, rel] of hrefs) {
-        expect(href).toBe(url);
-        expect(target).toBe('_blank');
-        expect(rel).toContain('noopener');
-        expect(rel).toContain('noreferrer');
-      }
+      await expect(page.locator('a[href*="zalo.me/s/"]'), p.file).toHaveCount(0);
+      const cta = page.locator('.site-header .nav > a.btn');
+      await expect(cta, p.file).toHaveText('Đặt giao qua Zalo');
+      await expect(cta, p.file).toHaveAttribute('href', 'index.html#dat-giao');
+      expect(await cta.getAttribute('target'), p.file).toBeNull();
+      await expect(page.locator('main'), p.file).not.toContainText('Mở ứng dụng gọi món');
+      await expect(page.locator('main'), p.file).not.toContainText('Quét QR trên bàn');
     }
+    // the button's target lands on the delivery band
+    await page.goto('index.html#dat-giao');
+    await expect(page.locator('#dat-giao')).toBeInViewport();
   });
 
   test('map block: static illustration plus a Google Maps search link, no embedded map', async ({ page }) => {

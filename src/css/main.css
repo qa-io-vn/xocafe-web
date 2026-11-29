@@ -771,6 +771,12 @@ button {
   min-height: 52px;
   padding: 0 22px;
 }
+/* shown instead of the chat button while the shop's Zalo link (zalo.chatUrl) is not set */
+.qr-band__chat {
+  margin-top: 20px;
+  color: var(--cream);
+  font-weight: 700;
+}
 .qr-band__art {
   display: flex;
   align-items: center;

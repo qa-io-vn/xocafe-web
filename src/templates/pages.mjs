@@ -1,4 +1,4 @@
-import { esc, icon, boss, img, zaloLink, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax } from './lib.mjs';
+import { esc, icon, boss, img, zaloChat, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax } from './lib.mjs';
 
 const A = 'assets/art/';
 
@@ -69,7 +69,7 @@ function formShell({ data, form, submit, children, intro = '' }) {
         <p data-confirm-text aria-live="polite"></p>
         <pre class="confirm__summary" data-confirm-summary></pre>
         <div class="confirm__actions">
-          <a class="btn btn--primary" data-confirm-zalo href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${icon('qr')}<span>Mở trong Zalo</span></a>
+          ${data.zalo.chatUrl ? `<a class="btn btn--primary" data-confirm-zalo href="${esc(data.zalo.chatUrl)}" target="_blank" rel="noopener noreferrer">${icon('chat')}<span>Gửi qua Zalo</span></a>` : ''}
           <button class="btn btn--outline" type="button" data-copy>Sao chép nội dung</button>
           <button class="btn btn--outline" type="button" data-edit>Sửa lại</button>
         </div>
@@ -108,7 +108,7 @@ export function home(data) {
       ${answer('Bạn gọi,', 'Xô đây', 'answer--xl')}
       <p class="hero__lead">Tìm là thấy em, gọi là có món. Ghé vào, ngồi xuống, có em lo từ ly đầu tiên tới lúc về.</p>
       <div class="hero__actions">
-        ${zaloLink(data, 'Gọi món qua Zalo')}
+        ${zaloChat(data, 'Đặt giao qua Zalo')}
         <a class="btn btn--outline" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin', 'icon--terra')}<span>Chỉ đường tới Xô</span></a>
       </div>
       <p class="hero__open">Mở cửa ${esc(c.hours)} · ${esc(String(c.wifi).split(',')[0])}</p>
@@ -173,17 +173,17 @@ export function home(data) {
   </div>
 </section>`;
 
-  const qr = `<section class="band qr-band" aria-labelledby="qr-title">
+  // Today the shop takes delivery orders by Zalo chat; ordering at the table through Zalo or the website is not open yet.
+  const qr = `<section class="band qr-band" id="dat-giao" aria-labelledby="qr-title">
   <div class="container qr-band__grid">
     <div>
-      ${eyebrow('Ngồi xuống rồi?')}
-      <h2 class="h2" id="qr-title">Bàn của bạn đây.<br>Quét QR, em mang ra.</h2>
-      <p class="lead">Không cần tải ứng dụng. Gọi món, trả tiền, tích thẻ thân với em ngay trong Zalo.</p>
-      ${zaloLink(data, 'Mở trong Zalo', 'btn btn--butter', '')}
+      ${eyebrow('Ở nhà hay ở chỗ làm?')}
+      <h2 class="h2" id="qr-title">Món của bạn đây.<br>Nhắn Zalo, em mang tới.</h2>
+      <p class="lead">Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.</p>
+      ${data.zalo.chatUrl ? zaloChat(data, 'Nhắn Xô đặt giao', 'btn btn--butter', '') : `<p class="qr-band__chat">Zalo của quán: ${esc(data.zalo.chatPlaceholder)}</p>`}
     </div>
     <div class="qr-band__art">
-      ${pin('12', 'pin--cream')}
-      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 150, 150, `Mã QR mở ${data.site.name} trong Zalo`) : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
+      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 150, 150, `Mã QR mở Zalo nhắn tin với ${data.site.name}`) : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
     </div>
   </div>
 </section>`;
@@ -257,8 +257,8 @@ export function menu(data) {
     </div>
     <aside class="callout" aria-labelledby="callout-title">
       ${img(`${A}em-ngo.svg`, 84, 98, '', 'callout__art')}
-      <div class="callout__body"><h2 id="callout-title">Ngồi ở quán? Gọi qua Zalo nhé</h2><p>Quét QR trên bàn, các em mang ra tận nơi.</p></div>
-      ${zaloLink(data, 'Mở ứng dụng gọi món')}
+      <div class="callout__body"><h2 id="callout-title">Muốn uống ở nhà? Nhắn Zalo cho Xô</h2><p>Ở quán thì gọi món ở quầy; ở nhà, nhắn Zalo là các em mang tới.</p></div>
+      ${zaloChat(data, 'Nhắn Xô đặt giao')}
     </aside>
   </div>
 </section>
@@ -339,7 +339,7 @@ export function shop(data) {
           <div class="product__row"><h3 class="product__name">${esc(i.name)}</h3><span class="price">${esc(formatPrice(i.price))}</span></div>
           <p class="product__desc">${esc(i.desc)}</p>
         </div>
-        <a class="btn ${i.ctaStyle === 'dark' ? 'btn--dark' : 'btn--outline'}" href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${esc(i.cta)}</a>
+        ${zaloChat(data, i.cta, `btn ${i.ctaStyle === 'dark' ? 'btn--dark' : 'btn--outline'}`, '')}
       </article>`,
     )
     .join('');
@@ -367,7 +367,7 @@ export function shop(data) {
       <p class="lead">${esc(f.text)}</p>
       <ul class="feature__list">${f.bullets.map((b) => `<li>${icon('check')}<span>${esc(b)}</span></li>`).join('')}</ul>
       <div class="feature__actions">
-        ${zaloLink(data, 'Đặt in tên qua Zalo', 'btn btn--butter', 'pencil')}
+        ${zaloChat(data, 'Đặt in tên qua Zalo', 'btn btn--butter', 'pencil')}
         <a class="btn btn--ghost-terra" href="su-kien.html#dang-ky">Đăng ký workshop tự làm sổ</a>
       </div>
     </div>
@@ -607,7 +607,7 @@ export function blog(data) {
 <section class="band follow" aria-labelledby="follow-title">
   <div class="container follow__row">
     <div class="follow__art">${img(`${A}em-ngo.svg`, 108, 125, '', '')}<div><h2 id="follow-title">${esc(b.followBand.title)}</h2><p>${esc(b.followBand.text)}</p></div></div>
-    ${zaloLink(data, b.followBand.cta, 'btn btn--butter')}
+    ${zaloChat(data, b.followBand.cta, 'btn btn--butter')}
   </div>
 </section>`;
 }

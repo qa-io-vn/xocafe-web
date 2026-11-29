@@ -1,4 +1,4 @@
-import { esc, safeJson, sprite, icon, phoneHtml, phoneDigits, zaloLink, mapsUrl } from './lib.mjs';
+import { esc, safeJson, sprite, icon, phoneHtml, phoneDigits, zaloChat, mapsUrl } from './lib.mjs';
 import { FONTS_URL } from '../../scripts/fonts-url.mjs';
 
 export const NAV = [
@@ -73,7 +73,7 @@ function header(data, activeKey) {
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Mở menu">${icon('menu', 'icon-open')}${icon('close', 'icon-close')}</button>
     <nav class="nav" id="site-nav" aria-label="Chính">
       <ul class="nav__list">${links}</ul>
-      ${zaloLink(data, 'Gọi món qua Zalo')}
+      ${zaloChat(data, 'Đặt giao qua Zalo')}
     </nav>
   </div>
 </header>`;
@@ -124,7 +124,7 @@ export function layout(data, page, content) {
   const ogImage = baseUrl + data.site.ogImage;
   const title = page.key === 'home' ? `${data.site.name} · ${data.site.tagline}` : `${page.title} · ${data.site.name}`;
   const clientConfig = {
-    zaloUrl: data.zalo.miniAppUrl,
+    zaloUrl: data.zalo.chatUrl,
     endpoint: data.forms.endpoint,
     store: data.forms.store ?? null,
     open: data.contact.openFrom,

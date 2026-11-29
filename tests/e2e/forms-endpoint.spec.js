@@ -560,7 +560,7 @@ test.describe('Answers (equivalence classes): each one shows the right screen, n
         await expect(p.root).not.toHaveClass(/confirm--sent/);
         // the copy-to-Zalo way out is still there
         await expect(p.summary).toContainText('Tên: Lan');
-        await expect(p.root.getByRole('link', { name: 'Mở trong Zalo' })).toBeVisible();
+        await expect(p.root.locator('a[href^="https://zalo.me"]')).toHaveCount(0);
         await expect(p.root.getByRole('button', { name: 'Sao chép nội dung' })).toBeVisible();
       }
       const said = `${await p.title.innerText()}\n${await p.text.innerText()}`;
