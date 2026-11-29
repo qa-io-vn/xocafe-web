@@ -337,7 +337,8 @@
   },
 
   "booking": {
-    "formNote": "Các em xác nhận qua Zalo trong vòng [SỐ] phút.",
+    "lead": "Chọn ngày giờ, em giữ chỗ và nhắn Zalo xác nhận trong [SỐ] phút. Tới nơi cứ nói tên, em dẫn ra bàn.",
+    "pinLine": "Bàn giữ cho bạn có một cái ghim mang tên bạn.",
     "walkInTitle": "Thích ghé luôn?",
     "walkInText": "Không cần giữ chỗ, cứ tới là có ghế.",
     "faq": [

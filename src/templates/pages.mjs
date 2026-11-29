@@ -241,8 +241,8 @@ export function menu(data) {
     <div class="menu-hero__row">
       <div>
         ${eyebrow('Thực đơn')}
-        <h1 class="h1 h1--md">Hôm nay uống gì?</h1>
-        <p class="lead lead--sm">${esc(m.intro)}</p>
+        ${answer('“Xô ơi, hôm nay uống gì?”', 'Món của bạn đây')}
+        ${m.intro ? `<p class="lead lead--sm">${esc(m.intro)}</p>` : ''}
       </div>
       ${search}
     </div>
@@ -295,12 +295,15 @@ export function booking(data) {
   });
   return `<section class="page-hero booking-page">
   <div class="container">
-    ${eyebrow('Đặt bàn & liên hệ')}
-    <h1 class="h1 h1--md">Để em giữ chỗ cho bạn</h1>
     <div class="booking__grid">
+      <div class="booking__intro">
+        ${eyebrow('Đặt bàn')}
+        ${answer('“Xô ơi, giữ giúp mình một bàn.”', 'Bàn của bạn đây')}
+        <p class="booking__lead">${esc(b.lead.replace('[SỐ]', data.forms.bookingConfirmMinutes))}</p>
+        <p class="booking__pin">${pin('12')}<span class="hand">${esc(b.pinLine)}</span></p>
+      </div>
       <div class="card form-card">
-        <h2 class="h3">Giữ chỗ trước</h2>
-        <p class="form-note">${esc(b.formNote.replace('[SỐ]', data.forms.bookingConfirmMinutes))}</p>
+        <h2 class="h3">Giữ chỗ</h2>
         ${form}
       </div>
       <div class="side-stack">

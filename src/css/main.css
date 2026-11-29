@@ -513,9 +513,14 @@ button {
   margin-top: 0;
   white-space: nowrap;
 }
-.page-home .eyebrow {
+.page-home .eyebrow,
+.page-menu .eyebrow,
+.page-booking .eyebrow {
   font-size: 0.8125rem;
   letter-spacing: 0.2em;
+}
+.page-hero .answer {
+  margin-top: 16px;
 }
 
 /* the brand's pin with a table number */
@@ -971,6 +976,12 @@ button {
 }
 
 /* ---------- Menu page ---------- */
+.menu-page {
+  padding-top: 40px;
+}
+.menu-page .chips {
+  margin-top: 20px;
+}
 .menu-hero__row {
   display: flex;
   align-items: flex-end;
@@ -1009,9 +1020,6 @@ button {
 .search input:focus-visible {
   outline: 3px solid var(--coffee);
   outline-offset: 2px;
-}
-.menu-page .chips {
-  margin-top: 24px;
 }
 .house {
   margin-top: 47px;
@@ -1319,12 +1327,61 @@ fieldset.field legend {
 }
 
 /* ---------- Booking page ---------- */
+.booking-page {
+  padding-top: 44px;
+}
+/* the call and the answer beside the form; contact and questions under the opening */
 .booking__grid {
   display: grid;
-  grid-template-columns: 1.4fr 0.86fr;
-  gap: 24px;
+  grid-template-columns: 1fr 440px;
+  grid-template-areas: "intro form" "side form";
+  grid-template-rows: auto 1fr;
+  gap: 32px 48px;
   align-items: start;
-  margin-top: 31px;
+}
+.booking__intro {
+  grid-area: intro;
+}
+.booking__grid .form-card {
+  grid-area: form;
+  padding: 20px;
+}
+.booking__grid .form-card h2.h3 {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.booking__grid .form {
+  margin-top: 14px;
+  gap: 13px;
+}
+.booking__grid .form__row {
+  gap: 12px;
+}
+.booking__grid .side-stack {
+  grid-area: side;
+}
+.booking__lead {
+  margin-top: 16px;
+  max-width: 540px;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+.booking__pin {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 30px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.booking__pin .hand {
+  max-width: 300px;
+}
+/* field edges dark enough to see the fields (3:1 on white), as in the design */
+.page-booking .field input,
+.page-booking .field textarea {
+  border-color: #8c7d6e;
+  border-radius: 12px;
 }
 .side-stack {
   display: grid;
@@ -2177,6 +2234,10 @@ section[aria-labelledby="jobs-title"] {
   .event__date {
     min-height: 150px;
   }
+  .booking__grid {
+    grid-template-areas: "intro" "form" "side";
+    grid-template-rows: auto;
+  }
   .hero__grid,
   .visit__grid,
   .story-hero__grid,
@@ -2397,6 +2458,21 @@ section[aria-labelledby="jobs-title"] {
   }
   .form-card {
     padding: 22px 18px;
+  }
+  .booking-page {
+    padding-top: 24px;
+  }
+  .booking__grid {
+    gap: 20px;
+  }
+  .booking__grid .form-card {
+    padding: 16px;
+  }
+  .booking__pin {
+    margin-top: 22px;
+  }
+  .page-hero .answer__call {
+    line-height: 1.05;
   }
   .footer__grid {
     gap: 28px 24px;

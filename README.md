@@ -36,7 +36,9 @@ Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuy
 | Open jobs and perks | `careers` |
 | Blog posts | `blog.posts[]` |
 | Timeline and team | `story` |
+| Booking page opening line (`[SỐ]` is replaced by `forms.bookingConfirmMinutes`), the line beside the pin | `booking.lead`, `booking.pinLine` |
 | Booking FAQ | `booking.faq[]` |
+| The note under the menu heading (empty it once the real menu is in) | `menu.intro` |
 | Where the forms send to, and for which store | `forms.endpoint`, `forms.store` |
 
 ### Prices
@@ -182,6 +184,7 @@ What is covered (designed with ISTQB techniques):
 - **Accessibility**: axe-core on every page at 1440 and 360 px and in the open states (menu, FAQ, errors, confirmation, empty results): zero violations; contrast pairs from the brand handbook.
 - **Security**: strict Content-Security-Policy on every page (and proven to block an injected inline script), no inline handlers, no third-party scripts, safe external links, secret scan, no cookies or storage.
 - **Home page** (`home.spec.js`): the hero's call and answer with their fonts, buttons and hours line; the sections in the design's order; the best sellers (a decision table for description and price, an empty list, what the build refuses); the find-us section and its links; 1280 and 360 px layouts with the order button within thumb reach; the brand's colour rules.
+- **Menu and booking openings** (`heroes.spec.js`): the customer's call and the answer with their fonts at 1280 and 360 px; the menu's three houses, nine dishes, chips and search as before; the booking form's fields, limits and submit button as before; the two-column and one-column layouts.
 - **Performance**: under 300 kB per page without fonts on a 1x screen (the home page under 420 kB on a sharp phone, which gets the `-2x` drawings), JavaScript under 30 kB, lazy images.
 - **Screenshots**: full pages at 1440 and 390 px are written to `test-results/screens/` (git-ignored) to compare with the design.
 
