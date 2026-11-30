@@ -1,4 +1,7 @@
-import { test, expect, PAGES } from './fixtures.js';
+import { test, expect, PAGES, BASE_PATH } from './fixtures.js';
+
+/** A response's path inside the site ("assets/x.webp"), wherever the site is served from. */
+const inSite = (url) => new URL(url).pathname.slice(BASE_PATH.length);
 
 const BUDGET = 300 * 1024; // bytes, first load per page, fonts excluded
 
@@ -10,7 +13,7 @@ test.describe('Performance budget (no framework runtime)', () => {
         const url = r.url();
         if (url.includes('fonts.g')) return; // fonts are excluded from the budget
         try {
-          sizes.push({ url: url.split('/xocafe-web/')[1] || url, bytes: (await r.body()).length, type: r.headers()['content-type'] });
+          sizes.push({ url: inSite(url) || url, bytes: (await r.body()).length, type: r.headers()['content-type'] });
         } catch {
           /* redirected or aborted */
         }
@@ -70,7 +73,7 @@ test.describe('Drawings are sized for the screen (home page)', () => {
       page.on('response', async (r) => {
         if (r.url().includes('fonts.g')) return;
         try {
-          got.push([r.url().split('/xocafe-web/')[1], (await r.body()).length]);
+          got.push([inSite(r.url()), (await r.body()).length]);
         } catch {
           /* aborted */
         }

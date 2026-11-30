@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, ready } from './fixtures.js';
+import { test, expect, ready, atPage } from './fixtures.js';
 import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
 
 /*
@@ -139,7 +139,7 @@ test.describe('"Món của bạn đây": the best sellers', () => {
   test('"Xem cả thực đơn" leads to the menu page', async ({ page }) => {
     await page.goto('index.html');
     await page.getByRole('link', { name: 'Xem cả thực đơn →' }).click();
-    await expect(page).toHaveURL(/\/xocafe-web\/thuc-don\.html$/);
+    await expect(page).toHaveURL(atPage('thuc-don.html'));
   });
 
   test('the menu data itself is untouched: nine dishes, no price set', async () => {
@@ -235,7 +235,7 @@ test.describe('Find us: "Xô đây! 93 Marina, Ecopark"', () => {
     await expect(page.locator('iframe')).toHaveCount(0); // a drawing and a link, never an embedded map
 
     await s.getByRole('link', { name: 'Đặt bàn' }).click();
-    await expect(page).toHaveURL(/\/xocafe-web\/dat-ban\.html$/);
+    await expect(page).toHaveURL(atPage('dat-ban.html'));
   });
 
   test('integration: without contact.parking the line is left out', async ({ page }) => {

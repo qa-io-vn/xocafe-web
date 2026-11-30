@@ -1,12 +1,13 @@
-// Tiny static server for previews and tests. Serves dist/ under /xocafe-web/ (like GitHub Pages project sites).
-// usage: node scripts/serve.mjs [port]      (default 4173)  ->  http://localhost:4173/xocafe-web/
+// Tiny static server for previews and tests. Serves dist/ under site.basePath from data/site.json, as GitHub Pages does.
+// usage: node scripts/serve.mjs [port]      (default 4173)  ->  http://localhost:4173<basePath>
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const PREFIX = '/xocafe-web/';
+export const PREFIX = JSON.parse(readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'site.json'), 'utf8')).site.basePath;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
@@ -18,7 +19,7 @@ export function startServer(port = 4173) {
     try {
       const url = new URL(req.url, 'http://localhost');
       let p = decodeURIComponent(url.pathname);
-      if (p === '/') { res.writeHead(302, { Location: PREFIX }); return res.end(); }
+      if (p === '/' && PREFIX !== '/') { res.writeHead(302, { Location: PREFIX }); return res.end(); }
       if (!p.startsWith(PREFIX)) return send404(res);
       p = p.slice(PREFIX.length) || 'index.html';
       if (p.endsWith('/')) p += 'index.html';

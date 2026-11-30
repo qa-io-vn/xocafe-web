@@ -1,4 +1,4 @@
-import { test, expect, PAGES, ready } from './fixtures.js';
+import { test, expect, PAGES, ready, BASE_URL, atPage } from './fixtures.js';
 
 test.describe('Every page loads cleanly (ISTQB: smoke / structure)', () => {
   for (const p of PAGES) {
@@ -75,7 +75,7 @@ test.describe('404 page (Em Ngơ)', () => {
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(246, 238, 223)');
     expect(only404Document(problems)).toEqual([]);
     await page.getByRole('link', { name: 'Xem thực đơn' }).click();
-    await expect(page).toHaveURL(/\/xocafe-web\/thuc-don\.html$/);
+    await expect(page).toHaveURL(atPage('thuc-don.html'));
   });
 
   test('deep unknown path still gets its styles and images (base tag)', async ({ page, problems }) => {
@@ -86,7 +86,7 @@ test.describe('404 page (Em Ngơ)', () => {
     expect(await page.locator('main img').first().evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
     // nav links go to the right place from any depth
     const href = await page.locator('nav a', { hasText: 'Thực đơn' }).evaluate((a) => a.href);
-    expect(href).toMatch(/\/xocafe-web\/thuc-don\.html$/);
+    expect(href).toMatch(atPage('thuc-don.html'));
     // header icon sprite still resolves with the base tag
     expect(await page.locator('.nav .btn svg use').first().evaluate((u) => u.getBBox().width)).toBeGreaterThan(0);
     expect(only404Document(problems)).toEqual([]);
@@ -107,10 +107,10 @@ test.describe('Static files', () => {
     const sm = await request.get('sitemap.xml');
     expect(sm.status()).toBe(200);
     const text = await sm.text();
-    expect(text).toContain('https://qa-io-vn.github.io/xocafe-web/thuc-don.html');
+    expect(text).toContain(`${BASE_URL}thuc-don.html`);
     expect((text.match(/<loc>/g) || []).length).toBe(PAGES.length);
     const rb = await request.get('robots.txt');
-    expect(await rb.text()).toContain('Sitemap: https://qa-io-vn.github.io/xocafe-web/sitemap.xml');
+    expect(await rb.text()).toContain(`Sitemap: ${BASE_URL}sitemap.xml`);
     for (const f of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'assets/og.png', 'assets/main.css', 'assets/site.js']) {
       const r = await request.get(f);
       expect(r.status(), f).toBe(200);

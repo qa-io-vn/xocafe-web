@@ -1,6 +1,6 @@
 # Xô Đây website
 
-Static marketing website for **Xô Đây** (quán cà phê pha chậm, 93 Marina, Ecopark), built to match the owner's design and published on GitHub Pages at `https://qa-io-vn.github.io/xocafe-web/`. The café was called Xô Cafe before; the repository, the package and the address keep the name `xocafe-web`.
+Static marketing website for **Xô Đây** (quán cà phê pha chậm, 93 Marina, Ecopark), built to match the owner's design and published on GitHub Pages at `https://xoday.vn/` (the custom domain of this repository's Pages site; `www.xoday.vn` and the old `https://qa-io-vn.github.io/xocafe-web/` redirect there). The café was called Xô Cafe before; the repository and the package keep the name `xocafe-web`.
 
 Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuyện, Sự kiện & workshop, Tuyển dụng, Góc đọc, plus a 404 page where Em Ngơ looks for the missing page.
 
@@ -93,7 +93,7 @@ Set **both** in `data/site.json`, then build and deploy:
 ```
 
 - `store` is the store's customer code (the one in the customer app's links): 1–40 of `A-Z a-z 0-9 _ -`.
-- On the back end, `WEB_REQUEST_ORIGINS` must list the site's origin with its brand: `https://qa-io-vn.github.io=<brand uuid>` (the origin only, no `/xocafe-web/` path). The endpoint answers any other origin with 403, and the browser then shows the copy-to-Zalo fallback.
+- On the back end, `WEB_REQUEST_ORIGINS` must list the site's origin with its brand: `https://xoday.vn=<brand uuid>` (the origin only, no path). The endpoint answers any other origin with 403, and the browser then shows the copy-to-Zalo fallback.
 - The store must have the request kinds switched on (`booking`, `workshop`, `application`), or the endpoint refuses them (`kind_not_offered`) and the visitor gets the fallback.
 - The build widens the CSP to `connect-src 'self' <endpoint origin>` (the origin only, never the path) on every page. Nothing else changes; no key or token is needed or allowed (the endpoint takes no `apikey` or `Authorization` header, and the build refuses an endpoint URL with a query, a user or a `#`).
 - A workshop is sent only once its event has `date` (`YYYY-MM-DD`) and `time` (`HH:MM`, the start) set in `events.items[]`; until then a sign-up for it shows the copy-to-Zalo panel and sends nothing.
@@ -136,10 +136,10 @@ Needs Node 20+ and pnpm 9.
 ```sh
 pnpm install
 pnpm build      # writes the site to dist/
-pnpm preview    # builds, then serves dist/ at http://localhost:4173/xocafe-web/
+pnpm preview    # builds, then serves dist/ at http://localhost:4173/ (site.basePath)
 ```
 
-The preview serves under `/xocafe-web/`, exactly like GitHub Pages, so broken relative links show up straight away.
+The preview serves under `site.basePath` (`/` since the move to xoday.vn), exactly like GitHub Pages; the tests read the same value from `data/site.json`.
 
 Project layout:
 
@@ -155,7 +155,7 @@ scripts/check-links.mjs link and asset checker for dist/
 tests/e2e/              Playwright tests
 ```
 
-`404.html` has `<base href="/xocafe-web/">` so its styles and links work from any depth (GitHub Pages serves it for every unknown URL). If the site ever moves to a domain root, change `site.basePath` and `site.baseUrl` in `data/site.json`.
+`404.html` has `<base href="/">` (`site.basePath`) so its styles and links work from any depth (GitHub Pages serves it for every unknown URL). To move the site, change `site.basePath` and `site.baseUrl` in `data/site.json`; the preview server, the link check and the tests follow.
 
 Brand art comes from the brand file sets; these one-off helpers re-create it and only read the brand folders:
 
@@ -176,7 +176,7 @@ What is covered (designed with ISTQB techniques):
 
 - **Smoke and structure**: every page loads with no console errors and no failed requests; landmarks, one `h1`, titles, descriptions, Open Graph tags, 404 behaviour from any depth, sitemap and robots.
 - **Name and logo** (`brand.spec.js`): no "Xô Cafe" left in anything published; the two spellings in their roles ("Xô Đây" the name, "Xô đây!" the answer) and no misspelling; no "đây" in errors, validation or the legal line; the logo's accessible name, files and 40 px limit on every page at 1440 and 360 px; icon and share image sizes; the structured data and its phone boundary values.
-- **Navigation**: all internal links and `#anchors` resolve under `/xocafe-web/`; relative URLs only; Zalo and Google Maps links.
+- **Navigation**: all internal links and `#anchors` resolve under `site.basePath`; relative URLs only; Zalo and Google Maps links.
 - **Chips and search**: equivalence partitions (match, no match, Vietnamese with and without diacritics such as "ca phe" finds "Cà phê", markup in the search box), chip plus search, keyboard use.
 - **Forms**: valid submit sends nothing while the endpoint is null; every required field empty; boundary values (phone 9/10/11 digits and the 04x/06x prefixes, guests 0/1/20/21, date yesterday/today/+90/+91, opening hours 06:59/07:00/23:00/23:01); hostile input shown as text and never run.
 - **Forms and the endpoint** (`forms-endpoint.spec.js`, `forms-config.spec.js`; the endpoint is faked with route interception, nothing reaches a real back end): a decision table of endpoint/store set or null for all three forms; the exact body per kind; boundaries (name 60/61, guests 0/1/20/21, application note 500/501, body under 4 KiB, the 3-second minimum and the 24-hour cap of `elapsed_ms`); `request_id` across retry, edit and reload; every answer class (200, replayed, 400, 403, 405/413/415, each 422 refusal, 429, 5xx, network error, timeout); security (no request while off, honeypot, `credentials: omit`, no referrer, no keys, nothing personal in the URL, CSP `connect-src` in both states and proven to block a tampered config, server text never put in the page); the build's checks of the settings.
@@ -195,3 +195,16 @@ The tests serve Google Fonts from `tests/fixtures/fonts/` (downloaded once with 
 `.github/workflows/pages.yml` runs on every push to `main`: it installs, runs `pnpm build` and `pnpm check:links`, then publishes the `dist/` folder with the official actions (`actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`). One-time setting in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 `.github/workflows/test.yml` runs the full Playwright suite on pull requests.
+
+### The domain xoday.vn
+
+The domain is registered at Mắt Bão and uses its name servers (`ns1.matbao.vn`, `ns2.matbao.vn`). Its DNS records (Mắt Bão → Quản lý tên miền → xoday.vn → Bản ghi DNS), set on 2026-11-30:
+
+| Host | Type | Value | Why |
+|---|---|---|---|
+| `@` | A | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` | GitHub Pages |
+| `@` | AAAA | `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153` | GitHub Pages over IPv6 |
+| `www` | CNAME | `qa-io-vn.github.io` | GitHub redirects www to the bare domain |
+| `_github-pages-challenge-qa-io-vn` | TXT | the code GitHub gave | proves the organisation owns the domain (org Settings → Pages → Verified domains); keep it, or anyone could claim the domain for their own Pages site |
+
+The repository's **Settings → Pages → Custom domain** is `xoday.vn` with **Enforce HTTPS** on. GitHub issues the certificate itself once the DNS check passes. With the Actions deployment no `CNAME` file is needed.

@@ -4,8 +4,8 @@
   "site": {
     "name": "Xô Đây",
     "tagline": "Ghé vào. Ngồi xuống. Có em lo.",
-    "baseUrl": "https://qa-io-vn.github.io/xocafe-web/",
-    "basePath": "/xocafe-web/",
+    "baseUrl": "https://xoday.vn/",
+    "basePath": "/",
     "ogImage": "assets/og.png",
     "themeColor": "#F6EEDF"
   },

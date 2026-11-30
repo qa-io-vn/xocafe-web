@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, isoDay } from './fixtures.js';
+import { test, expect, isoDay, BASE_PATH } from './fixtures.js';
 import {
   root,
   ORIGIN,
@@ -669,7 +669,7 @@ test.describe('Security', () => {
       window.__violations = [];
       document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(e.violatedDirective + ' ' + e.blockedURI));
     });
-    await page.route('**/xocafe-web/dat-ban.html', async (route) => {
+    await page.route(`**${BASE_PATH}dat-ban.html`, async (route) => {
       const res = await route.fetch();
       const body = (await res.text()).replace('"endpoint":null,"store":null', `"endpoint":"${ENDPOINT}","store":"${STORE}"`);
       expect(body).toContain(`"endpoint":"${ENDPOINT}"`);

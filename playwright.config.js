@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+
+/** The sub-path the site is served under (data/site.json), "/" at a domain root. */
+const BASE_PATH = JSON.parse(readFileSync(new URL('./data/site.json', import.meta.url), 'utf8')).site.basePath;
 
 const PORT = 4173;
 
@@ -11,17 +15,17 @@ export default defineConfig({
   reporter: [['list']],
   timeout: 30_000,
   use: {
-    baseURL: `http://localhost:${PORT}/xocafe-web/`,
+    baseURL: `http://localhost:${PORT}${BASE_PATH}`,
     locale: 'vi-VN',
     timezoneId: 'Asia/Ho_Chi_Minh',
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
-  // Serves dist/ under /xocafe-web/, the same sub-path GitHub Pages uses. Run "pnpm build" first.
+  // Serves dist/ under site.basePath, as GitHub Pages does. Run "pnpm build" first.
   webServer: {
     command: `node scripts/serve.mjs ${PORT}`,
-    url: `http://localhost:${PORT}/xocafe-web/index.html`,
+    url: `http://localhost:${PORT}${BASE_PATH}index.html`,
     reuseExistingServer: !process.env.CI,
     timeout: 20_000,
   },

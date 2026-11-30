@@ -1,6 +1,6 @@
-import { test, expect, PAGES, ready } from './fixtures.js';
+import { test, expect, PAGES, ready, BASE_PATH, atPage, UNDER_BASE } from './fixtures.js';
 
-test.describe('Links and anchors resolve under the /xocafe-web/ sub-path', () => {
+test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, () => {
   test('all internal links on every page resolve (status 200) and their #fragments exist', async ({ page, request }) => {
     const seen = new Map(); // absolute URL (no hash) -> Set of ids on that page
     const idsOf = async (url) => {
@@ -20,7 +20,7 @@ test.describe('Links and anchors resolve under the /xocafe-web/ sub-path', () =>
         if (/^(https?:)?\/\//.test(l.raw) || l.raw.startsWith('tel:') || l.raw.startsWith('mailto:')) continue;
         expect(l.raw, `${p.file}: relative links only (got "${l.raw}")`).not.toMatch(/^\//);
         const u = new URL(l.abs);
-        expect(u.pathname, `${p.file} -> ${l.raw}`).toMatch(/^\/xocafe-web\//);
+        expect(u.pathname, `${p.file} -> ${l.raw}`).toMatch(UNDER_BASE);
         const ids = await idsOf(u.origin + u.pathname);
         if (u.hash) expect(ids.has(u.hash.slice(1)), `${p.file}: anchor ${l.raw} exists`).toBe(true);
         checked++;
@@ -53,11 +53,11 @@ test.describe('Links and anchors resolve under the /xocafe-web/ sub-path', () =>
       ['Đặt bàn', 'dat-ban'],
     ]) {
       await page.locator('header nav').getByRole('link', { name: label, exact: true }).click();
-      await expect(page).toHaveURL(new RegExp(`/xocafe-web/${file}\\.html$`));
+      await expect(page).toHaveURL(atPage(`${file}.html`));
       await expect(page.locator('h1')).toBeVisible();
     }
     await page.locator('header .logo').click();
-    await expect(page).toHaveURL(/\/xocafe-web\/index\.html$/);
+    await expect(page).toHaveURL(atPage('index.html'));
   });
 
   test('in-page anchors scroll to the target: workshop button and job button pre-select the form', async ({ page }) => {

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, isoDay } from './fixtures.js';
+import { expect, isoDay, BASE_PATH, escapeRe } from './fixtures.js';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const ORIGIN = 'https://api.example.test';
@@ -60,7 +60,7 @@ export const configure = ({ endpoint = ENDPOINT, store = STORE } = {}) => (d) =>
 
 /** Serves the HTML pages of another build instead of dist/ (CSS, JS and art are the same files). */
 export async function serveBuild(page, dir) {
-  await page.route(/\/xocafe-web\/[^/?#]+\.html(?:[?#].*)?$/, async (route) => {
+  await page.route(new RegExp(`${escapeRe(BASE_PATH)}[^/?#]+\\.html(?:[?#].*)?$`), async (route) => {
     const file = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop());
     return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: await readFile(path.join(dir, file)) });
   });

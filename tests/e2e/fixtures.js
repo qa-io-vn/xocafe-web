@@ -1,5 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 import { routeFonts, ALLOWED_HOSTS } from '../fonts-route.mjs';
+
+const SITE = JSON.parse(readFileSync(new URL('../../data/site.json', import.meta.url), 'utf8')).site;
+/** The published address ("https://…/") and the sub-path the pages live under ("/" at a domain root), from data/site.json. */
+export const BASE_URL = SITE.baseUrl;
+export const BASE_PATH = SITE.basePath;
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A URL that ends at this page of the site, wherever the site is served from. */
+export const atPage = (file) => new RegExp(`${escapeRe(BASE_PATH + file)}$`);
+/** Any page URL under the site's sub-path. */
+export const UNDER_BASE = new RegExp(`^${escapeRe(BASE_PATH)}`);
+export { escapeRe };
 
 export const PAGES = [
   { file: 'index.html', name: 'Trang chủ' },

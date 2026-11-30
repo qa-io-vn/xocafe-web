@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect, PAGES, ready } from './fixtures.js';
+import { test, expect, PAGES, ready, BASE_URL, atPage } from './fixtures.js';
 import { businessJsonLd, layout } from '../../src/templates/layout.mjs';
 
 /*
@@ -48,7 +48,7 @@ test.describe('The old name is gone (static checks on dist/)', () => {
     const files = await publishedText();
     expect(files.length).toBeGreaterThan(15);
     for (const [f, text] of files) {
-      // the repository and the Pages address keep their name on purpose: /xocafe-web/ is not the café's name
+      // the repository keeps its name on purpose: xocafe-web is not the café's name
       const body = text.replaceAll('xocafe-web', '');
       expect(body, `${f}: the old name`).not.toMatch(/x[ôo][\s._-]*caf[eé]/i);
       expect(body, `${f}: an older name`).not.toMatch(/xoem|xô\s+em\s+cafe/i);
@@ -122,7 +122,7 @@ test.describe('The name where people and crawlers read it', () => {
     const sm = await (await request.get('sitemap.xml')).text();
     const rb = await (await request.get('robots.txt')).text();
     for (const text of [sm, rb]) {
-      expect(text).toContain('https://qa-io-vn.github.io/xocafe-web/');
+      expect(text).toContain(BASE_URL);
       expect(text.replaceAll('xocafe-web', '')).not.toMatch(/cafe|xô|xo-day/i);
     }
   });
@@ -211,13 +211,13 @@ test.describe('Logo (A2 lockup) in the header and the footer', () => {
   test('the logo link goes home from any page, with the mouse and with the keyboard', async ({ page }) => {
     await page.goto('thuc-don.html');
     await page.locator('header .logo').click();
-    await expect(page).toHaveURL(/\/xocafe-web\/index\.html$/);
+    await expect(page).toHaveURL(atPage('index.html'));
     await page.goto('dat-ban.html');
     await page.keyboard.press('Tab'); // skip link
     await page.keyboard.press('Tab'); // logo
     await expect(page.locator('header .logo')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/xocafe-web\/index\.html$/);
+    await expect(page).toHaveURL(atPage('index.html'));
   });
 });
 
@@ -246,7 +246,7 @@ test.describe('Icons from the four tiles', () => {
     const res = await request.get('assets/og.png');
     expect(pngSize(await res.body())).toEqual({ signature: 'PNG', width: 1200, height: 630 });
     await page.goto('index.html');
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://qa-io-vn.github.io/xocafe-web/assets/og.png');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', `${BASE_URL}assets/og.png`);
     await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1200');
     await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
   });
@@ -264,8 +264,8 @@ test.describe('Structured data (schema.org) for crawlers', () => {
       '@type': 'CafeOrCoffeeShop',
       name: NAME,
       slogan: 'Ghé vào. Ngồi xuống. Có em lo.',
-      url: 'https://qa-io-vn.github.io/xocafe-web/',
-      image: 'https://qa-io-vn.github.io/xocafe-web/assets/og.png',
+      url: BASE_URL,
+      image: `${BASE_URL}assets/og.png`,
       address: { '@type': 'PostalAddress', streetAddress: '93 Marina, Ecopark', addressLocality: 'Văn Giang, Hưng Yên', addressCountry: 'VN' },
       openingHours: 'Mo-Su 07:00-23:00',
       hasMap: d.contact.mapsLink,

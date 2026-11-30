@@ -69,7 +69,7 @@ if (htmlFiles.length < 9) problems.push(`expected at least 9 html pages, found $
 for (const f of htmlFiles) {
   const file = path.join(dist, f);
   const rawHtml = await readFile(file, 'utf8');
-  // 404.html carries <base href="/xocafe-web/"> (the one root-absolute URL, needed so it works from any depth).
+  // 404.html carries <base href="<site.basePath>"> (the one root-absolute URL, needed so it works from any depth).
   // Check it matches the config and only appears on 404.html, then ignore it.
   const baseTag = rawHtml.match(/<base href="([^"]*)">/);
   if (baseTag && baseTag[1] !== siteCfg.basePath) problems.push(`${f}: <base href> ${baseTag[1]} differs from site.basePath ${siteCfg.basePath}`);
