@@ -55,10 +55,10 @@ test.describe('The old name is gone (static checks on dist/)', () => {
     }
   });
 
-  test('the earlier name "Xofa" appears only where the story tells it', async () => {
+  // The owner's strict rule (2026-12-01): the earlier name never appears, not even in the story.
+  test('the earlier name "Xofa" appears nowhere in any published text', async () => {
     for (const [f, text] of await publishedText()) {
-      if (f === 'cau-chuyen.html') expect(text).toContain('Trước đây quán tên Xofa');
-      else expect(text, f).not.toMatch(/xofa/i);
+      expect(text, f).not.toMatch(/xofa/i);
     }
   });
 

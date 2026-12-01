@@ -176,12 +176,12 @@
   },
 
   "story": {
-    "intro": "Xô Đây là quán cà phê pha chậm ở Ecopark. Trước đây quán tên Xofa, khách quen gọi tắt là “Xô”, nên quán giữ luôn tên đó. Quán tự xưng là “em”, vì muốn bạn thấy như được người nhà lo cho.",
-    "whyTitle": "“Xô” là tên thân của Xofa. “Em” là người lo cho bạn.",
+    "intro": "Xô Đây là quán cà phê pha chậm ở Ecopark. Khách quen gọi thân là “Xô”. Quán tự xưng là “em”, vì muốn bạn thấy như được người nhà lo cho.",
+    "whyTitle": "“Xô” là tên thân của quán. “Em” là người lo cho bạn.",
     "whyText": "Ở Xô, bạn không cần làm gì nhiều. Ghé vào, chọn một chỗ, ngồi xuống. Gọi món, trả tiền, tích điểm, dọn bàn, các em lo hết.",
     "timeline": [
       { "when": "10/2026", "state": "done", "title": "Mở cửa ở 93 Marina", "text": "Hai tầng, sân ngoài trời, rất nhiều sofa." },
-      { "when": "[NGÀY X]", "state": "done", "title": "Đổi tên thành Xô Đây", "text": "Vẫn quán đó, vẫn các em đó. Tên Xofa gọi gọn lại thành Xô." },
+      { "when": "11/2026", "state": "done", "title": "Mang tên Xô Đây", "text": "Vẫn quán đó, vẫn các em đó, gọi thân là Xô." },
       { "when": "Sắp tới", "state": "soon", "title": "Gọi món qua Zalo", "text": "Quét QR ở bàn, các em mang ra tận nơi." },
       { "when": "Sắp tới", "state": "soon", "title": "Workshop làm sổ", "text": "Tự tay đóng một cuốn sổ da ở quán." }
     ],
