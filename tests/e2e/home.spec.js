@@ -100,10 +100,13 @@ test.describe('Sections in the order of the design', () => {
     await expect(band.locator('h2')).toContainText('Món của bạn đây.');
     await expect(band.locator('h2')).toContainText('Nhắn Zalo, em mang tới.');
     await expect(band.locator('p.lead')).toHaveText('Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.');
-    // while the shop's chat link is not set: its placeholder in words, and no button that leads nowhere
-    await expect(band.locator('.qr-band__chat')).toHaveText('Zalo của quán: [ZALO CỦA QUÁN]');
+    // while the shop's chat link and QR are not set: the Zalo account's name, no button that leads nowhere, no
+    // place-holder box (Em Ngơ stands where the QR goes)
+    await expect(band.locator('.qr-band__chat')).toHaveText('Zalo: Xô Đây');
     await expect(band.getByRole('link')).toHaveCount(0);
-    await expect(band.locator('.qr-box')).toHaveText('[MÃ QR ZALO]');
+    await expect(band.locator('.qr-box')).toHaveCount(0);
+    await expect(band.locator('img.qr-band__mascot')).toHaveAttribute('src', 'assets/art/em-ngo.svg');
+    expect(await band.innerText()).not.toMatch(/\[/);
     // error guessing: nothing promises ordering at the table through Zalo or the website
     await expect(band).not.toContainText('Quét QR');
     await expect(band).not.toContainText('Bàn của bạn đây');
@@ -129,11 +132,12 @@ test.describe('"Món của bạn đây": the best sellers', () => {
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => loaded(img), { message: b.name }).toBe(true);
     }
-    // the committed data confirms no price and no ingredients for these dishes: none is shown, not even a placeholder
-    for (const b of d.bestSellers) expect(Object.keys(b).sort(), b.name).toEqual(['art', 'name']);
-    await expect(items.locator('.price')).toHaveCount(0);
+    // the prices come from the shop's POS (iPOS catalogue, M and L where it sells both); no ingredients are confirmed,
+    // so no description is shown, and never a placeholder
+    for (const b of d.bestSellers) expect(Object.keys(b).sort(), b.name).toEqual(['art', 'name', 'price']);
+    await expect(items.locator('.price')).toHaveText(['M 50.000đ · L 60.000đ', '35.000đ', 'L 65.000đ', 'M 50.000đ · L 60.000đ']);
     await expect(items.locator('.dish__desc')).toHaveCount(0);
-    expect(await list.innerText()).not.toMatch(/\d[\d.]*\s*đ|\[GIÁ\]/);
+    expect(await list.innerText()).not.toMatch(/\[/);
   });
 
   test('"Xem cả thực đơn" leads to the menu page', async ({ page }) => {
@@ -142,11 +146,12 @@ test.describe('"Món của bạn đây": the best sellers', () => {
     await expect(page).toHaveURL(atPage('thuc-don.html'));
   });
 
-  test('the menu data itself is untouched: nine dishes, no price set', async () => {
+  test('the menu data: nine dishes, a price only where the POS has the dish by name', async () => {
     const d = JSON.parse(await readFile(path.resolve('data', 'site.json'), 'utf8'));
     const items = d.menu.houses.flatMap((h) => h.items);
     expect(items.map((i) => i.name)).toEqual(['Cà phê phin đen', 'Cà phê phin sữa', 'Bạc xỉu', 'Cà phê muối', 'Trà đào cam sả', 'Trà sen vàng', 'Matcha sữa', 'Bánh chuối nướng', 'Croissant bơ']);
-    for (const i of items) expect(i.price, i.name).toBeNull();
+    const priced = { 'Cà phê phin đen': 30000, 'Bạc xỉu': 40000 };
+    for (const i of items) expect(i.price, i.name).toBe(priced[i.name] ?? null);
   });
 
   // decision table: description set / not set x price a number / a text / null
@@ -215,13 +220,13 @@ test.describe('"Món của bạn đây": the best sellers', () => {
 });
 
 test.describe('Find us: "Xô đây! 93 Marina, Ecopark"', () => {
-  test('heading, the drawn map, hours, parking place-holder, Wi-Fi and the two links', async ({ page }) => {
+  test('heading, the drawn map, hours, Wi-Fi (parking hidden while a place-holder) and the two links', async ({ page }) => {
     await page.goto('index.html');
     const s = page.locator('section.visit');
     await expect(s.locator('.eyebrow')).toHaveText('Tìm là thấy em');
     expect(await s.locator('h2').innerText()).toBe('Xô đây!\n93 Marina, Ecopark');
     await expect(s.locator('.visit__where')).toHaveText('Văn Giang, Hưng Yên · đối diện sân bóng Edison');
-    await expect(s.locator('.info-line')).toHaveText(['Mở cửa 07:00–23:00 mỗi ngày', '[THÔNG TIN CHỖ ĐỖ XE]', 'Wi-Fi miễn phí, ổ cắm điện']);
+    await expect(s.locator('.info-line')).toHaveText(['Mở cửa 07:00–23:00 mỗi ngày', 'Wi-Fi miễn phí, ổ cắm điện']);
 
     const maps = s.getByRole('link', { name: 'Chỉ đường Google Maps' });
     await expect(maps).toHaveAttribute('href', MAPS_LINK);

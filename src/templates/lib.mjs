@@ -7,9 +7,22 @@ export const esc = (s) =>
 export const safeJson = (o) =>
   JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028|\u2029/g, '');
 
-/** 35000 -> "35.000đ"; a string is shown as is; null -> "[GIÁ]". */
+/**
+ * A design place-holder such as [GIÁ], [SỐ ĐIỆN THOẠI] or [NGÀY X]: capitals, digits and spaces in square brackets.
+ * Such a value is "not given yet": the templates leave out the field (or its sentence, or its card) until the owner
+ * replaces it in data/site.json, so no square-bracket token ever reaches a published page.
+ */
+export const PLACEHOLDER = /\[[\p{Lu}\d][\p{Lu}\d\s.…]*\]/u;
+
+/** True when a value is set and holds no place-holder: null, undefined, '' and "[SỐ]" are all "not given". */
+export const filled = (v) => v !== null && v !== undefined && String(v).trim() !== '' && !PLACEHOLDER.test(String(v));
+
+/** The given parts of an "a · b" line: "Giờ X · [ƯU ĐÃI]" -> "Giờ X"; '' when no part is given. */
+export const givenParts = (s, sep = ' · ') => String(s ?? '').split(sep).filter(filled).join(sep);
+
+/** 35000 -> "35.000đ"; a string is shown as is; '' when no price is given (the templates then leave the price out). */
 export function formatPrice(p) {
-  if (p === null || p === undefined || p === '') return '[GIÁ]';
+  if (!filled(p)) return '';
   if (typeof p === 'number') return p.toLocaleString('de-DE') + 'đ';
   return String(p);
 }
@@ -61,7 +74,7 @@ export const zaloLink = (data, label, cls = 'btn btn--primary', iconName = 'qr')
 
 /**
  * Link that opens a Zalo chat with the shop, where delivery orders and requests are taken. While zalo.chatUrl is still
- * empty it leads, in the same tab, to the home page's delivery band, which shows the placeholder.
+ * empty it leads, in the same tab, to the home page's delivery band.
  */
 export const zaloChat = (data, label, cls = 'btn btn--primary', iconName = 'chat') =>
   data.zalo.chatUrl
@@ -74,9 +87,10 @@ export const phoneDigits = (c) => {
   return /^\+?\d{9,12}$/.test(digits) ? digits : null;
 };
 
+/** The phone as a tap-to-call link; '' while contact.phone is not a real number (the line is then left out). */
 export const phoneHtml = (c) => {
   const digits = phoneDigits(c);
-  return digits ? `<a href="tel:${esc(digits)}">${esc(c.phone)}</a>` : esc(c.phone);
+  return digits ? `<a href="tel:${esc(digits)}">${esc(c.phone)}</a>` : '';
 };
 
 /** The shop's place on Google Maps (contact.mapsLink, the owner's share link); a search by address when it is not set. */

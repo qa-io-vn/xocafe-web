@@ -45,16 +45,19 @@ for (const [file, eyebrow, call, say] of [
 }
 
 test.describe('Menu page keeps what it had', () => {
-  test('three houses with their quotes, nine dishes with the price place-holder, chips and search', async ({ page }) => {
+  test('three houses with their quotes, nine dishes, the POS prices where known and no place-holder, chips and search', async ({ page }) => {
     await page.goto('thuc-don.html');
     await expect(page.locator('.house__title')).toHaveText(['Cà phê phin · Boss pha', 'Trà & cây · nhà Em Ngơ', 'Bánh & giờ chiều · nhà Em Ngả']);
     await expect(page.locator('.house__quote')).toHaveText(['“Ngồi đi, vội gì.”', '“Ơ… mình vừa định làm gì nhỉ?”', '“Năm phút nữa thôi…”']);
     await expect(page.locator('[data-item]')).toHaveCount(9);
-    await expect(page.locator('[data-item] .price')).toHaveText(Array(9).fill('[GIÁ]'));
+    // prices from the shop's POS (size M) for the dishes that match by name; the others show no price at all
+    await expect(page.locator('[data-item]').filter({ hasText: 'Cà phê phin đen' }).locator('.price')).toHaveText('30.000đ');
+    await expect(page.locator('[data-item]').filter({ hasText: 'Bạc xỉu' }).locator('.price')).toHaveText('40.000đ');
+    await expect(page.locator('[data-item] .price')).toHaveCount(2);
+    await expect(page.locator('.house .pill')).toHaveCount(0); // the house note waits for its offer
     await expect(page.locator('.chip[data-filter]')).toHaveText(['Tất cả', 'Cà phê', 'Trà & cây', 'Bánh', 'Đồ lưu niệm']);
     await expect(page.getByLabel('Tìm món')).toBeVisible();
-    // the page still says that the list is a sample, until the owner enters the real menu
-    await expect(page.locator('.menu-page .lead')).toHaveText('Giá và món đang để minh họa, điền thực đơn thật trước khi đưa lên.');
+    await expect(page.locator('.menu-page .lead')).toHaveText('Các em đang cập nhật thực đơn mới. Món nào chưa ghi giá, bạn hỏi các em ở quầy nhé.');
   });
 
   test('integration: with menu.intro emptied the note is left out', async ({ page }) => {
@@ -99,14 +102,16 @@ test.describe('Booking page keeps its form', () => {
     await expect(page.getByRole('button', { name: 'Gửi yêu cầu giữ chỗ' })).toBeVisible();
     await expect(page.locator('.form-card h2')).toHaveText('Giữ chỗ');
     await expect(page.locator('.walkin')).toBeVisible();
-    await expect(page.locator('.faq details')).toHaveCount(4);
+    // the parking and pet answers wait for the owner's facts ([THÔNG TIN ĐỖ XE], [QUY ĐỊNH THÚ CƯNG])
+    await expect(page.locator('.faq details')).toHaveCount(2);
   });
 
   test('the opening line uses the confirmation minutes from the data, and the pin is decoration', async ({ page }) => {
     await page.goto('dat-ban.html');
     const d = JSON.parse(await readFile(path.resolve('data', 'site.json'), 'utf8'));
     expect(d.forms.bookingConfirmMinutes).toBe('[SỐ]');
-    await expect(page.locator('.booking__lead')).toHaveText('Chọn ngày giờ, em giữ chỗ và nhắn Zalo xác nhận trong [SỐ] phút. Tới nơi cứ nói tên, em dẫn ra bàn.');
+    // while the minutes are not given, the promise "trong [SỐ] phút" is left out of the line
+    await expect(page.locator('.booking__lead')).toHaveText('Chọn ngày giờ, em giữ chỗ và nhắn Zalo xác nhận. Tới nơi cứ nói tên, em dẫn ra bàn.');
     await expect(page.locator('.booking__pin .hand')).toHaveText('Bàn giữ cho bạn có một cái ghim mang tên bạn.');
     await expect(page.locator('.booking__pin svg.pin')).toHaveAttribute('aria-hidden', 'true');
     // contrast rule: Kem on Đất Nung #C8553D only for bold lettering of 24 px and more (the number on the pin)

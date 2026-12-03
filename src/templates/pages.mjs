@@ -1,4 +1,4 @@
-import { esc, icon, boss, img, zaloChat, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax } from './lib.mjs';
+import { esc, icon, boss, img, zaloChat, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax, filled, givenParts } from './lib.mjs';
 
 const A = 'assets/art/';
 
@@ -27,8 +27,13 @@ const answer = (call, say, cls = '') =>
 const pin = (label, cls = '') =>
   `<svg class="pin${cls ? ' ' + cls : ''}" viewBox="-53 -53 106 127" aria-hidden="true" focusable="false"><path class="pin__body" transform="rotate(-45) translate(-50 -50)" d="M50 0a50 50 0 0 1 50 50a50 50 0 0 1-50 50H3a3 3 0 0 1-3-3V50A50 50 0 0 1 50 0Z"/><text class="pin__label" x="0" y="20" text-anchor="middle">${esc(label)}</text></svg>`;
 
-/** A price is shown only when the data has one (a number, or a text such as "Miễn phí"). */
-const hasPrice = (p) => p !== null && p !== undefined && p !== '';
+/**
+ * A price is shown only when the data has one (a number, or a text such as "Miễn phí"); null or a place-holder such
+ * as "[GIÁ]" leaves it out.
+ */
+const hasPrice = filled;
+/** Capital first letter, for a sentence left after a place-holder part is dropped. */
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 function field({ id, label, type = 'text', name, placeholder = '', required = true, attrs = '', hint = '', tag = 'input', form }) {
   const fid = `${form}-${id}`;
@@ -143,7 +148,7 @@ export function home(data) {
         (i) => `<li class="card dish">
         ${drawing(`mon-${i.art}`, 120, 160, '', 'dish__art')}
         <h3 class="dish__name">${esc(i.name)}</h3>
-        ${i.desc ? `<p class="dish__desc">${esc(i.desc)}</p>` : ''}${hasPrice(i.price) ? `<p class="price">${esc(formatPrice(i.price))}</p>` : ''}
+        ${filled(i.desc) ? `<p class="dish__desc">${esc(i.desc)}</p>` : ''}${hasPrice(i.price) ? `<p class="price">${esc(formatPrice(i.price))}</p>` : ''}
       </li>`,
       )
       .join('')}</ul>
@@ -180,10 +185,15 @@ export function home(data) {
       ${eyebrow('Ở nhà hay ở chỗ làm?')}
       <h2 class="h2" id="qr-title">Món của bạn đây.<br>Nhắn Zalo, em mang tới.</h2>
       <p class="lead">Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.</p>
-      ${data.zalo.chatUrl ? zaloChat(data, 'Nhắn Xô đặt giao', 'btn btn--butter', '') : `<p class="qr-band__chat">Zalo của quán: ${esc(data.zalo.chatPlaceholder)}</p>`}
+      ${data.zalo.chatUrl ? zaloChat(data, 'Nhắn Xô đặt giao', 'btn btn--butter', '') : `<p class="qr-band__chat">Zalo: ${esc(data.zalo.accountName)}</p>`}
     </div>
     <div class="qr-band__art">
-      <div class="qr-box">${data.zalo.qrImage ? img(data.zalo.qrImage, 150, 150, `Mã QR mở Zalo nhắn tin với ${data.site.name}`) : `<span>${esc(data.zalo.qrPlaceholder)}</span>`}</div>
+      ${
+        // the QR box shows only once the owner's Zalo QR image is in; until then Em Ngơ stands in its place
+        filled(data.zalo.qrImage)
+          ? `<div class="qr-box">${img(data.zalo.qrImage, 150, 150, `Mã QR mở Zalo nhắn tin với ${data.site.name}`)}</div>`
+          : img(`${A}em-ngo.svg`, 130, 150, '', 'qr-band__mascot')
+      }
     </div>
   </div>
 </section>`;
@@ -196,7 +206,7 @@ export function home(data) {
       <p class="visit__where">${esc(c.addressLine2)} · ${esc(c.landmark)}</p>
       <div class="card info-card">
         <p class="info-line">${icon('clock')}<span>Mở cửa ${esc(c.hours)}</span></p>
-        ${c.parking ? `<p class="info-line">${icon('pin', 'icon--terra')}<span>${esc(c.parking)}</span></p>` : ''}
+        ${filled(c.parking) ? `<p class="info-line">${icon('pin', 'icon--terra')}<span>${esc(c.parking)}</span></p>` : ''}
         <p class="info-line">${icon('wifi')}<span>${esc(c.wifi)}</span></p>
       </div>
       <div class="visit__actions">
@@ -222,14 +232,14 @@ export function menu(data) {
       <div class="house__head">
         <h2 class="house__title" id="house-${esc(h.id)}">${esc(h.title)} · ${esc(h.by)}</h2>
         <span class="house__quote hand house__quote--${esc(h.tone)}">“${esc(h.quote)}”</span>
-        ${h.note ? `<span class="pill">${esc(h.note)}</span>` : ''}
+        ${filled(h.note) ? `<span class="pill">${esc(h.note)}</span>` : ''}
       </div>
       <ul class="menu-list menu-list--${Math.min(h.items.length, 3)}">${h.items
         .map(
           (i) => `<li class="card item" data-item>
           <div class="item__tile">${boss(i.color)}</div>
-          <div class="item__body"><h3 class="item__name">${esc(i.name)}</h3><p class="item__desc">${esc(i.desc)}</p></div>
-          <span class="price">${esc(formatPrice(i.price))}</span>
+          <div class="item__body"><h3 class="item__name">${esc(i.name)}</h3>${filled(i.desc) ? `<p class="item__desc">${esc(i.desc)}</p>` : ''}</div>
+          ${hasPrice(i.price) ? `<span class="price">${esc(formatPrice(i.price))}</span>` : ''}
         </li>`,
         )
         .join('')}</ul>
@@ -270,6 +280,15 @@ export function menu(data) {
 /** The seating areas a booking can ask for (the booking note starts with "Khu vực: <area>"). */
 export const bookingAreas = (data) => [...data.seats.map((s) => s.name), 'Để các em chọn'];
 
+/**
+ * The booking page's opening line. "[SỐ]" in booking.lead is replaced by forms.bookingConfirmMinutes; while that is not
+ * given, the promise "trong [SỐ] phút" is left out of the sentence.
+ */
+export const bookingLead = (data) => {
+  const minutes = data.forms.bookingConfirmMinutes;
+  return filled(minutes) ? data.booking.lead.replace('[SỐ]', minutes) : data.booking.lead.replace(/ trong \[SỐ\] phút/, '');
+};
+
 export function booking(data) {
   const c = data.contact;
   const b = data.booking;
@@ -299,7 +318,7 @@ export function booking(data) {
       <div class="booking__intro">
         ${eyebrow('Đặt bàn')}
         ${answer('“Xô ơi, giữ giúp mình một bàn.”', 'Bàn của bạn đây')}
-        <p class="booking__lead">${esc(b.lead.replace('[SỐ]', data.forms.bookingConfirmMinutes))}</p>
+        <p class="booking__lead">${esc(bookingLead(data))}</p>
         <p class="booking__pin">${pin('12')}<span class="hand">${esc(b.pinLine)}</span></p>
       </div>
       <div class="card form-card">
@@ -312,13 +331,13 @@ export function booking(data) {
           <div class="info-card">
             <p class="info-line">${icon('pin')}<span>${esc(c.address)}, ${esc(c.addressLine2)}</span></p>
             <p class="info-line">${icon('clock')}<span>${esc(c.hours)}</span></p>
-            <p class="info-line">${icon('phone')}<span>${phoneHtml(c)}</span></p>
+            ${phoneHtml(c) ? `<p class="info-line">${icon('phone')}<span>${phoneHtml(c)}</span></p>` : ''}
             <p class="info-line">${icon('qr')}<span>Zalo: ${esc(data.zalo.accountName)}</span></p>
           </div>
         </div>
         <div class="card faq">
           <h2>Câu hỏi hay gặp</h2>
-          ${b.faq.map((q) => `<details><summary>${esc(q.q)}</summary><p class="faq__a">${esc(q.a)}</p></details>`).join('')}
+          ${b.faq.filter((q) => filled(q.q) && filled(q.a)).map((q) => `<details><summary>${esc(q.q)}</summary><p class="faq__a">${esc(q.a)}</p></details>`).join('')}
         </div>
       </div>
     </div>
@@ -336,8 +355,8 @@ export function shop(data) {
       (i) => `<article class="card product" data-item data-category="${esc(i.category)}">
         <div class="product__tile">${i.tag ? `<span class="tag">${esc(i.tag)}</span>` : ''}${boss(i.color)}</div>
         <div class="product__body">
-          <div class="product__row"><h3 class="product__name">${esc(i.name)}</h3><span class="price">${esc(formatPrice(i.price))}</span></div>
-          <p class="product__desc">${esc(i.desc)}</p>
+          <div class="product__row"><h3 class="product__name">${esc(i.name)}</h3>${hasPrice(i.price) ? `<span class="price">${esc(formatPrice(i.price))}</span>` : ''}</div>
+          ${filled(i.desc) ? `<p class="product__desc">${esc(i.desc)}</p>` : ''}
         </div>
         ${zaloChat(data, i.cta, `btn ${i.ctaStyle === 'dark' ? 'btn--dark' : 'btn--outline'}`, '')}
       </article>`,
@@ -363,20 +382,20 @@ export function shop(data) {
   <div class="container feature__grid">
     <div>
       ${eyebrow(f.eyebrow)}
-      <h2 class="h2" id="feature-title">${esc(f.title)}</h2>
+      <h2 class="h2" id="feature-title">${esc(givenParts(f.title, ', '))}</h2>
       <p class="lead">${esc(f.text)}</p>
-      <ul class="feature__list">${f.bullets.map((b) => `<li>${icon('check')}<span>${esc(b)}</span></li>`).join('')}</ul>
+      <ul class="feature__list">${f.bullets.filter(filled).map((b) => `<li>${icon('check')}<span>${esc(b)}</span></li>`).join('')}</ul>
       <div class="feature__actions">
         ${zaloChat(data, 'Đặt in tên qua Zalo', 'btn btn--butter', 'pencil')}
         <a class="btn btn--ghost-terra" href="su-kien.html#dang-ky">Đăng ký workshop tự làm sổ</a>
       </div>
     </div>
-    <div class="notebook-wrap"><div class="notebook" role="img" aria-label="Sổ da màu đất nung in logo Boss và tên của bạn">${boss('butter')}<span class="notebook__text hand">${esc(f.coverText)}</span></div></div>
+    <div class="notebook-wrap"><div class="notebook" role="img" aria-label="Sổ da màu đất nung in logo Boss và tên của bạn">${boss('butter')}${filled(f.coverText) ? `<span class="notebook__text hand">${esc(f.coverText)}</span>` : ''}</div></div>
   </div>
 </section>
 <section class="section section--tight" aria-label="Dịch vụ">
   <div class="container"><div class="grid grid--3">${s.services
-    .map((v) => `<article class="card service">${icon(v.icon)}<h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></article>`)
+    .map((v) => `<article class="card service">${icon(v.icon)}<h3>${esc(v.title)}</h3>${givenParts(v.text) ? `<p>${esc(cap(givenParts(v.text)))}</p>` : ''}</article>`)
     .join('')}</div></div>
 </section>`;
 }
@@ -385,6 +404,7 @@ export function shop(data) {
 
 export function story(data) {
   const st = data.story;
+  const team = st.team.filter((m) => filled(m.name));
   return `<section class="page-hero story-hero">
   <div class="container story-hero__grid">
     <div>
@@ -417,19 +437,24 @@ export function story(data) {
       .join('')}</ol>
   </div>
 </section>
-<section class="section" aria-labelledby="team-title">
+${team.length ? `<section class="section" aria-labelledby="team-title">` : `<section class="section" aria-label="Tuyển dụng">`}
   <div class="container">
-    <div class="section__head section__head--center">${eyebrow('Những người pha cho bạn')}<h2 class="h2" id="team-title">Đội ngũ ${esc(data.site.name)}</h2></div>
-    <div class="grid grid--3">${st.team
+    ${
+      // a team member is shown once the owner has given the name; the photo and the quote only once they are given too
+      team.length
+        ? `<div class="section__head section__head--center">${eyebrow('Những người pha cho bạn')}<h2 class="h2" id="team-title">Đội ngũ ${esc(data.site.name)}</h2></div>
+    <div class="grid grid--3">${team
       .map(
         (m) => `<article class="card team-card">
-        <div class="team-card__photo tone-${toneOf(m.color)}">${m.photo ? img(m.photo, 326, 214, `Ảnh ${m.role}`) : '<span class="tile-label">[ẢNH NHÂN VIÊN]</span>'}</div>
+        <div class="team-card__photo tone-${toneOf(m.color)}">${filled(m.photo) ? img(m.photo, 326, 214, `Ảnh ${m.role}`) : boss(m.color)}</div>
         <h3>${esc(m.name)}</h3>
         <p class="role">${esc(m.role)}</p>
-        <p class="quote hand">“${esc(m.quote)}”</p>
+        ${filled(m.quote) ? `<p class="quote hand">“${esc(m.quote)}”</p>` : ''}
       </article>`,
       )
-      .join('')}</div>
+      .join('')}</div>`
+        : ''
+    }
     <div class="center-cta"><a class="btn btn--dark" href="tuyen-dung.html">${icon('users')}<span>Muốn làm cùng các em? Xem vị trí đang tuyển</span></a></div>
   </div>
 </section>`;
@@ -441,19 +466,21 @@ export function events(data) {
   const e = data.events;
   const list = e.items
     .map((ev) => {
-      const priceText = ev.price === null ? '[GIÁ]' : formatPrice(ev.price);
+      // the date, the time line, the price and the seats line show only once each is given
+      const priceText = hasPrice(ev.price) ? formatPrice(ev.price) + (ev.priceSuffix ?? '') : '';
+      const meta = [priceText && `<span class="event__price">${esc(priceText)}</span>`, filled(ev.seats) && `<span class="event__seats">${esc(ev.seats)}</span>`].filter(Boolean).join('');
       const cta =
         ev.action === 'register'
           ? `<a class="btn ${ev.ctaStyle === 'primary' ? 'btn--primary' : 'btn--outline'}" href="#dang-ky" data-event="${esc(ev.id)}">${esc(ev.cta)}</a>`
           : `<a class="btn ${ev.ctaStyle === 'primary' ? 'btn--primary' : 'btn--outline'}" href="dat-ban.html">${esc(ev.cta)}</a>`;
       return `<article class="card event" data-item data-tags="${esc(ev.tags.join(' '))}">
-        <div class="event__date tone-${toneOf(ev.color)}">${icon('calendar')}<span>${esc(ev.dateLabel)}</span></div>
+        <div class="event__date tone-${toneOf(ev.color)}">${icon('calendar')}${filled(ev.dateLabel) ? `<span>${esc(ev.dateLabel)}</span>` : ''}</div>
         <div class="event__body">
           ${ev.badge ? `<span class="event__badge">${esc(ev.badge)}</span>` : ''}
           <h2 class="event__title">${esc(ev.title)}</h2>
-          <p class="event__when">${esc(ev.when)}</p>
+          ${filled(ev.when) ? `<p class="event__when">${esc(ev.when)}</p>` : ''}
           <p class="event__text">${esc(ev.text)}</p>
-          <p class="event__meta"><span class="event__price">${esc(priceText)}${esc(ev.priceSuffix)}</span><span class="event__seats">${esc(ev.seats)}</span></p>
+          ${meta ? `<p class="event__meta">${meta}</p>` : ''}
         </div>
         <div class="event__cta">${cta}</div>
       </article>`;
@@ -461,7 +488,7 @@ export function events(data) {
     .join('');
   const regOptions = e.items
     .filter((ev) => ev.action === 'register')
-    .map((ev) => `<option value="${esc(ev.id)}" data-title="${esc(ev.title)}"${ev.date && ev.time ? ` data-date="${esc(ev.date)}" data-time="${esc(ev.time)}"` : ''}>${esc(ev.title)} · ${esc(ev.dateLabel)}</option>`)
+    .map((ev) => `<option value="${esc(ev.id)}" data-title="${esc(ev.title)}"${ev.date && ev.time ? ` data-date="${esc(ev.date)}" data-time="${esc(ev.time)}"` : ''}>${esc(ev.title)}${filled(ev.dateLabel) ? ` · ${esc(ev.dateLabel)}` : ''}</option>`)
     .join('');
   const f = (o) => field({ ...o, form: 'workshop' });
   const form = formShell({
@@ -491,7 +518,7 @@ export function events(data) {
       <div class="page-hero__art">${img(`${A}em-nga.svg`, 203, 152, '', '', false)}</div>
     </div>
     <div data-filter-root="events" class="events-filter">
-      ${chips(e.filters, 'Lọc sự kiện')}
+      ${chips(e.filters.map((c, i) => (i === 0 && !filled(c.label) ? { ...c, label: 'Tất cả' } : c)), 'Lọc sự kiện')}
       <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
       <div class="event-list" data-list>${list}</div>
       <div class="empty" data-empty hidden><p>Chưa có buổi nào ở nhóm này. Bạn xem nhóm khác nhé.</p></div>
@@ -541,7 +568,7 @@ export function careers(data) {
     </div>
     <h2 class="visually-hidden">Vì sao làm ở Xô</h2>
     <div class="grid grid--4 perks">${cr.perks
-      .map((p) => `<article class="card perk"><div class="perk__icon">${icon(p.icon)}</div><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></article>`)
+      .map((p) => `<article class="card perk"><div class="perk__icon">${icon(p.icon)}</div><h3>${esc(p.title)}</h3>${filled(p.text) ? `<p>${esc(p.text)}</p>` : ''}</article>`)
       .join('')}</div>
   </div>
 </section>
@@ -551,7 +578,7 @@ export function careers(data) {
     ${cr.jobs
       .map(
         (j) => `<article class="card job">
-      <div><h3 class="job__title">${esc(j.title)}</h3><p class="job__terms">${esc(j.terms)}</p><p class="job__text">${esc(j.text)}</p><p class="job__pay">Thu nhập: ${esc(j.pay)}</p></div>
+      <div><h3 class="job__title">${esc(j.title)}</h3><p class="job__terms">${esc(j.terms)}</p><p class="job__text">${esc(j.text)}</p>${filled(j.pay) ? `<p class="job__pay">Thu nhập: ${esc(j.pay)}</p>` : ''}</div>
       <a class="btn btn--dark" href="#ung-tuyen" data-job="${esc(j.title)}">Ứng tuyển</a>
     </article>`,
       )
@@ -563,7 +590,7 @@ export function careers(data) {
     <div>
       ${eyebrow('Ứng tuyển')}
       <h2 class="h2" id="apply-title">Để lại vài dòng cho các em</h2>
-      <p class="lead">Quản lý gọi lại trong ${esc(cr.callbackDays)} ngày làm việc. Không cần kinh nghiệm cho vị trí phục vụ.</p>
+      <p class="lead">${filled(cr.callbackDays) ? `Quản lý gọi lại trong ${esc(cr.callbackDays)} ngày làm việc.` : 'Quản lý sẽ gọi lại cho bạn.'} Không cần kinh nghiệm cho vị trí phục vụ.</p>
     </div>
     <div class="card form-card">${form}</div>
   </div>
@@ -581,12 +608,15 @@ export function blog(data) {
         <div class="post__tile"><span class="tag">${esc(catLabel[p.category] || p.category)}</span>${boss(p.color)}</div>
         <h3>${title}</h3>
         <p>${esc(p.text)}</p>
-        <p class="post__meta">${esc(p.date)} · ${esc(p.minutes)} phút đọc</p>
+        ${meta(p) ? `<p class="post__meta">${esc(meta(p))}</p>` : ''}
       </article>`;
   };
-  const feat = b.posts.find((p) => p.featured);
-  const side = b.posts.find((p) => p.side);
-  const rest = b.posts.filter((p) => p !== feat && p !== side);
+  // the date and the reading time show once given; a post whose title still holds a place-holder is left out
+  const meta = (p) => [filled(p.date) && p.date, filled(p.minutes) && `${p.minutes} phút đọc`].filter(Boolean).join(' · ');
+  const posts = b.posts.filter((p) => filled(p.title));
+  const feat = posts.find((p) => p.featured);
+  const side = posts.find((p) => p.side);
+  const rest = posts.filter((p) => p !== feat && p !== side);
   return `<section class="page-hero blog-hero">
   <div class="container">
     ${eyebrow('Góc đọc')}

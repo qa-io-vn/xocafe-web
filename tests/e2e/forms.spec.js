@@ -371,7 +371,8 @@ test.describe('Workshop registration form', () => {
     await expect(page.locator('[data-confirm]')).toBeVisible();
     const lines = (await page.locator('[data-confirm-summary]').textContent()).split('\n');
     expect(lines[0]).toBe('Xô ơi, mình muốn đăng ký workshop:');
-    expect(lines).toContain('Buổi: Pha phin tại nhà cho người mới · [NGÀY]');
+    // the session has no date yet, so the option (and the summary) names it without a date
+    expect(lines).toContain('Buổi: Pha phin tại nhà cho người mới');
     expect(lines).toContain('Tên: Trần Văn Bình');
     expect(lines).toContain('Số người: 2');
     await page.waitForTimeout(300);

@@ -687,6 +687,16 @@ button {
   color: var(--terra-deep);
   white-space: nowrap;
 }
+/* a best seller's price may name two sizes ("M 50.000đ · L 60.000đ"): it wraps in the narrow cards of a phone */
+.dish .price {
+  white-space: normal;
+  text-wrap: balance;
+}
+/* Em Ngơ stands where the Zalo QR goes until the owner's QR image is in */
+.qr-band__mascot {
+  width: 130px;
+  height: auto;
+}
 
 .tone-terra {
   background: var(--terra-deep);

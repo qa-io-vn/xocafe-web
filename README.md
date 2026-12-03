@@ -30,7 +30,7 @@ Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuy
 | Menu items and prices, the three "houses" | `menu.houses[].items[]` |
 | The best sellers on the home page ("Món của bạn đây") | `bestSellers[]` (`name`, `art`, optional `desc` and `price`) |
 | The three characters and the house each one runs | `characters[]` (`house` is a `menu.houses[].id`) |
-| Parking line in "Tìm là thấy em" (left out when the field is removed) | `contact.parking` |
+| Parking line in "Tìm là thấy em" (left out while it is removed or a place-holder) | `contact.parking` |
 | Souvenir items, the leather notebook band, service cards | `shop` |
 | Events and workshops (and the date and start time a workshop sign-up is sent with) | `events.items[]` (`date`, `time`) |
 | Open jobs and perks | `careers` |
@@ -38,18 +38,20 @@ Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuy
 | Timeline and team | `story` |
 | Booking page opening line (`[SỐ]` is replaced by `forms.bookingConfirmMinutes`), the line beside the pin | `booking.lead`, `booking.pinLine` |
 | Booking FAQ | `booking.faq[]` |
-| The note under the menu heading (empty it once the real menu is in) | `menu.intro` |
+| The note under the menu heading (empty it once the full menu is in) | `menu.intro` |
 | Where the forms send to, and for which store | `forms.endpoint`, `forms.store` |
 
 ### Prices
 
-Every price is a number in dong, or `null` for "not set yet". `null` shows the placeholder `[GIÁ]`; `35000` shows `35.000đ`.
+Every price is a number in dong, or `null` for "not set yet". `null` shows no price at all; `35000` shows `35.000đ`.
+
+The prices filled in on 2026-12-03 come from the shop's own POS catalogue (iPOS, synced into the manager's database), size M unless the text names the sizes: the best sellers (Nhài Ngọc Lan and Trà vải M 50.000đ · L 60.000đ, Phin nâu đá 35.000đ, Trà bưởi hồng L 65.000đ) and the two menu dishes whose POS name matches (Cà phê phin đen = "Phin đen đá" 30.000đ, Bạc xỉu = "Phin bạc xỉu" 40.000đ). The other seven dishes of the menu page have no POS dish of that name, so they have no price.
 
 ```json
 { "name": "Cà phê phin sữa", "desc": "Sữa đặc vừa đủ ngọt", "price": 35000, "color": "terra" }
 ```
 
-A price can also be text (for example `"Miễn phí"`), which is shown as is.
+A price can also be text (for example `"Miễn phí"` or `"M 50.000đ · L 60.000đ"`), which is shown as is.
 
 ### Best sellers on the home page
 
@@ -57,15 +59,32 @@ A price can also be text (for example `"Miễn phí"`), which is shown as is.
 { "name": "Trà vải", "art": "tra-vai" }
 ```
 
-`art` is the brand's name for the dish drawing; `src/art/mon-<art>.webp` and `mon-<art>-2x.webp` must exist (the build says so if they do not, and `scripts/make-brand-art.mjs` makes them for every dish in the list). Add `"desc"` and `"price"` once the owner has confirmed them: until then the card shows the drawing and the name only, with no `[GIÁ]` place-holder. An empty list removes the section. These dishes are the shop's real best sellers; the menu page still lists the sample menu until the real one is entered.
+`art` is the brand's name for the dish drawing; `src/art/mon-<art>.webp` and `mon-<art>-2x.webp` must exist (the build says so if they do not, and `scripts/make-brand-art.mjs` makes them for every dish in the list). Add `"desc"` and `"price"` once the owner has confirmed them: until then the card shows the drawing and the name only, with no place-holder. An empty list removes the section. These dishes are the shop's real best sellers; the menu page still lists the design's nine dishes until the full menu is entered.
 
-### Placeholders to fill
+### Placeholders to fill (hidden until the owner gives the fact)
 
-Texts in square brackets are placeholders from the design. Search the file for `[` to find them: `[GIÁ]`, `[SỐ ĐIỆN THOẠI]`, `[NGÀY]`, `[THỨ]`, `[SỐ]`, `[MÃ QR ZALO]`, `[TÊN]`, `[CÂU YÊU THÍCH]`, `[MỨC LƯƠNG]`, `[PHÍ GIAO]`, `[THÁNG]`, `[THÔNG TIN ĐỖ XE]`, `[THÔNG TIN CHỖ ĐỖ XE]`, `[QUY ĐỊNH THÚ CƯNG]`, `[ƯU ĐÃI]`, `[TÊN CỦA BẠN]`, `[NGÀY X]`. Replace the text; the page keeps its look.
+Texts in square brackets are placeholders from the design: `[GIÁ]`, `[SỐ ĐIỆN THOẠI]`, `[NGÀY]`, `[THỨ]`, `[SỐ]`, `[MÃ QR ZALO]`, `[TÊN]`, `[CÂU YÊU THÍCH]`, `[MỨC LƯƠNG]`, `[PHÍ GIAO]`, `[THÁNG]`, `[THÔNG TIN ĐỖ XE]`, `[THÔNG TIN CHỖ ĐỖ XE]`, `[QUY ĐỊNH THÚ CƯNG]`, `[ƯU ĐÃI]`, `[TÊN CỦA BẠN]`, `[NGÀY X]`. **They are never published.** A value that is `null`, empty or holds such a token counts as "not given yet" (`filled()` in `src/templates/lib.mjs`), and the templates leave out the field, the line or the card. Search `data/site.json` for `[` to find them; replace the token with the real fact and the line comes back with its design look.
 
-- The phone number becomes a tap-to-call link as soon as it looks like a real number (for example `0912 345 678`).
-- Put the Zalo QR image in `src/art/` and set `zalo.qrImage` to `assets/art/<file>` to replace the dashed `[MÃ QR ZALO]` box.
-- Photos: set `story.team[].photo` to a file in `src/art/` (`assets/art/<file>`); until then the tinted tile with `[ẢNH NHÂN VIÊN]` is shown. (`seats[]` now only names the areas a booking can ask for; the home page no longer shows the seating corners.)
+What is hidden today, until the owner gives it:
+
+| Fact | Where in `data/site.json` | Hidden today |
+| --- | --- | --- |
+| The shop's phone | `contact.phone` | the phone line in the footer and on the booking page, and `telephone` in the structured data; it becomes a tap-to-call link once it looks like a real number (for example `0912 345 678`) |
+| The shop's Zalo chat link | `zalo.chatUrl` (`https://zalo.me/<OA id>`) | the "Nhắn Xô đặt giao" and "Gửi qua Zalo" buttons; the order buttons lead to the home page's delivery band, which names the Zalo account |
+| The Zalo QR image | `zalo.qrImage` (`assets/art/<file>`, the image in `src/art/`) | the QR box in the delivery band (Em Ngơ stands there) |
+| Parking | `contact.parking`, `booking.faq[0].a` | the parking line in "Tìm là thấy em" and the parking question of the booking FAQ |
+| Pets | `booking.faq[1].a` | the pet question of the booking FAQ |
+| Minutes to confirm a booking | `forms.bookingConfirmMinutes` | "trong [SỐ] phút" in the booking page's opening line |
+| Menu prices | `menu.houses[].items[].price` | the price of the seven dishes that are not on the POS by that name |
+| The afternoon offer | `menu.houses[2].note` | the "Giờ ngả lưng 14:00–17:00 · ly thứ hai [ƯU ĐÃI]" pill |
+| Souvenir prices, delivery fee, notebook days and letters | `shop.items[].price`, `shop.services[1].text`, `shop.feature` | the prices, the fee (the card keeps "Nhận trong ngày."), ", nhận trong [SỐ] ngày" and the "In tối đa [SỐ] ký tự" bullet |
+| Team names, quotes, photos | `story.team[]` (`name`, `quote`, `photo`) | the team cards (a member shows once the name is given; until a photo is set the tile shows the Boss mark); the link to the jobs stays |
+| Event dates, prices, seats, the month | `events.items[]` (`when`, `dateLabel`, `price`, `seats`), `events.filters[0].label` | the date on the tile, the "[THỨ], [NGÀY]" line, the price and seats line; the first chip says "Tất cả" |
+| Pay, free drinks, call-back days | `careers.jobs[].pay`, `careers.perks[0].text`, `careers.callbackDays` | the "Thu nhập" lines, the drinks perk's line, and the days in "Quản lý gọi lại…" (it says "Quản lý sẽ gọi lại cho bạn.") |
+| Blog dates and reading times | `blog.posts[]` (`date`, `minutes`) | the date and "phút đọc" line (a post whose title holds a token is left out) |
+
+- `tests/e2e/placeholders.spec.js` fails if any built page, the sitemap or robots.txt, the rendered text of a page or a form summary contains a square-bracket token; it also checks, with a build where the owner has filled the facts, that each one shows up.
+- Photos: set `story.team[].photo` to a file in `src/art/` (`assets/art/<file>`). (`seats[]` now only names the areas a booking can ask for; the home page no longer shows the seating corners.)
 - Blog posts: set `url` to a post address when the post exists; until then the title is plain text.
 
 ### Colours of the Boss mark on cards

@@ -159,8 +159,9 @@ test.describe('FAQ on the booking page', () => {
   test('each question toggles open and closed with mouse and keyboard', async ({ page }) => {
     await page.goto('dat-ban.html');
     const items = page.locator('.faq details');
-    await expect(items).toHaveCount(4);
-    for (let i = 0; i < 4; i++) await expect(items.nth(i)).not.toHaveAttribute('open', '');
+    // two answers wait for the owner's facts (parking, pets) and are left out until then
+    await expect(items).toHaveCount(2);
+    for (let i = 0; i < 2; i++) await expect(items.nth(i)).not.toHaveAttribute('open', '');
     const first = items.first();
     await first.locator('summary').click();
     await expect(first).toHaveAttribute('open', '');

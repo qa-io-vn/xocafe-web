@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, PAGES, ready } from './fixtures.js';
+import { test, expect, PAGES, ready, isoDay } from './fixtures.js';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -44,7 +44,7 @@ test.describe('axe-core: no serious or critical violations', () => {
 
     await page.locator('#booking-name').fill('Lan');
     await page.locator('#booking-phone').fill('0912345678');
-    await page.locator('#booking-date').fill('2026-12-01');
+    await page.locator('#booking-date').fill(await isoDay(page, 1)); // a fixed date goes stale
     await page.locator('#booking-time').fill('19:00');
     await page.locator('#booking-guests').fill('2');
     await page.getByRole('button', { name: 'Gửi yêu cầu giữ chỗ' }).click();

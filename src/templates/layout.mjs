@@ -94,7 +94,7 @@ function footer(data) {
       </div>
       <div class="footer__col">
         <h2>Gọi Xô</h2>
-        <p>${phoneHtml(c)}<br>Zalo: ${esc(data.zalo.accountName)}<br>${esc(c.handle)}</p>
+        <p>${phoneHtml(c) ? `${phoneHtml(c)}<br>` : ''}Zalo: ${esc(data.zalo.accountName)}<br>${esc(c.handle)}</p>
       </div>
       <div class="footer__col">
         <h2>Khám phá</h2>

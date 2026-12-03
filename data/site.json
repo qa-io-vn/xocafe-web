@@ -1,5 +1,5 @@
 {
-  "_readme": "Mọi nội dung có thể đổi của website nằm ở file này (menu, quà lưu niệm, sự kiện, tuyển dụng, bài viết, đội ngũ, liên hệ). Chỗ nào còn [GIÁ], [SỐ ĐIỆN THOẠI]... là chỗ chủ quán điền số thật. Giá: điền số nguyên (vd 35000) thì web tự hiện '35.000đ'; để null thì hiện [GIÁ]. Sửa xong chạy 'pnpm build'.",
+  "_readme": "Mọi nội dung có thể đổi của website nằm ở file này (menu, quà lưu niệm, sự kiện, tuyển dụng, bài viết, đội ngũ, liên hệ). Chỗ nào còn [GIÁ], [SỐ ĐIỆN THOẠI]... là chỗ chủ quán điền số thật; trong lúc chưa điền, web ẩn dòng (hoặc thẻ) đó, không hiện chữ trong ngoặc vuông. Giá: điền số nguyên (vd 35000) thì web tự hiện '35.000đ'; để null thì không hiện giá. Giá đã điền lấy từ máy bán hàng (iPOS) của quán, cỡ M. Sửa xong chạy 'pnpm build'.",
 
   "site": {
     "name": "Xô Đây",
@@ -13,9 +13,7 @@
   "zalo": {
     "miniAppUrl": "https://zalo.me/s/3066460489921042826/",
     "chatUrl": null,
-    "chatPlaceholder": "[ZALO CỦA QUÁN]",
     "accountName": "Xô Đây",
-    "qrPlaceholder": "[MÃ QR ZALO]",
     "qrImage": null
   },
 
@@ -54,10 +52,10 @@
   ],
 
   "bestSellers": [
-    { "name": "Nhài Ngọc Lan", "art": "nhai-ngoc-lan" },
-    { "name": "Phin nâu đá", "art": "phin-nau-da" },
-    { "name": "Trà bưởi hồng", "art": "tra-buoi-hong" },
-    { "name": "Trà vải", "art": "tra-vai" }
+    { "name": "Nhài Ngọc Lan", "art": "nhai-ngoc-lan", "price": "M 50.000đ · L 60.000đ" },
+    { "name": "Phin nâu đá", "art": "phin-nau-da", "price": 35000 },
+    { "name": "Trà bưởi hồng", "art": "tra-buoi-hong", "price": "L 65.000đ" },
+    { "name": "Trà vải", "art": "tra-vai", "price": "M 50.000đ · L 60.000đ" }
   ],
 
   "characters": [
@@ -88,7 +86,7 @@
   ],
 
   "menu": {
-    "intro": "Giá và món đang để minh họa, điền thực đơn thật trước khi đưa lên.",
+    "intro": "Các em đang cập nhật thực đơn mới. Món nào chưa ghi giá, bạn hỏi các em ở quầy nhé.",
     "categories": [
       { "id": "ca-phe", "label": "Cà phê" },
       { "id": "tra", "label": "Trà & cây" },
@@ -104,9 +102,9 @@
         "tone": "terra",
         "note": null,
         "items": [
-          { "name": "Cà phê phin đen", "desc": "Đậm, đắng nhẹ, pha phin tại chỗ", "price": null, "color": "terra" },
+          { "name": "Cà phê phin đen", "desc": "Đậm, đắng nhẹ, pha phin tại chỗ", "price": 30000, "color": "terra" },
           { "name": "Cà phê phin sữa", "desc": "Sữa đặc vừa đủ ngọt", "price": null, "color": "terra", "featured": true },
-          { "name": "Bạc xỉu", "desc": "Nhiều sữa, ít cà phê", "price": null, "color": "butter" },
+          { "name": "Bạc xỉu", "desc": "Nhiều sữa, ít cà phê", "price": 40000, "color": "butter" },
           { "name": "Cà phê muối", "desc": "Kem muối béo mặn nhẹ", "price": null, "color": "butter", "featured": true }
         ]
       },
@@ -166,7 +164,7 @@
         "In tối đa [SỐ] ký tự",
         "Đặt từ 10 cuốn: in logo công ty"
       ],
-      "coverText": "[TÊN CỦA BẠN]"
+      "coverText": "Tên của bạn"
     },
     "services": [
       { "icon": "pin", "title": "Lấy tại quán", "text": "Giữ hàng 3 ngày sau khi nhắn Zalo." },
@@ -327,7 +325,7 @@
     "posts": [
       { "title": "Pha phin thế nào cho đậm mà không đắng", "text": "Ba thứ quyết định: độ xay, nhiệt độ nước và thời gian ủ.", "category": "ca-phe", "color": "terra", "date": "[NGÀY]", "minutes": "[SỐ]", "featured": true, "url": null },
       { "title": "Vì sao quán xưng “em”", "text": "Một chữ nhỏ, nhưng đổi cả cách các em đón khách.", "category": "chuyen-quan", "color": "butter", "date": "[NGÀY]", "minutes": "[SỐ]", "side": true, "url": null },
-      { "title": "Lịch workshop và sự kiện tháng [THÁNG]", "text": "Làm sổ, học pha phin, tối đọc sách, đêm nhạc mộc.", "category": "su-kien", "color": "moss", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null },
+      { "title": "Lịch workshop và sự kiện trong tháng", "text": "Làm sổ, học pha phin, tối đọc sách, đêm nhạc mộc.", "category": "su-kien", "color": "moss", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null },
       { "title": "5 góc dạo bộ gần quán", "text": "Đi bộ mười phút, quay về vẫn còn ấm ly cà phê.", "category": "ecopark", "color": "sand", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null },
       { "title": "Bạc xỉu, nâu đá, cà phê muối khác nhau thế nào", "text": "Bảng so sánh nhanh để lần sau gọi đúng món.", "category": "ca-phe", "color": "terra", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null },
       { "title": "Một ngày của Em Ngơ ở quầy", "text": "Truyện tranh ngắn: ly cà phê trên sừng và những lần quên.", "category": "chuyen-quan", "color": "moss", "date": "[NGÀY]", "minutes": "[SỐ]", "url": null }
