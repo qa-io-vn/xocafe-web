@@ -129,7 +129,7 @@
         "tone": "butter",
         "note": "Giờ ngả lưng 14:00–17:00 · ly thứ hai [ƯU ĐÃI]",
         "items": [
-          { "name": "Bánh chuối nướng", "desc": "Nướng mới mỗi sáng", "price": 40000, "priceSource": "owner-sample", "color": "sand", "featured": true },
+          { "name": "Bánh chuối nướng", "desc": "Bánh mềm, thơm chuối chín", "price": 40000, "priceSource": "owner-sample", "color": "sand", "featured": true },
           { "name": "Croissant bơ", "desc": "Giòn vỏ, mềm ruột", "price": 40000, "priceSource": "owner-sample", "color": "sand" }
         ]
       }
