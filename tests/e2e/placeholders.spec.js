@@ -121,7 +121,7 @@ test.describe('integration: what the owner fills in shows up', () => {
       d.contact.phone = '0912 345 678';
       d.contact.parking = 'Đỗ xe máy trước cửa quán';
       d.forms.bookingConfirmMinutes = '15';
-      d.menu.houses[0].items[1].price = 35000;
+      d.menu.houses[0].items[1] = { ...d.menu.houses[0].items[1], price: 39000, priceSource: 'pos' }; // a later POS match replaces the sample
       d.menu.houses[2].note = 'Giờ ngả lưng 14:00–17:00 · ly thứ hai giảm 20%';
       d.story.team[0] = { ...d.story.team[0], name: 'Lan', quote: 'Ngồi xuống đã.' };
       d.careers.jobs[0].pay = '6–8 triệu';
@@ -152,7 +152,7 @@ test.describe('integration: what the owner fills in shows up', () => {
   test('menu: the price and the house note', async ({ page }) => {
     await serveBuild(page, b.dir);
     await page.goto('thuc-don.html');
-    await expect(page.locator('[data-item]').filter({ hasText: 'Cà phê phin sữa' }).locator('.price')).toHaveText('35.000đ');
+    await expect(page.locator('[data-item]').filter({ hasText: 'Cà phê phin sữa' }).locator('.price')).toHaveText('39.000đ');
     await expect(page.locator('.house .pill')).toHaveText('Giờ ngả lưng 14:00–17:00 · ly thứ hai giảm 20%');
   });
 

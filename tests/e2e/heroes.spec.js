@@ -45,19 +45,23 @@ for (const [file, eyebrow, call, say] of [
 }
 
 test.describe('Menu page keeps what it had', () => {
-  test('three houses with their quotes, nine dishes, the POS prices where known and no place-holder, chips and search', async ({ page }) => {
+  test('three houses with their quotes, nine dishes each with its price (POS or the owner-sample), no place-holder, chips and search', async ({ page }) => {
     await page.goto('thuc-don.html');
     await expect(page.locator('.house__title')).toHaveText(['Cà phê phin · Boss pha', 'Trà & cây · nhà Em Ngơ', 'Bánh & giờ chiều · nhà Em Ngả']);
     await expect(page.locator('.house__quote')).toHaveText(['“Ngồi đi, vội gì.”', '“Ơ… mình vừa định làm gì nhỉ?”', '“Năm phút nữa thôi…”']);
     await expect(page.locator('[data-item]')).toHaveCount(9);
-    // prices from the shop's POS (size M) for the dishes that match by name; the others show no price at all
+    // prices from the shop's POS (size M) for the dishes that match by name; the owner's sample price for the others
     await expect(page.locator('[data-item]').filter({ hasText: 'Cà phê phin đen' }).locator('.price')).toHaveText('30.000đ');
     await expect(page.locator('[data-item]').filter({ hasText: 'Bạc xỉu' }).locator('.price')).toHaveText('40.000đ');
-    await expect(page.locator('[data-item] .price')).toHaveCount(2);
+    await expect(page.locator('[data-item]').filter({ hasText: 'Cà phê phin sữa' }).locator('.price')).toHaveText('35.000đ');
+    await expect(page.locator('[data-item]').filter({ hasText: 'Matcha sữa' }).locator('.price')).toHaveText('50.000đ');
+    await expect(page.locator('[data-item]').filter({ hasText: 'Croissant bơ' }).locator('.price')).toHaveText('40.000đ');
+    await expect(page.locator('[data-item] .price')).toHaveCount(9);
+    expect(await page.locator('main').innerHTML()).not.toContain('owner-sample'); // the source marker stays in the data
     await expect(page.locator('.house .pill')).toHaveCount(0); // the house note waits for its offer
     await expect(page.locator('.chip[data-filter]')).toHaveText(['Tất cả', 'Cà phê', 'Trà & cây', 'Bánh', 'Đồ lưu niệm']);
     await expect(page.getByLabel('Tìm món')).toBeVisible();
-    await expect(page.locator('.menu-page .lead')).toHaveText('Các em đang cập nhật thực đơn mới. Món nào chưa ghi giá, bạn hỏi các em ở quầy nhé.');
+    await expect(page.locator('.menu-page .lead')).toHaveText('Các em đang cập nhật thực đơn mới. Giá tham khảo, có thể thay đổi.');
   });
 
   test('integration: with menu.intro emptied the note is left out', async ({ page }) => {

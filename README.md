@@ -45,10 +45,12 @@ Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuy
 
 Every price is a number in dong, or `null` for "not set yet". `null` shows no price at all; `35000` shows `35.000đ`.
 
-The prices filled in on 2026-12-03 come from the shop's own POS catalogue (iPOS, synced into the manager's database), size M unless the text names the sizes: the best sellers (Nhài Ngọc Lan and Trà vải M 50.000đ · L 60.000đ, Phin nâu đá 35.000đ, Trà bưởi hồng L 65.000đ) and the two menu dishes whose POS name matches (Cà phê phin đen = "Phin đen đá" 30.000đ, Bạc xỉu = "Phin bạc xỉu" 40.000đ). The other seven dishes of the menu page have no POS dish of that name, so they have no price.
+The prices filled in on 2026-12-03 come from the shop's own POS catalogue (iPOS, synced into the manager's database), size M unless the text names the sizes: the best sellers (Nhài Ngọc Lan and Trà vải M 50.000đ · L 60.000đ, Phin nâu đá 35.000đ, Trà bưởi hồng L 65.000đ) and the two menu dishes whose POS name matches (Cà phê phin đen = "Phin đen đá" 30.000đ, Bạc xỉu = "Phin bạc xỉu" 40.000đ). The other seven dishes of the menu page have no POS dish of that name. On 2026-12-04 the owner let us choose a sample price for them, equal to the closest comparable POS dish (size M): Cà phê phin sữa 35.000đ (= Phin nâu đá), Cà phê muối 45.000đ (= Phin kem chanh, a phin coffee under a cream top), Trà đào cam sả 45.000đ (= Mọng đào, the peach fruit tea), Trà sen vàng 50.000đ (= Trà sen kem chanh, the lotus tea), Matcha sữa 50.000đ (= Matcha latte), Bánh chuối nướng 40.000đ (= Bánh sừng bò, the one pastry on the POS), Croissant bơ 40.000đ (= Bánh sừng bò).
+
+Every menu price says where it comes from in `priceSource`: `"pos"` (the POS catalogue) or `"owner-sample"` (chosen as above until the POS sells the dish). A POS price always wins: when the POS gains one of these dishes, put its price in and set `"priceSource": "pos"`. The build refuses any other value. The menu note (`menu.intro`) tells guests the prices are indicative ("Giá tham khảo, có thể thay đổi.").
 
 ```json
-{ "name": "Cà phê phin sữa", "desc": "Sữa đặc vừa đủ ngọt", "price": 35000, "color": "terra" }
+{ "name": "Cà phê phin sữa", "desc": "Sữa đặc vừa đủ ngọt", "price": 35000, "priceSource": "owner-sample", "color": "terra" }
 ```
 
 A price can also be text (for example `"Miễn phí"` or `"M 50.000đ · L 60.000đ"`), which is shown as is.
@@ -75,7 +77,6 @@ What is hidden today, until the owner gives it:
 | Parking | `contact.parking`, `booking.faq[0].a` | the parking line in "Tìm là thấy em" and the parking question of the booking FAQ |
 | Pets | `booking.faq[1].a` | the pet question of the booking FAQ |
 | Minutes to confirm a booking | `forms.bookingConfirmMinutes` | "trong [SỐ] phút" in the booking page's opening line |
-| Menu prices | `menu.houses[].items[].price` | the price of the seven dishes that are not on the POS by that name |
 | The afternoon offer | `menu.houses[2].note` | the "Giờ ngả lưng 14:00–17:00 · ly thứ hai [ƯU ĐÃI]" pill |
 | Souvenir prices, delivery fee, notebook days and letters | `shop.items[].price`, `shop.services[1].text`, `shop.feature` | the prices, the fee (the card keeps "Nhận trong ngày."), ", nhận trong [SỐ] ngày" and the "In tối đa [SỐ] ký tự" bullet |
 | Team names, quotes, photos | `story.team[]` (`name`, `quote`, `photo`) | the team cards (a member shows once the name is given; until a photo is set the tile shows the Boss mark); the link to the jobs stays |

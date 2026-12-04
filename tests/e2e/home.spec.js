@@ -146,12 +146,18 @@ test.describe('"Món của bạn đây": the best sellers', () => {
     await expect(page).toHaveURL(atPage('thuc-don.html'));
   });
 
-  test('the menu data: nine dishes, a price only where the POS has the dish by name', async () => {
+  test('the menu data: nine dishes, the POS price where the POS has the dish by name, the owner-sample price otherwise', async () => {
     const d = JSON.parse(await readFile(path.resolve('data', 'site.json'), 'utf8'));
     const items = d.menu.houses.flatMap((h) => h.items);
     expect(items.map((i) => i.name)).toEqual(['Cà phê phin đen', 'Cà phê phin sữa', 'Bạc xỉu', 'Cà phê muối', 'Trà đào cam sả', 'Trà sen vàng', 'Matcha sữa', 'Bánh chuối nướng', 'Croissant bơ']);
-    const priced = { 'Cà phê phin đen': 30000, 'Bạc xỉu': 40000 };
-    for (const i of items) expect(i.price, i.name).toBe(priced[i.name] ?? null);
+    const pos = { 'Cà phê phin đen': 30000, 'Bạc xỉu': 40000 };
+    // sample prices = the closest comparable POS dish, size M (README "Prices")
+    const sample = { 'Cà phê phin sữa': 35000, 'Cà phê muối': 45000, 'Trà đào cam sả': 45000, 'Trà sen vàng': 50000, 'Matcha sữa': 50000, 'Bánh chuối nướng': 40000, 'Croissant bơ': 40000 };
+    for (const i of items) {
+      expect(i.price, i.name).toBe(pos[i.name] ?? sample[i.name]);
+      expect(i.priceSource, i.name).toBe(i.name in pos ? 'pos' : 'owner-sample');
+    }
+    expect(d.menu.intro).toContain('Giá tham khảo, có thể thay đổi.');
   });
 
   // decision table: description set / not set x price a number / a text / null
@@ -203,6 +209,8 @@ test.describe('"Món của bạn đây": the best sellers', () => {
     ['a drawing that was never made', (d) => (d.bestSellers[0].art = 'mon-khong-co'), 'is missing'],
     ['a price written with a dot', (d) => (d.bestSellers[0].price = 35.5), 'price must be'],
     ['a list that is not a list', (d) => (d.bestSellers = 'Trà vải'), 'bestSellers must be a list'],
+    ['a menu price source that is neither the POS nor the owner-sample', (d) => (d.menu.houses[0].items[0].priceSource = 'guess'), 'priceSource must be "pos" or "owner-sample"'],
+    ['a menu price without its source', (d) => delete d.menu.houses[0].items[0].priceSource, 'a price needs its priceSource'],
   ]) {
     test(`the build refuses ${label}`, async () => {
       const b = await buildWith((d) => {

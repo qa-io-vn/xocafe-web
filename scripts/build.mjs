@@ -47,6 +47,14 @@ function validate(d) {
     if (b.desc !== undefined && b.desc !== null && typeof b.desc !== 'string') throw new Error(`bestSellers "${b.name}": desc must be a text or left out`);
   }
 
+  // Every menu price says where it comes from: the POS catalogue, or a sample the owner chose until the POS sells the dish.
+  for (const h of d.menu.houses ?? []) {
+    for (const i of h.items ?? []) {
+      if (i.priceSource !== undefined && !['pos', 'owner-sample'].includes(i.priceSource)) throw new Error(`menu "${i.name}": priceSource must be "pos" or "owner-sample"`);
+      if (Number.isInteger(i.price) && i.priceSource === undefined) throw new Error(`menu "${i.name}": a price needs its priceSource ("pos" or "owner-sample")`);
+    }
+  }
+
   // What the forms send must fit the endpoint's limits whatever the visitor types.
   for (const ev of d.events.items) {
     if ((ev.date ?? null) !== null && !realDate(ev.date)) throw new Error(`events.items "${ev.id}": date must be null or a real YYYY-MM-DD`);
