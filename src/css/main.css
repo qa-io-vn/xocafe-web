@@ -510,7 +510,7 @@ button {
   font-size: 2.375rem;
 }
 .answer--xl .answer__say {
-  margin-top: 0;
+  margin-top: 0.14em; /* room for the call's descenders above the answer's marks (gọi over Xô) */
   white-space: nowrap;
 }
 .page-home .eyebrow,
