@@ -60,7 +60,13 @@ test.describe('Screenshots', () => {
     await page.goto('dat-ban.html');
     await page.locator('#booking-name').fill('Lan');
     await page.locator('#booking-phone').fill('0912345678');
-    await page.locator('#booking-date').fill('2026-12-05');
+    // tomorrow in the browser's own calendar: the form refuses a past day, and today may be too close to closing time
+    const tomorrow = await page.evaluate(() => {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    });
+    await page.locator('#booking-date').fill(tomorrow);
     await page.locator('#booking-time').fill('19:30');
     await page.locator('#booking-guests').fill('4');
     await page.getByRole('button', { name: 'Gửi yêu cầu giữ chỗ' }).click();
