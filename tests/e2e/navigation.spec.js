@@ -83,20 +83,21 @@ test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, 
   });
 
   // Today the shop takes delivery orders by Zalo chat; the customer Mini App takes no orders yet, so nothing links to it.
-  // Decision table per page: the header's order button says "Đặt giao qua Zalo" and, while zalo.chatUrl is empty,
-  // leads to the home page's delivery band in the same tab; no page promises ordering by QR at the table.
+  // Decision table per page: the header's order button says "Đặt giao qua Zalo" and opens the shop's Zalo chat
+  // (zalo.chatUrl) in a new tab; no page promises ordering by QR at the table.
   test('order buttons lead to delivery by Zalo chat, never to the Mini App, on every page', async ({ page }) => {
     for (const p of PAGES) {
       await page.goto(p.file);
       await expect(page.locator('a[href*="zalo.me/s/"]'), p.file).toHaveCount(0);
       const cta = page.locator('.site-header .nav > a.btn');
       await expect(cta, p.file).toHaveText('Đặt giao qua Zalo');
-      await expect(cta, p.file).toHaveAttribute('href', 'index.html#dat-giao');
-      expect(await cta.getAttribute('target'), p.file).toBeNull();
+      await expect(cta, p.file).toHaveAttribute('href', 'https://zalo.me/0393062124');
+      await expect(cta, p.file).toHaveAttribute('target', '_blank');
+      await expect(cta, p.file).toHaveAttribute('rel', 'noopener noreferrer');
       await expect(page.locator('main'), p.file).not.toContainText('Mở ứng dụng gọi món');
       await expect(page.locator('main'), p.file).not.toContainText('Quét QR trên bàn');
     }
-    // the button's target lands on the delivery band
+    // the home page's delivery band is still reachable by its anchor
     await page.goto('index.html#dat-giao');
     await expect(page.locator('#dat-giao')).toBeInViewport();
   });

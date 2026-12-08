@@ -64,9 +64,13 @@ test.describe('Booking form: happy path and "no data leaves the browser"', () =>
       'Ghi chú: Sinh nhật, cần ổ cắm',
     ]);
 
-    // no link to the customer Mini App (it takes no requests); the send-by-Zalo button appears once the shop's chat
-    // link (zalo.chatUrl) is set, until then the summary is copied
-    await expect(confirm.locator('a[href^="https://zalo.me"]')).toHaveCount(0);
+    // no link to the customer Mini App (it takes no requests); the send-by-Zalo button opens the shop's chat
+    // (zalo.chatUrl) in a new tab, and the summary can still be copied
+    await expect(confirm.locator('a[href*="zalo.me/s/"]')).toHaveCount(0);
+    const zalo = confirm.locator('a[data-confirm-zalo]');
+    await expect(zalo).toHaveText('Gửi qua Zalo');
+    await expect(zalo).toHaveAttribute('href', 'https://zalo.me/0393062124');
+    await expect(zalo).toHaveAttribute('target', '_blank');
     await expect(confirm.getByRole('button', { name: 'Sao chép nội dung' })).toBeVisible();
 
     await page.waitForTimeout(400);

@@ -13,7 +13,7 @@ import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
 
 // Today the shop takes delivery orders by Zalo chat; ordering at the table through Zalo or the website is not open.
 // Until data/site.json zalo.chatUrl holds the shop's chat link, the order buttons lead to the home page's delivery band.
-const CHAT = 'index.html#dat-giao';
+const CHAT = 'https://zalo.me/0393062124'; // the shop's Zalo chat (its public number on Google Maps)
 // the shop's own place on Google Maps (contact.mapsLink), not a search by address
 const MAPS_LINK = 'https://maps.app.goo.gl/aqVENQcqgBxXPbZB8';
 const loaded = (img) => img.evaluate((i) => i.complete && i.naturalWidth > 0);
@@ -44,9 +44,10 @@ test.describe('Hero: the call and the answer', () => {
     await expect(hero.locator('.hero__lead')).toHaveText('Tìm là thấy em, gọi là có món. Ghé vào, ngồi xuống, có em lo từ ly đầu tiên tới lúc về.');
     const buttons = hero.locator('.hero__actions a');
     await expect(buttons).toHaveText(['Đặt giao qua Zalo', 'Chỉ đường tới Xô']);
-    // the delivery button stays on the site (same tab) while the shop's chat link is not set
+    // the delivery button opens the shop's Zalo chat in a new tab
     await expect(buttons.nth(0)).toHaveAttribute('href', CHAT);
-    expect(await buttons.nth(0).getAttribute('target')).toBeNull();
+    await expect(buttons.nth(0)).toHaveAttribute('target', '_blank');
+    await expect(buttons.nth(0)).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(buttons.nth(1)).toHaveAttribute('href', MAPS_LINK);
     await expect(buttons.nth(1)).toHaveAttribute('target', '_blank');
     await expect(buttons.nth(1)).toHaveAttribute('rel', 'noopener noreferrer');
@@ -100,10 +101,15 @@ test.describe('Sections in the order of the design', () => {
     await expect(band.locator('h2')).toContainText('Món của bạn đây.');
     await expect(band.locator('h2')).toContainText('Nhắn Zalo, em mang tới.');
     await expect(band.locator('p.lead')).toHaveText('Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.');
-    // while the shop's chat link and QR are not set: the Zalo account's name, no button that leads nowhere, no
-    // place-holder box (Em Ngơ stands where the QR goes)
-    await expect(band.locator('.qr-band__chat')).toHaveText('Zalo: Xô Đây');
-    await expect(band.getByRole('link')).toHaveCount(0);
+    // the shop's chat link is set: one button opens the chat in a new tab; the QR is not set, so no place-holder box
+    // (Em Ngơ stands where the QR goes)
+    await expect(band.locator('.qr-band__chat')).toHaveCount(0);
+    const chat = band.getByRole('link');
+    await expect(chat).toHaveCount(1);
+    await expect(chat).toHaveText('Nhắn Xô đặt giao');
+    await expect(chat).toHaveAttribute('href', CHAT);
+    await expect(chat).toHaveAttribute('target', '_blank');
+    await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(band.locator('.qr-box')).toHaveCount(0);
     await expect(band.locator('img.qr-band__mascot')).toHaveAttribute('src', 'assets/art/em-ngo.svg');
     expect(await band.innerText()).not.toMatch(/\[/);

@@ -174,9 +174,12 @@ test.describe('integration: what the owner fills in shows up', () => {
 });
 
 test.describe('Committed data: hidden until the owner gives it', () => {
-  test('no phone line, no parking line, no team cards, no pay lines, no house note with the offer', async ({ page }) => {
+  test('the shop\'s public phone and Zalo; no parking line, no team cards, no pay lines, no house note with the offer', async ({ page }) => {
     await page.goto('index.html');
-    await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+    // the number on the shop's Google Maps listing: one tap-to-call link in the footer, and the Zalo line names it
+    await expect(page.locator('a[href^="tel:"]')).toHaveCount(1);
+    await expect(page.locator('.site-footer a[href="tel:0393062124"]')).toHaveText('0393 062 124');
+    await expect(page.locator('.site-footer')).toContainText('Zalo: 0393 062 124');
     await expect(page.locator('section.visit .info-line')).toHaveText(['Mở cửa 07:00–23:00 mỗi ngày', 'Wi-Fi miễn phí, ổ cắm điện']);
     await page.goto('thuc-don.html');
     await expect(page.locator('.house .pill')).toHaveCount(0);

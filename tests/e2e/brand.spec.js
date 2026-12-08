@@ -86,7 +86,6 @@ test.describe('The name where people and crawlers read it', () => {
       }
       // the legal line carries the name, with both capitals
       await expect(page.locator('.footer__copy')).toHaveText(`© ${NAME} · Ecopark`);
-      await expect(page.locator('.site-footer')).toContainText(`Zalo: ${NAME}`);
       // the page config that the script reads
       const cfg = JSON.parse(await page.locator('#xo-config').textContent());
       expect(cfg.shopName).toBe(NAME);
@@ -268,6 +267,7 @@ test.describe('Structured data (schema.org) for crawlers', () => {
       image: `${BASE_URL}assets/og.png`,
       address: { '@type': 'PostalAddress', streetAddress: '93 Marina, Ecopark', addressLocality: 'Văn Giang, Hưng Yên', addressCountry: 'VN' },
       openingHours: 'Mo-Su 07:00-23:00',
+      telephone: '0393062124',
       hasMap: d.contact.mapsLink,
     });
     for (const p of ALL.filter((x) => x.file !== 'index.html')) {

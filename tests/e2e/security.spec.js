@@ -104,8 +104,12 @@ test.describe('Security of the built site (static checks on dist/)', () => {
   test('data/site.json contains no personal data other than the public shop address', async () => {
     const text = await readFile(path.join(root, 'data', 'site.json'), 'utf8');
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/); // no e-mail addresses
-    expect(text).not.toMatch(/\b0\d{9}\b/); // no real phone numbers
     const data = JSON.parse(text);
+    // no phone number other than the shop's own, which its Google Maps listing publishes (contact.phone, zalo.chatUrl)
+    const shop = data.contact.phone.replace(/\D/g, '');
+    expect(shop).toMatch(/^0\d{9}$/);
+    expect(text.replaceAll(shop, '')).not.toMatch(/\b0\d{9}\b/);
+    expect(text.replace(/0\d{2} \d{3} \d{3}/g, (m) => (m.replace(/\D/g, '') === shop ? '' : m))).not.toMatch(/0\d{2} \d{3} \d{3}/);
     expect(data.forms.endpoint).toBeNull(); // the forms stay copy-to-Zalo until both are set on purpose
     expect(data.forms.store).toBeNull();
   });
