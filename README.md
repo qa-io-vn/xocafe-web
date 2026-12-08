@@ -149,6 +149,17 @@ What the visitor sees (never a raw code; the summary and the Zalo buttons stay i
 | any other 4xx/5xx, or an unexpected answer | "Em chưa nhận được yêu cầu này qua web…" + copy to Zalo |
 | network error, a blocked request, or no answer within 15 s | "Em chưa gửi được yêu cầu này…" + copy to Zalo |
 
+## The ordering page (`dat-mon/`)
+
+`https://xoday.vn/dat-mon/` is the shop's web delivery ordering page: a single-page app built elsewhere (the shared ordering code with the brand's private settings, by `system/build.mjs` in the brand repository) and committed here **prebuilt** in `prebuilt/dat-mon/`. This repository never builds it and never edits it.
+
+- `pnpm build` checks the folder and copies it into `dist/dat-mon/` byte for byte (`scripts/dat-mon.mjs`). No folder, no page: the site builds as before.
+- The checks stop the build (so the Pages workflow publishes nothing) when the page has no `index.html`, no strict Content-Security-Policy of its own (`default-src 'none'`, `script-src 'self'`, `connect-src` naming https origins only), no `robots noindex`, anything that looks secret (secret keys, private keys, JWTs, tokens), the earlier name, or a file type a built page does not hold. The page's publishable key is public by design.
+- The page keeps its own CSP, so the site's CSP rules (`security.spec.js`) apply to the site's pages only; the link check (`check-links.mjs`) leaves `dat-mon/` out of the page count, the sitemap comparison and the orphan check. The page is not in the sitemap.
+- To replace it: build in the brand repository with `node system/build.mjs dat-mon --to-website` (it writes `prebuilt/dat-mon/` here), then `pnpm test` and commit. A push to `main` publishes it.
+- Local test builds talk to a local stack over http and are refused here unless `DAT_MON_ALLOW_LOOPBACK=1`; `DAT_MON_DIR` points the build at another folder. Both are for tests only.
+- `.gitattributes` keeps `prebuilt/**` byte for byte (no line-ending changes).
+
 ## Develop and preview locally
 
 Needs Node 20+ and pnpm 9.
@@ -206,6 +217,7 @@ What is covered (designed with ISTQB techniques):
 - **Home page** (`home.spec.js`): the hero's call and answer with their fonts, buttons and hours line; the sections in the design's order; the best sellers (a decision table for description and price, an empty list, what the build refuses); the find-us section and its links; 1280 and 360 px layouts with the order button within thumb reach; the brand's colour rules.
 - **Menu and booking openings** (`heroes.spec.js`): the customer's call and the answer with their fonts at 1280 and 360 px; the menu's three houses, nine dishes, chips and search as before; the booking form's fields, limits and submit button as before; the two-column and one-column layouts.
 - **Performance**: under 300 kB per page without fonts on a 1x screen (the home page under 420 kB on a sharp phone, which gets the `-2x` drawings), JavaScript under 30 kB, lazy images.
+- **The ordering page** (`dat-mon.spec.js`): the guard's equivalence classes (a clean build shipped byte for byte; a local build refused without the switch; http, other loopback and wildcard origins, a missing or loose CSP, no noindex, each kind of secret, the earlier name, a script, map or dot file, no `index.html`; a publishable key allowed), the build stopping with the reasons and leaving the page out of the sitemap; when a page is shipped: byte-identical to `prebuilt/dat-mon/`, https origins only, and in the browser it runs and reaches only the hosts its CSP names.
 - **Screenshots**: full pages at 1440 and 390 px are written to `test-results/screens/` (git-ignored) to compare with the design.
 
 The tests serve Google Fonts from `tests/fixtures/fonts/` (downloaded once with `pnpm fonts:fixtures`), so they run offline and always use the real brand fonts.

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { layout } from '../src/templates/layout.mjs';
 import { PAGES, notFound, bookingAreas } from '../src/templates/pages.mjs';
 import { FORM_LIMITS, NOTE_SEP, aboutMax } from '../src/templates/lib.mjs';
+import { shipDatMon } from './dat-mon.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // SITE_DATA and DIST_DIR are only for tests; normal builds read data/site.json and write dist/.
@@ -103,6 +104,9 @@ await writeFile(
   ),
 );
 
+// the web ordering page (prebuilt/dat-mon/ -> dat-mon/), checked and copied untouched; never in the sitemap
+const orderingFiles = await shipDatMon(dist);
+
 // sitemap + robots (absolute URLs come from site.baseUrl)
 const base = data.site.baseUrl;
 const urls = PAGES.map((p) => base + (p.file === 'index.html' ? '' : p.file));
@@ -112,4 +116,4 @@ await writeFile(
 );
 await writeFile(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`);
 
-console.log(`Built ${PAGES.length + 1} pages into ${path.relative(root, dist) || '.'}/`);
+console.log(`Built ${PAGES.length + 1} pages into ${path.relative(root, dist) || '.'}/${orderingFiles ? ` and the ordering page (${orderingFiles} files) into dat-mon/` : ''}`);

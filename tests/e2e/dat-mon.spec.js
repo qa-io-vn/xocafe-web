@@ -1,0 +1,213 @@
+import { readFile, mkdtemp, mkdir, rm, writeFile, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { test, expect } from '@playwright/test';
+import { DAT_MON_SOURCE, cspOf, datMonProblems, filesOf, root, shipDatMon } from '../../scripts/dat-mon.mjs';
+
+/*
+ * The web delivery ordering page at <site>/dat-mon/ (scripts/dat-mon.mjs): a single-page app built elsewhere and
+ * committed prebuilt in prebuilt/dat-mon/, which the site's build checks and copies into dist/dat-mon/ untouched.
+ * ISTQB techniques:
+ * - equivalence partitions of a prebuilt folder (a clean build; a local test build; one with a secret, the earlier
+ *   name, no CSP, a loose CSP, no noindex, a file type a build does not hold; no folder at all) and of the switches
+ *   (DAT_MON_DIR, DAT_MON_ALLOW_LOOPBACK);
+ * - a decision table of the build: folder present or not x checks pass or not -> shipped, refused or left out;
+ * - security tests: nothing secret and only https origins in a page the Pages workflow could publish, the page is
+ *   copied byte for byte (no template touches it), it is not indexed and not in the sitemap, and in the browser it
+ *   talks to the site and the ordering system only.
+ * The page's own behaviour (ordering, refusals, the counter) is tested where it is built, against a local stack.
+ */
+
+const dist = path.join(root, 'dist');
+/** The folder the build shipped (the same rule as shipDatMon): DAT_MON_DIR for a local run, else prebuilt/dat-mon/. */
+const SOURCE = path.resolve(process.env.DAT_MON_DIR || DAT_MON_SOURCE);
+const exists = (p) => stat(p).then(() => true, () => false);
+
+const CLEAN_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://abcdefghij.supabase.co";
+const page = ({ csp = CLEAN_CSP, robots = true, body = '' } = {}) =>
+  `<!doctype html><html lang="vi"><head><meta charset="utf-8">` +
+  (csp === null ? '' : `<meta http-equiv="Content-Security-Policy" content="${csp.replaceAll("'", '&#39;')}">`) +
+  (robots ? '<meta name="robots" content="noindex">' : '') +
+  `<script type="module" src="./assets/app.js"></script></head><body><div id="root"></div>${body}</body></html>`;
+
+/** A prebuilt folder in a temporary place: index.html, a script, and any extra files. */
+async function folder(tmp, name, { html = page(), script = 'console.log("đặt món")', extra = {} } = {}) {
+  const dir = path.join(tmp, name);
+  await mkdir(path.join(dir, 'assets'), { recursive: true });
+  if (html !== null) await writeFile(path.join(dir, 'index.html'), html);
+  await writeFile(path.join(dir, 'assets', 'app.js'), script);
+  for (const [f, text] of Object.entries(extra)) {
+    await mkdir(path.dirname(path.join(dir, f)), { recursive: true });
+    await writeFile(path.join(dir, f), text);
+  }
+  return dir;
+}
+
+test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
+  let tmp;
+  test.beforeAll(async () => {
+    tmp = await mkdtemp(path.join(tmpdir(), 'xoday-dat-mon-'));
+  });
+  test.afterAll(async () => {
+    await rm(tmp, { recursive: true, force: true });
+  });
+
+  test('a clean build is shipped byte for byte into dat-mon/', async () => {
+    const dir = await folder(tmp, 'clean', { extra: { 'assets/app.css': 'body{margin:0}', 'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' } });
+    expect(await datMonProblems(dir)).toEqual([]);
+    const out = path.join(tmp, 'clean-dist');
+    expect(await shipDatMon(out, { DAT_MON_DIR: dir })).toBe(4);
+    for (const f of await filesOf(dir)) expect((await readFile(path.join(out, 'dat-mon', f))).equals(await readFile(path.join(dir, f))), f).toBe(true);
+  });
+
+  test('a local test build (CSP to 127.0.0.1 or localhost) is refused, and let through only with DAT_MON_ALLOW_LOOPBACK=1', async () => {
+    for (const [index, host] of ['http://127.0.0.1:54321', 'http://localhost:56621'].entries()) {
+      const dir = await folder(tmp, `local-${index}`, { html: page({ csp: `default-src 'none'; script-src 'self'; connect-src ${host}` }) });
+      const problems = await datMonProblems(dir);
+      expect(problems.join('\n')).toContain(`connect-src ${host} is not an https origin (a local test build)`);
+      expect(await datMonProblems(dir, { allowLoopback: true })).toEqual([]);
+      await expect(shipDatMon(path.join(tmp, 'local-dist'), { DAT_MON_DIR: dir })).rejects.toThrow(/cannot be shipped/);
+      expect(await shipDatMon(path.join(tmp, 'local-dist'), { DAT_MON_DIR: dir, DAT_MON_ALLOW_LOOPBACK: '1' })).toBe(2);
+    }
+  });
+
+  test('connect-src: http, another loopback address, an empty list and a wildcard are refused', async () => {
+    const cases = [
+      ['http://abcdefghij.supabase.co', /not an https origin/],
+      ['http://10.0.0.5:54321', /not an https origin/],
+      ['https://*.supabase.co', /not an https origin/],
+    ];
+    for (const [index, [origin, why]] of cases.entries()) {
+      const dir = await folder(tmp, `connect-${index}`, { html: page({ csp: `default-src 'none'; script-src 'self'; connect-src ${origin}` }) });
+      expect((await datMonProblems(dir, { allowLoopback: true })).join('\n'), origin).toMatch(why);
+    }
+    const none = await folder(tmp, 'connect-none', { html: page({ csp: "default-src 'none'; script-src 'self'" }) });
+    expect((await datMonProblems(none)).join('\n')).toContain('connect-src names no ordering system');
+  });
+
+  test('a missing or loose CSP is refused: none at all, default-src not none, inline or eval scripts, any host', async () => {
+    const cases = [
+      [null, 'no Content-Security-Policy meta'],
+      ["default-src 'self'; script-src 'self'; connect-src https://a.supabase.co", "default-src is not 'none'"],
+      ["default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src https://a.supabase.co", "script-src is not 'self'"],
+      ["default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://a.supabase.co", 'allows inline code or any host'],
+      ["default-src 'none'; script-src 'self'; img-src *; connect-src https://a.supabase.co", 'allows inline code or any host'],
+    ];
+    for (const [index, [csp, why]] of cases.entries()) {
+      const dir = await folder(tmp, `csp-${index}`, { html: page({ csp }) });
+      expect((await datMonProblems(dir)).join('\n'), String(csp)).toContain(why);
+    }
+  });
+
+  test('a page that may be indexed is refused (robots noindex is required)', async () => {
+    const dir = await folder(tmp, 'indexed', { html: page({ robots: false }) });
+    expect(await datMonProblems(dir)).toEqual(['index.html: no robots noindex meta']);
+  });
+
+  test('anything that looks secret is refused, in the page or in any script', async () => {
+    const secrets = [
+      'sb_secret_' + 'x'.repeat(30),
+      'const r="service_role"',
+      'SUPABASE_SECRET_KEYS',
+      ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+      ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJyb2xlIjoiYW5vbiIsImlzcyI6InRlc3QifQ', 'c2lnbmF0dXJlLXRlc3Q'].join('.'),
+      'AKIA' + 'A'.repeat(16),
+      'ghp_' + 'a'.repeat(36),
+      'github_pat_' + 'a'.repeat(40),
+    ];
+    for (const [index, secret] of secrets.entries()) {
+      const dir = await folder(tmp, `secret-${index}`, { script: `const k=${JSON.stringify(secret)};` });
+      expect((await datMonProblems(dir)).join('\n'), `secret class ${index}`).toMatch(/assets\/app\.js: looks secret/);
+    }
+    // a publishable key is public by design: the page needs it to talk to the ordering system
+    const publishable = await folder(tmp, 'publishable', { script: `const k="sb_publishable_${'a'.repeat(30)}";` });
+    expect(await datMonProblems(publishable)).toEqual([]);
+  });
+
+  test('the earlier name is refused in any spelling of its case, in the page or a script', async () => {
+    // the name is put together here, so a search of the sources for it finds the guard and the site test only
+    const earlier = ['Xo', 'fa'].join('');
+    for (const [index, text] of [earlier, earlier.toUpperCase(), `${earlier.toLowerCase()}-web`].entries()) {
+      const dir = await folder(tmp, `name-${index}`, { script: `document.title=${JSON.stringify(text)};` });
+      expect(await datMonProblems(dir)).toEqual(['assets/app.js: holds the earlier name']);
+    }
+  });
+
+  test('only the file types a built page holds: a shell script, a map file or a dotfile is refused', async () => {
+    for (const [index, f] of ['deploy.sh', 'assets/app.js.map', '.env'].entries()) {
+      const dir = await folder(tmp, `type-${index}`, { extra: { [f]: 'x' } });
+      expect(await datMonProblems(dir), f).toEqual([`${f}: a file type a built page does not hold`]);
+    }
+  });
+
+  test('no index.html: the folder is not a page; DAT_MON_DIR naming such a folder is an error', async () => {
+    const dir = await folder(tmp, 'no-index', { html: null });
+    expect(await datMonProblems(dir)).toEqual(['the ordering page has no index.html']);
+    await expect(shipDatMon(path.join(tmp, 'no-index-dist'), { DAT_MON_DIR: dir })).rejects.toThrow(/holds no index\.html/);
+    expect(await datMonProblems(path.join(tmp, 'nowhere'))).toEqual([`${path.join(tmp, 'nowhere')} cannot be read`]);
+  });
+
+  test('the site build: a bad page stops it with the reasons; a clean one is shipped and left out of the sitemap', async () => {
+    const build = (env, out) =>
+      spawnSync(process.execPath, [path.join(root, 'scripts', 'build.mjs')], { env: { ...process.env, DAT_MON_ALLOW_LOOPBACK: '', ...env, DIST_DIR: out }, encoding: 'utf8' });
+    const bad = await folder(tmp, 'build-bad', { script: `const n="${['Xo', 'fa'].join('')}";` });
+    const refused = build({ DAT_MON_DIR: bad }, path.join(tmp, 'build-bad-dist'));
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain('cannot be shipped');
+    expect(refused.stderr).toContain('holds the earlier name');
+
+    const good = await folder(tmp, 'build-good');
+    const out = path.join(tmp, 'build-good-dist');
+    const shipped = build({ DAT_MON_DIR: good }, out);
+    expect(shipped.status, shipped.stderr).toBe(0);
+    expect(shipped.stdout).toContain('the ordering page (2 files) into dat-mon/');
+    expect(await readFile(path.join(out, 'dat-mon', 'index.html'), 'utf8')).toBe(page());
+    expect(await readFile(path.join(out, 'sitemap.xml'), 'utf8')).not.toContain('dat-mon');
+  });
+});
+
+test.describe('The ordering page as the site ships it (dist/dat-mon/)', () => {
+  test('no prebuilt page: nothing at dat-mon/; a prebuilt page: copied byte for byte', async () => {
+    const shipped = await exists(path.join(dist, 'dat-mon'));
+    const present = await exists(path.join(SOURCE, 'index.html'));
+    expect(shipped).toBe(present);
+    if (!present) return;
+    const files = await filesOf(SOURCE);
+    expect(await filesOf(path.join(dist, 'dat-mon'))).toEqual(files);
+    for (const f of files) expect((await readFile(path.join(dist, 'dat-mon', f))).equals(await readFile(path.join(SOURCE, f))), f).toBe(true);
+  });
+
+  test('the shipped page: https origins only, not indexed, not in the sitemap, nothing secret', async () => {
+    test.skip(!(await exists(path.join(dist, 'dat-mon', 'index.html'))), 'no ordering page in this build');
+    const html = await readFile(path.join(dist, 'dat-mon', 'index.html'), 'utf8');
+    const csp = cspOf(html);
+    expect(csp['default-src']).toEqual(["'none'"]);
+    expect(csp['script-src']).toEqual(["'self'"]);
+    const loopback = process.env.DAT_MON_ALLOW_LOOPBACK === '1';
+    for (const origin of csp['connect-src']) expect(origin).toMatch(loopback ? /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost):)/ : /^https:\/\//);
+    expect(html).toContain('<meta name="robots" content="noindex"');
+    expect(await readFile(path.join(dist, 'sitemap.xml'), 'utf8')).not.toContain('dat-mon');
+    expect(await datMonProblems(path.join(dist, 'dat-mon'), { allowLoopback: loopback })).toEqual([]);
+  });
+
+  test('in the browser the page runs its own scripts and reaches the ordering system only', async ({ page: tab, context }) => {
+    test.skip(!(await exists(path.join(dist, 'dat-mon', 'index.html'))), 'no ordering page in this build');
+    const csp = cspOf(await readFile(path.join(dist, 'dat-mon', 'index.html'), 'utf8'));
+    const ordering = new Set(csp['connect-src'].map((o) => new URL(o).host));
+    const hosts = new Set();
+    // the ordering system is never called from the site's tests: its requests are counted and refused here
+    await context.route((url) => url.hostname !== 'localhost', (route) => {
+      hosts.add(new URL(route.request().url()).host);
+      return route.abort();
+    });
+    const errors = [];
+    tab.on('pageerror', (e) => errors.push(e.message));
+    const response = await tab.goto('dat-mon/');
+    expect(response.status()).toBe(200);
+    await expect(tab.locator('#root > *').first()).toBeAttached();
+    await tab.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+    for (const host of hosts) expect(ordering.has(host), host).toBe(true);
+  });
+});

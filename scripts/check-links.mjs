@@ -64,7 +64,12 @@ async function check(ref, fromFile, what) {
 
 const files = (await readdir(dist, { recursive: true })).map((f) => f.split(path.sep).join('/'));
 const htmlFiles = files.filter((f) => f.endsWith('.html'));
-if (htmlFiles.length < 9) problems.push(`expected at least 9 html pages, found ${htmlFiles.length}`);
+// The web ordering page (dat-mon/, scripts/dat-mon.mjs) is a single-page app built elsewhere: its own index.html is
+// checked like a page (every reference resolves), but it is not a page of the site (no sitemap entry), and the files
+// its scripts load at run time are referenced from code, not from HTML or CSS, so the orphan rule does not apply there.
+const ORDERING = 'dat-mon/';
+const sitePages = htmlFiles.filter((f) => !f.startsWith(ORDERING));
+if (sitePages.length < 9) problems.push(`expected at least 9 html pages, found ${sitePages.length}`);
 
 for (const f of htmlFiles) {
   const file = path.join(dist, f);
@@ -103,7 +108,7 @@ for (const f of files.filter((x) => x.endsWith('.css'))) {
 const sm = await readFile(path.join(dist, 'sitemap.xml'), 'utf8');
 const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 for (const l of locs) await check(l, path.join(dist, 'sitemap.xml'), 'sitemap loc');
-const pages = htmlFiles.filter((f) => f !== '404.html');
+const pages = sitePages.filter((f) => f !== '404.html');
 if (locs.length !== pages.length) problems.push(`sitemap lists ${locs.length} urls but there are ${pages.length} indexable pages`);
 
 // robots
@@ -123,7 +128,7 @@ for (const f of files.filter((x) => x.endsWith('.css'))) {
 }
 const ignore = new Set(['sitemap.xml', 'robots.txt', '.nojekyll', '404.html']);
 for (const f of files) {
-  if (ignore.has(f) || f.endsWith('/') || !path.extname(f)) continue;
+  if (ignore.has(f) || f.endsWith('/') || !path.extname(f) || f.startsWith(ORDERING)) continue;
   if (!referenced.has(f) && !htmlFiles.includes(f)) problems.push(`orphan file never referenced: ${f}`);
 }
 
@@ -132,4 +137,4 @@ if (problems.length) {
   for (const p of problems) console.error(' - ' + p);
   process.exit(1);
 }
-console.log(`Link check OK: ${htmlFiles.length} pages, ${checked} references resolved, no orphans.`);
+console.log(`Link check OK: ${sitePages.length} pages${htmlFiles.length > sitePages.length ? ' and the ordering page' : ''}, ${checked} references resolved, no orphans.`);
