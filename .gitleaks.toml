@@ -1,0 +1,18 @@
+title = "Xô Đây website gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# The prebuilt ordering page (prebuilt/dat-mon/, see scripts/dat-mon.mjs) carries the Supabase PUBLISHABLE key of its
+# system: a public key by design, sent to every visitor's browser (row level security guards the data). Only that key
+# shape, only in the page's built scripts. A secret key (sb_secret_...) or anything else still fails the scan.
+[[allowlists]]
+description = "The public Supabase publishable key inside the prebuilt ordering page"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+	'''^prebuilt/dat-mon/assets/[^/]+\.js$''',
+]
+regexes = [
+	'''^sb_publishable_[A-Za-z0-9_-]+$''',
+]
