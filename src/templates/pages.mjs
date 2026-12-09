@@ -193,7 +193,7 @@ export function home(data) {
   // counter: ordering at the table (by QR, Zalo or the website) is not open.
   const chatOrName = data.zalo.chatUrl ? null : `<p class="qr-band__chat">Zalo: ${esc(data.zalo.accountName)}</p>`;
   const delivery = web
-    ? `<h2 class="h2" id="qr-title">Món của bạn đây.<span class="qr-band__then">Đặt trên web, em mang tới.</span></h2>
+    ? `<h2 class="h2" id="qr-title">Món của bạn đây.<span class="qr-band__then">Đặt trên web, <span class="qr-band__keep">em mang tới.</span></span></h2>
       <p class="lead">Bạn chọn món và chỗ giao ngay trên web, nhận món rồi mới trả tiền. Các em giao trong Ecopark. Quen nhắn Zalo thì bạn cứ nhắn Xô nhé. Ở quán thì bạn gọi món ở quầy như mọi khi.</p>
       <div class="qr-band__actions">
         ${webOrder(data, 'Đặt giao', 'btn btn--butter')}

@@ -194,6 +194,49 @@ test.describe('Sections in the order of the design', () => {
     // contrast rule: small Kem text sits on Đất Nung đậm #B44C37, never on #C8553D
     expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(180, 76, 55)');
   });
+
+  // Decision table: a browser that wraps with text-wrap: balance, or one without it (Safari before 17.5, simulated by
+  // switching the property off on the line) x boundary values of the screen's width (phones 320, 360, 390 and 430 px,
+  // where the line takes two rows, and 480 px, where it fits on one). On a phone the line breaks after the comma,
+  // "Đặt trên web," / "em mang tới.", and never leaves "tới." alone on a row.
+  for (const balance of [true, false]) {
+    test(`the band heading keeps "em mang tới." together on a phone, ${balance ? 'with' : 'without'} text-wrap: balance`, async ({ page }) => {
+      test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+      for (const width of [320, 360, 390, 430, 480]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('index.html');
+        await ready(page);
+        const h2 = page.locator('#dat-giao h2');
+        await h2.scrollIntoViewIfNeeded();
+        const seen = await h2.evaluate((h, withBalance) => {
+          const then = h.querySelector('.qr-band__then');
+          if (!withBalance) then.style.textWrap = 'wrap'; // through the CSSOM, which the page's CSP allows
+          // the rows of the line, top to bottom, each by the words on it
+          const rows = new Map();
+          const walker = document.createTreeWalker(then, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (const word of node.textContent.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, word.index);
+              range.setEnd(node, word.index + word[0].length);
+              const top = Math.round(range.getBoundingClientRect().top);
+              rows.set(top, [...(rows.get(top) ?? []), word[0]]);
+            }
+          }
+          return {
+            wrap: getComputedStyle(then).textWrapStyle,
+            rows: [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, words]) => words.join(' ')),
+            wider: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        }, balance);
+        expect(seen.wrap, `${width} px`).toBe(balance ? 'balance' : 'auto');
+        expect(seen.rows, `${width} px`).toEqual(width >= 480 ? ['Đặt trên web, em mang tới.'] : ['Đặt trên web,', 'em mang tới.']);
+        expect(seen.wider, `${width} px: no sideways scroll`).toBeLessThanOrEqual(0);
+        // the words themselves are unchanged
+        expect(await h2.innerText(), `${width} px`).toBe('Món của bạn đây.\nĐặt trên web, em mang tới.');
+      }
+    });
+  }
 });
 
 test.describe('"Món của bạn đây": the best sellers', () => {

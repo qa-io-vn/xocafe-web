@@ -797,10 +797,15 @@ button {
   font-size: clamp(2rem, 5.2vw, 2.875rem);
   line-height: 1.05;
 }
-/* the heading's second line: a phone wraps it in two even halves, never one word alone */
+/* the heading's second line: a phone breaks it after the comma, never leaving "tới." alone. Its last three words do
+   not wrap, so this holds in a browser without text-wrap: balance too (Safari before 17.5); balance only evens out
+   what is left */
 .qr-band__then {
   display: block;
   text-wrap: balance;
+}
+.qr-band__keep {
+  white-space: nowrap;
 }
 .qr-band p.lead {
   margin-top: 12px;
