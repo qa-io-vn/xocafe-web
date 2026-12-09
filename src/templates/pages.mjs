@@ -1,4 +1,4 @@
-import { esc, icon, boss, img, zaloChat, webOrder, ordersOnWeb, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax, filled, givenParts } from './lib.mjs';
+import { esc, icon, boss, img, zaloChat, zaloWords, webOrder, ordersOnWeb, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax, filled, givenParts } from './lib.mjs';
 
 const A = 'assets/art/';
 
@@ -119,9 +119,11 @@ export function home(data) {
         ${web ? webOrder(data, 'Đặt giao') : zaloChat(data, 'Đặt giao qua Zalo')}
         <a class="btn btn--outline" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin', 'icon--terra')}<span>Chỉ đường tới Xô</span></a>
       </div>${
+        // the line says what the chat is for: on a narrow phone the two buttons stack, and it then sits under
+        // "Chỉ đường tới Xô", where a bare "Hoặc nhắn Zalo cho Xô" would read as another way to get directions
         web && data.zalo.chatUrl
           ? `
-      <p class="hero__zalo">Hoặc <a href="${esc(data.zalo.chatUrl)}" target="_blank" rel="noopener noreferrer">nhắn Zalo cho Xô</a></p>`
+      <p class="hero__zalo">Hoặc ${zaloWords(data, 'nhắn Zalo cho Xô')} để đặt giao</p>`
           : ''
       }
       <p class="hero__open">Mở cửa ${esc(c.hours)} · ${esc(String(c.wifi).split(',')[0])}</p>

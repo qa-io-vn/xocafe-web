@@ -57,7 +57,7 @@ test.describe('Hero: the call and the answer', () => {
     await expect(buttons.nth(1)).toHaveAttribute('rel', 'noopener noreferrer');
     // below the buttons a quiet line keeps the Zalo chat for regulars: one link, in a new tab
     const zalo = hero.locator('.hero__zalo');
-    await expect(zalo).toHaveText('Hoặc nhắn Zalo cho Xô');
+    await expect(zalo).toHaveText('Hoặc nhắn Zalo cho Xô để đặt giao');
     const chat = zalo.getByRole('link');
     await expect(chat).toHaveCount(1);
     await expect(chat).toHaveText('nhắn Zalo cho Xô');
