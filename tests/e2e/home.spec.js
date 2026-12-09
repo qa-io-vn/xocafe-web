@@ -369,7 +369,11 @@ test.describe('Layout: desktop 1280 and phone 360, as the designs', () => {
   test('360 px: the map keeps the pin and the "Xô đây!" bubble in view (the part of the drawing that is shown)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto('index.html');
-    const shown = await page.locator('.map img').evaluate((img) => {
+    // the map is lazy-loaded below the fold: bring it into view and let it finish loading before measuring
+    const map = page.locator('.map img');
+    await map.scrollIntoViewIfNeeded();
+    await expect.poll(() => map.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    const shown = await map.evaluate((img) => {
       const box = img.getBoundingClientRect();
       const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
       const [px] = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
