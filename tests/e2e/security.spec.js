@@ -167,8 +167,23 @@ test.describe('The tests reach no origin but their own server and the fonts', ()
     });
     await new Promise((resolve) => backEnd.listen(0, '127.0.0.1', resolve));
     const { port } = backEnd.address();
-    /** Asks for a URL as a browser tab does; "reached" when an answer came back, "refused" when the request was aborted. */
-    const ask = (url) => page.goto(url).then((r) => (r.ok() ? 'reached' : `status ${r.status()}`), () => 'refused');
+    /**
+     * Asks for a URL as a browser tab does: "reached" when an answer came back, "refused" when the request was aborted
+     * on its way (what the guard does), and any other failure by its own message, so it is never taken for a refusal.
+     * Each request gets a tab of its own: after a refused navigation a tab moves on to the browser's error page, and
+     * that move can interrupt the next navigation of the same tab.
+     */
+    const ask = async (url) => {
+      const tab = await context.newPage();
+      try {
+        const r = await tab.goto(url);
+        return r.ok() ? 'reached' : `status ${r.status()}`;
+      } catch (e) {
+        return /net::ERR_FAILED/.test(e.message) ? 'refused' : `failed otherwise: ${e.message.split('\n')[0]}`;
+      } finally {
+        await tab.close();
+      }
+    };
     try {
       // control: with no guard the back end is reached
       expect(await ask(`http://127.0.0.1:${port}/functions/v1/web-order-session`)).toBe('reached');
@@ -185,6 +200,7 @@ test.describe('The tests reach no origin but their own server and the fonts', ()
 
       // the site itself and its fonts still load: the guard leaves the test server's origin and the font fixtures alone
       expect(await ask('index.html')).toBe('reached');
+      expect((await page.goto('index.html')).ok()).toBe(true);
       expect(new URL(page.url()).origin).toBe(own.origin);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => [...document.fonts].filter((font) => font.status === 'loaded').length)).toBeGreaterThan(0);
