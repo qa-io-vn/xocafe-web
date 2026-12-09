@@ -281,7 +281,7 @@ export function menu(data) {
     <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
     ${houses}
     <div class="empty" data-empty hidden>
-      <p data-empty-text>Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc nhắn Zalo hỏi các em nhé.</p>
+      <p data-empty-text>Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc ${zaloWords(data, 'nhắn Zalo')} hỏi các em nhé.</p>
     </div>
     <div class="empty" data-merch hidden>
       <p>${esc(m.emptyMerch).replace('Quà lưu niệm', '<a href="qua-luu-niem.html">Quà lưu niệm</a>')}</p>
@@ -289,10 +289,19 @@ export function menu(data) {
     <aside class="callout" aria-labelledby="callout-title">
       ${img(`${A}em-ngo.svg`, 84, 98, '', 'callout__art')}
       ${
-        // at home: the web ordering page when this build ships it, else the Zalo chat; at the shop: the counter
+        // at home: the web ordering page when this build ships it, else the Zalo chat; at the shop: the counter. The
+        // text offers "đặt trên web hoặc nhắn Zalo", so under the web button the hero's quiet line gives the Zalo
+        // chat its link too (left out while zalo.chatUrl is empty)
         ordersOnWeb(data)
           ? `<div class="callout__body"><h2 id="callout-title">Muốn uống ở nhà? Để Xô mang tới</h2><p>Ở quán thì gọi món ở quầy; ở nhà, bạn đặt trên web hoặc nhắn Zalo là các em mang tới.</p></div>
-      ${webOrder(data, 'Đặt giao')}`
+      <div class="callout__actions">
+        ${webOrder(data, 'Đặt giao')}${
+          data.zalo.chatUrl
+            ? `
+        <p class="callout__zalo">Hoặc ${zaloWords(data, 'nhắn Zalo cho Xô')}</p>`
+            : ''
+        }
+      </div>`
           : `<div class="callout__body"><h2 id="callout-title">Muốn uống ở nhà? Nhắn Zalo cho Xô</h2><p>Ở quán thì gọi món ở quầy; ở nhà, nhắn Zalo là các em mang tới.</p></div>
       ${zaloChat(data, 'Nhắn Xô đặt giao')}`
       }

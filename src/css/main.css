@@ -579,16 +579,20 @@ button {
   padding: 0 22px;
   white-space: nowrap;
 }
-/* the Zalo chat under the order buttons: a quiet line, yet an action of its own (the only way to Zalo in the hero), so
-   its link is a 44 px tall tap target. The padding is the hit area: the text keeps its size, and the line's margins
-   give the space back, so the buttons above do not move */
-.hero__zalo {
-  margin-top: 4px;
+/* the Zalo chat under the order buttons (the hero, and the menu page's callout): a quiet line, yet an action of its
+   own (the only way to Zalo there), so its link is a 44 px tall tap target. The padding is the hit area: the text
+   keeps its size, and the line's margins give the space back, so the buttons above do not move */
+.hero__zalo,
+.callout__zalo {
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--muted);
 }
-.hero__zalo a {
+.hero__zalo {
+  margin-top: 4px;
+}
+.hero__zalo a,
+.callout__zalo a {
   display: inline-block;
   padding-block: 11px;
   color: var(--terra-deep);
@@ -596,7 +600,8 @@ button {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.hero__zalo a:hover {
+.hero__zalo a:hover,
+.callout__zalo a:hover {
   text-decoration-thickness: 2px;
 }
 .hero__open {
@@ -1211,6 +1216,13 @@ section.house:first-of-type {
 }
 .callout .btn {
   font-size: 0.9375rem;
+}
+/* the web order button and, centred under it, the quiet Zalo line (.callout__zalo, styled with the hero's line) */
+.callout__actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .page-end {
   padding-bottom: 72px;
@@ -2616,6 +2628,9 @@ section[aria-labelledby="jobs-title"] {
     align-items: flex-start;
   }
   .callout .btn {
+    width: 100%;
+  }
+  .callout__actions {
     width: 100%;
   }
   .post--feature .post__tile {

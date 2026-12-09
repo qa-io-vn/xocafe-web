@@ -101,20 +101,80 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     await expectDescriptions(dist, 'web');
   });
 
-  test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop, the web or Zalo at home', async ({ page, context }) => {
+  test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop; at home the web button and, under it, the Zalo line', async ({ page, context }) => {
     // the ordering system is never called from the site's tests: requests to other hosts are refused
     await context.route((url) => !ALLOWED_HOSTS.includes(url.hostname), (route) => route.abort());
     await page.goto('thuc-don.html');
     const callout = page.locator('aside.callout');
     await expect(callout.locator('h2')).toHaveText('Muốn uống ở nhà? Để Xô mang tới');
-    await expect(callout.locator('p')).toHaveText('Ở quán thì gọi món ở quầy; ở nhà, bạn đặt trên web hoặc nhắn Zalo là các em mang tới.');
-    const order = callout.getByRole('link');
-    await expect(order).toHaveText('Đặt giao');
+    await expect(callout.locator('.callout__body p')).toHaveText('Ở quán thì gọi món ở quầy; ở nhà, bạn đặt trên web hoặc nhắn Zalo là các em mang tới.');
+    // the text offers the web or Zalo, and the callout has a link for each: the button, and the hero's quiet line under it
+    await expect(callout.getByRole('link')).toHaveText(['Đặt giao', 'nhắn Zalo cho Xô']);
+    const order = callout.getByRole('link', { name: 'Đặt giao' });
     await expect(order).toHaveAttribute('href', 'dat-mon/');
     expect(await order.getAttribute('target')).toBeNull();
     expect((await order.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expect(callout.locator('.callout__zalo')).toHaveText('Hoặc nhắn Zalo cho Xô');
+    const chat = callout.locator('.callout__zalo').getByRole('link');
+    await expect(chat).toHaveAttribute('href', CHAT);
+    await expect(chat).toHaveAttribute('target', '_blank');
+    await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(callout.locator(`a[href="${CHAT}"]`)).toHaveCount(1);
+    // a 44 px target of its own, under the button
+    const [button, line] = [await order.boundingBox(), await chat.boundingBox()];
+    expect(line.height).toBeGreaterThanOrEqual(44);
+    expect(line.y).toBeGreaterThanOrEqual(button.y + button.height - 0.5);
+    expect(await chat.evaluate((a) => getComputedStyle(a).textDecorationLine)).toBe('underline');
     await order.click();
     await expect(page).toHaveURL(AT_ORDERING);
+  });
+
+  // Boundary value of the tap target on a 360 px phone, where the callout is one column: the button fills it and the
+  // Zalo line sits centred under it. Error guessing: the added line makes the page wider than the screen.
+  test('the menu callout on a 360 px phone: a full-width button, the Zalo link a 44 px target under it, no sideways scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto('thuc-don.html');
+    await page.evaluate(() => document.fonts.ready);
+    const callout = page.locator('aside.callout');
+    await callout.scrollIntoViewIfNeeded();
+    const [box, button, line] = await Promise.all([callout, callout.getByRole('link', { name: 'Đặt giao' }), callout.locator('.callout__zalo a')].map((l) => l.boundingBox()));
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(button.width)).toBeGreaterThanOrEqual(Math.round(box.width) - 52); // the callout's width less its padding and border
+    expect(line.height).toBeGreaterThanOrEqual(44);
+    expect(line.y).toBeGreaterThanOrEqual(button.y + button.height - 0.5);
+    expect(line.y + line.height).toBeLessThanOrEqual(box.y + box.height);
+    expect(line.x).toBeGreaterThanOrEqual(box.x);
+    expect(line.x + line.width).toBeLessThanOrEqual(box.x + box.width);
+    const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    expect(m.sw).toBeLessThanOrEqual(m.cw);
+  });
+
+  test('the menu page keeps three Zalo chat links: in its empty-search text, under the callout button and in the footer', async () => {
+    const html = await readFile(path.join(dist, 'thuc-don.html'), 'utf8');
+    expect(chatLinks(html)).toHaveLength(3);
+    expect(chatLinks(html.match(/<aside class="callout"[\s\S]*?<\/aside>/)[0])).toHaveLength(1);
+    expect(chatLinks(html.match(/<div class="empty" data-empty hidden>[\s\S]*?<\/div>/)[0])).toHaveLength(1);
+  });
+});
+
+// Equivalence partition "a search that finds no dish": the text tells the customer to message Zalo, so "nhắn Zalo" is
+// the link to the chat (the same in both builds, as the footer's line).
+test.describe("The menu's empty search", () => {
+  test('"…hoặc nhắn Zalo hỏi các em nhé": "nhắn Zalo" opens the shop\'s chat in a new tab', async ({ page, context, baseURL }) => {
+    await refuseOtherOrigins(context, baseURL);
+    await page.goto('thuc-don.html');
+    const empty = page.locator('[data-empty]');
+    await expect(empty).toBeHidden();
+    await page.getByLabel('Tìm món').fill('khong co mon nay');
+    await expect(empty).toBeVisible();
+    await expect(empty.locator('p')).toHaveText('Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc nhắn Zalo hỏi các em nhé.');
+    const chat = empty.getByRole('link');
+    await expect(chat).toHaveText('nhắn Zalo');
+    await expect(chat).toHaveAttribute('href', CHAT);
+    await expect(chat).toHaveAttribute('target', '_blank');
+    await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
+    // a link inside a sentence: told apart from the text by its underline, not by colour alone
+    expect(await chat.evaluate((a) => getComputedStyle(a).textDecorationLine)).toBe('underline');
   });
 });
 
@@ -155,7 +215,13 @@ test.describe('The order buttons in a build without the ordering page (a copy of
     const home = await readFile(path.join(b.out, 'index.html'), 'utf8');
     expect(home).toContain(`<div class="hero__actions">\n        ${zaloChat(DATA, 'Đặt giao qua Zalo')}\n`);
     expect(home).toContain(zaloChat(DATA, 'Nhắn Xô đặt giao', 'btn btn--butter', ''));
-    expect(await readFile(path.join(b.out, 'thuc-don.html'), 'utf8')).toContain(zaloChat(DATA, 'Nhắn Xô đặt giao'));
+    const menu = await readFile(path.join(b.out, 'thuc-don.html'), 'utf8');
+    expect(menu).toContain(zaloChat(DATA, 'Nhắn Xô đặt giao'));
+    // the callout's button is the Zalo chat itself here, so no second Zalo line under it; with the header's button, the
+    // empty-search text and the footer the menu page has four chat links
+    expect(menu).not.toContain('callout__zalo');
+    expect(menu).not.toContain('callout__actions');
+    expect(chatLinks(menu)).toHaveLength(4);
   });
 
   test("the home and menu descriptions keep today's Zalo wording and say nothing of the web", async () => {
