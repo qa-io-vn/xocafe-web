@@ -1,4 +1,4 @@
-import { readFile, mkdtemp, mkdir, rm, writeFile, stat } from 'node:fs/promises';
+import { cp, readFile, mkdtemp, mkdir, rm, writeFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -10,8 +10,8 @@ import { DAT_MON_SOURCE, cspOf, datMonProblems, filesOf, root, shipDatMon } from
  * committed prebuilt in prebuilt/dat-mon/, which the site's build checks and copies into dist/dat-mon/ untouched.
  * ISTQB techniques:
  * - equivalence partitions of a prebuilt folder (a clean build; a local test build; one with a secret, the earlier
- *   name, no CSP, a loose CSP, no noindex, a file type a build does not hold; no folder at all) and of the switches
- *   (DAT_MON_DIR, DAT_MON_ALLOW_LOOPBACK);
+ *   name, no CSP, a loose CSP, no noindex, a file type a build does not hold, a chunk its scripts name but the folder
+ *   lacks; no folder at all) and of the switches (DAT_MON_DIR, DAT_MON_ALLOW_LOOPBACK);
  * - a decision table of the build: folder present or not x checks pass or not -> shipped, refused or left out;
  * - security tests: nothing secret and only https origins in a page the Pages workflow could publish, the page is
  *   copied byte for byte (no template touches it), it is not indexed and not in the sitemap, and in the browser it
@@ -141,6 +141,60 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
     }
   });
 
+  // Equivalence partitions of what the page's own files name. The entry script loads a screen's chunk only when that
+  // screen is opened, so no page load and no link check shows a missing one: the guard must.
+  test('every script and style sheet the files name must be in the folder: a missing chunk is refused, wherever it is named', async () => {
+    const entry = 'const deps=["./parts-x_Y9.js"];const cart=()=>import(`./cart-screen-AbC123.js`);import(\'./menu-screen-Zz9.js\');';
+    const chunks = { 'assets/parts-x_Y9.js': 'export{}', 'assets/cart-screen-AbC123.js': 'import"./parts-x_Y9.js";', 'assets/menu-screen-Zz9.js': 'export{}' };
+    const without = (f) => Object.fromEntries(Object.entries(chunks).filter(([k]) => k !== f));
+
+    // every chunk present, named in double quotes, single quotes and a template string: shipped
+    const whole = await folder(tmp, 'chunks-whole', { script: entry, extra: chunks });
+    expect(await datMonProblems(whole)).toEqual([]);
+    expect(await shipDatMon(path.join(tmp, 'chunks-whole-dist'), { DAT_MON_DIR: whole })).toBe(5);
+
+    // a chunk the entry script names is missing, for each way a build writes the name
+    for (const [index, f] of Object.keys(chunks).entries()) {
+      if (f === 'assets/parts-x_Y9.js') continue; // named by two files: its own case below
+      const dir = await folder(tmp, `chunks-lost-${index}`, { script: entry, extra: without(f) });
+      expect(await datMonProblems(dir), f).toEqual([`assets/app.js: loads ./${path.basename(f)}, which is not in the folder`]);
+      await expect(shipDatMon(path.join(tmp, 'chunks-lost-dist'), { DAT_MON_DIR: dir }), f).rejects.toThrow(/cannot be shipped[\s\S]*which is not in the folder/);
+    }
+    // a chunk named by the entry script and by another chunk: each file that names it is reported, once
+    const shared = await folder(tmp, 'chunks-lost-shared', { script: entry, extra: without('assets/parts-x_Y9.js') });
+    expect(await datMonProblems(shared)).toEqual([
+      'assets/app.js: loads ./parts-x_Y9.js, which is not in the folder',
+      'assets/cart-screen-AbC123.js: loads ./parts-x_Y9.js, which is not in the folder',
+    ]);
+    // the document's own script (page() names ./assets/app.js) and a style sheet named by a style sheet
+    const noEntry = await folder(tmp, 'chunks-no-entry', { html: page().replace('./assets/app.js', './assets/gone.js') });
+    expect(await datMonProblems(noEntry)).toEqual(['index.html: loads ./assets/gone.js, which is not in the folder']);
+    const css = await folder(tmp, 'chunks-css', { extra: { 'assets/app.css': '@import "./tokens.css";body{margin:0}' } });
+    expect(await datMonProblems(css)).toEqual(['assets/app.css: loads ./tokens.css, which is not in the folder']);
+    // error guessing: a path that leaves the folder is never in it, even when such a file lies beside the folder
+    await writeFile(path.join(tmp, 'outside.js'), 'export{}');
+    const outside = await folder(tmp, 'chunks-outside', { script: 'import("../../outside.js")' });
+    expect(await datMonProblems(outside)).toEqual(['assets/app.js: loads ../../outside.js, which is not in the folder']);
+    // not a file the page loads: an address of another site, a word that only ends like a script
+    const plain = await folder(tmp, 'chunks-plain', { script: 'const a="https://example.test/x.js",b="node.js",c="./readme.txt";' });
+    expect(await datMonProblems(plain)).toEqual([]);
+  });
+
+  test('the committed page with one screen chunk taken out is refused (the damage no page load shows)', async () => {
+    test.skip(!(await exists(path.join(SOURCE, 'index.html'))), 'no prebuilt ordering page in this checkout');
+    const copy = path.join(tmp, 'real-without-a-chunk');
+    await cp(SOURCE, copy, { recursive: true });
+    expect(await datMonProblems(copy, { allowLoopback: process.env.DAT_MON_ALLOW_LOOPBACK === '1' })).toEqual([]);
+    // a chunk the document does not name itself: the entry script asks for it later
+    const html = await readFile(path.join(copy, 'index.html'), 'utf8');
+    const lazy = (await filesOf(copy)).find((f) => f.endsWith('.js') && !html.includes(path.basename(f)));
+    expect(lazy, 'the page has a chunk its document does not name').toBeTruthy();
+    await rm(path.join(copy, lazy));
+    const problems = await datMonProblems(copy, { allowLoopback: process.env.DAT_MON_ALLOW_LOOPBACK === '1' });
+    expect(problems.length).toBeGreaterThan(0);
+    for (const p of problems) expect(p).toContain(`loads ./${path.basename(lazy)}, which is not in the folder`);
+  });
+
   test('no index.html: the folder is not a page; DAT_MON_DIR naming such a folder is an error', async () => {
     const dir = await folder(tmp, 'no-index', { html: null });
     expect(await datMonProblems(dir)).toEqual(['the ordering page has no index.html']);
@@ -156,6 +210,14 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
     expect(refused.status).not.toBe(0);
     expect(refused.stderr).toContain('cannot be shipped');
     expect(refused.stderr).toContain('holds the earlier name');
+
+    // a page that lost a screen's chunk: the build stops, so the order buttons never lead to a page with a blank screen
+    const lost = await folder(tmp, 'build-lost-chunk', { script: 'const cart=()=>import("./cart-screen-AbC123.js");' });
+    const stopped = build({ DAT_MON_DIR: lost }, path.join(tmp, 'build-lost-chunk-dist'));
+    expect(stopped.status).not.toBe(0);
+    expect(stopped.stderr).toContain('cannot be shipped');
+    expect(stopped.stderr).toContain('assets/app.js: loads ./cart-screen-AbC123.js, which is not in the folder');
+    expect(await exists(path.join(tmp, 'build-lost-chunk-dist', 'index.html'))).toBe(false); // no page of the site was written
 
     const good = await folder(tmp, 'build-good');
     const out = path.join(tmp, 'build-good-dist');

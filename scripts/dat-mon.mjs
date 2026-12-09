@@ -2,8 +2,9 @@
 // the brand's private settings) and committed here prebuilt in prebuilt/dat-mon/. The site's build copies the folder
 // into dist/dat-mon/ byte for byte, after checking it: the folder has its own index.html with its own strict
 // Content-Security-Policy (it talks only to the ordering system over https), asks not to be indexed, holds nothing
-// that looks secret, never the earlier name, and only the file types a built page has. A build that fails a check
-// stops the site's build, so the Pages workflow never publishes it. No folder, no page: the site builds as before.
+// that looks secret, never the earlier name, only the file types a built page has, and every script and style sheet
+// its own files name. A build that fails a check stops the site's build, so the Pages workflow never publishes it.
+// No folder, no page: the site builds as before.
 //
 // DAT_MON_DIR names another folder (tests and local runs only) and DAT_MON_ALLOW_LOOPBACK=1 lets its CSP reach a local
 // stack (http://127.0.0.1 or http://localhost): a local test build, never one to publish.
@@ -30,6 +31,11 @@ export const SECRET_PATTERNS = [
   /ghp_[0-9A-Za-z]{30,}/,
   /github_pat_[0-9A-Za-z_]{30,}/,
 ];
+/**
+ * A script or style sheet named by one of the page's own files, as a build writes it: a quoted relative path
+ * ("./cart-screen-JMLAP31J.js" for a screen the entry script loads only when it is opened).
+ */
+const LOADS = /["'`](\.{1,2}\/[\w./-]+\.(?:js|css))["'`]/g;
 const HTTPS_ORIGIN = /^https:\/\/[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/;
 const LOOPBACK_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}$/;
 
@@ -82,6 +88,16 @@ export async function datMonProblems(dir, { allowLoopback = false } = {}) {
     for (const p of SECRET_PATTERNS) if (p.test(text)) problems.push(`${f}: looks secret (${p})`);
     // the owner's rule: the earlier name never reaches a customer
     if (/xofa/i.test(text)) problems.push(`${f}: holds the earlier name`);
+    // a screen's script is loaded only when the screen is opened, so a missing one shows in no page load: every
+    // script and style sheet a file names must be in the folder (a path that leaves the folder never is)
+    if (/\.(html|js|css)$/.test(f)) {
+      const missing = new Set();
+      for (const [, ref] of text.matchAll(LOADS)) {
+        const target = path.posix.normalize(path.posix.join(path.posix.dirname(f), ref));
+        if (!files.includes(target)) missing.add(ref);
+      }
+      for (const ref of missing) problems.push(`${f}: loads ${ref}, which is not in the folder`);
+    }
   }
   return problems;
 }
