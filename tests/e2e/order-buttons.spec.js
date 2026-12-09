@@ -3,20 +3,26 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
-import { root, serveBuild } from './endpoint-helpers.js';
+import { root, serveBuild, buildWith, removeBuild } from './endpoint-helpers.js';
 import { ALLOWED_HOSTS, refuseOtherOrigins } from '../fonts-route.mjs';
 import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat } from '../../src/templates/lib.mjs';
 
 /*
  * The delivery order buttons, and the build that decides them: scripts/build.mjs ships the web ordering page
  * (prebuilt/dat-mon/ -> dat-mon/) first and sets data.orderingPage only when it did. ISTQB techniques:
- * - decision table: ordering page shipped or not x place (the header of every page, the home hero, the delivery band,
- *   the menu callout) -> "Đặt giao" to dat-mon/ in the same tab (with the Zalo chat beside it on the home page), or
- *   today's Zalo chat buttons, byte for byte; and the home and menu descriptions name the web, or keep today's Zalo text;
- * - equivalence partitions of the build: the published one (dist/, with prebuilt/dat-mon/) and one with no ordering page
- *   (a copy of the sources without prebuilt/, as a clone was before the page was committed);
+ * - decision table of three conditions: ordering page shipped or not x zalo.chatUrl set or empty x place (the header
+ *   of every page, the home hero, the delivery band, the menu callout, the footer) -> "Đặt giao" to dat-mon/ in the
+ *   same tab, with a Zalo chat link beside it in the hero, the band and the callout and one in every footer; the same
+ *   web buttons with the Zalo links left out or as plain text while chatUrl is empty; or, without the page, the Zalo
+ *   chat buttons of the site before it; and the home and menu descriptions name the web, or keep the Zalo text;
+ * - equivalence partitions of the build: the published one (dist/, with prebuilt/dat-mon/), one with no ordering page
+ *   (a copy of the sources without prebuilt/, as a clone was before the page was committed) and one that ships the
+ *   page from data whose zalo.chatUrl is empty;
+ * - boundary values: the descriptions' length (160 characters; 155 and 120 for the home page's ordering sentence) and
+ *   the 44 px tap targets of the Zalo lines;
  * - error guessing: data/site.json asking for the web buttons in a build without the page, a template calling
- *   webOrder() without it, a flag that is only truthy, a label with markup;
+ *   webOrder() without it, a flag that is only truthy, a label with markup, a link with an empty address, a button
+ *   in the band that leads back to the band;
  * - security: the web button is a relative same-site link (no new tab, no rel), every Zalo link opens in a new tab with
  *   rel="noopener noreferrer", nothing links to the Mini App, and the link check passes on both builds.
  */
@@ -174,6 +180,84 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     expect(chatLinks(html)).toHaveLength(3);
     expect(chatLinks(html.match(/<aside class="callout"[\s\S]*?<\/aside>/)[0])).toHaveLength(1);
     expect(chatLinks(html.match(/<div class="empty" data-empty hidden>[\s\S]*?<\/div>/)[0])).toHaveLength(1);
+  });
+});
+
+// The decision table's third condition, in a build that ships the ordering page: zalo.chatUrl set (the describe above)
+// or empty (here; the README keeps it as a supported state). Empty -> the web buttons stay, and every Zalo link is
+// left out or becomes plain text. Error guessing: a link with an empty address (the hero's line printed anyway), a
+// "Nhắn Zalo cho Xô" button in the band that leads back to the band it sits in; the link check passes on both.
+test.describe('The order buttons in a build that ships the ordering page while zalo.chatUrl is empty', () => {
+  let b;
+  test.beforeAll(async () => {
+    b = await buildWith((d) => {
+      d.zalo.chatUrl = '';
+      return d;
+    });
+  });
+  test.afterAll(() => removeBuild(b));
+  test.beforeEach(async () => {
+    expect(b.status, b.stderr).toBe(0);
+    test.skip(!(await exists(path.join(b.dir, 'dat-mon', 'index.html'))), 'no ordering page to ship: the describe below tests the Zalo buttons of such a build');
+  });
+
+  test('every page: the header still leads to dat-mon/, no link has an empty address, nothing links to Zalo, and the link check passes', async () => {
+    const check = spawnSync(process.execPath, [path.join(root, 'scripts', 'check-links.mjs'), b.dir], { encoding: 'utf8' });
+    expect(check.status, check.stderr).toBe(0);
+    const files = await htmlOf(b.dir);
+    expect(files).toEqual([...PAGES.map((p) => p.file), '404.html'].sort());
+    for (const f of files) {
+      const html = await readFile(path.join(b.dir, f), 'utf8');
+      expect(orderLinks(navOf(html)), `${f}: the header`).toHaveLength(1);
+      expect(html, f).not.toMatch(/\shref=""/);
+      expect(html, f).not.toMatch(/<a\b[^>]*href="[^"]*zalo\.me/);
+      // the footer names the Zalo account as plain text
+      expect(footerOf(html), f).toContain(`<br>Zalo: ${DATA.zalo.accountName}<br>`);
+      expect(footerOf(html), f).not.toMatch(/<a\b[^>]*>Zalo:/);
+    }
+    const home = await readFile(path.join(b.dir, 'index.html'), 'utf8');
+    expect(home).not.toContain('hero__zalo');
+    expect(orderLinks(home)).toHaveLength(3);
+    const menu = await readFile(path.join(b.dir, 'thuc-don.html'), 'utf8');
+    expect(menu).not.toContain('callout__zalo');
+    expect(menu).toContain('<p data-empty-text>Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc nhắn Zalo hỏi các em nhé.</p>');
+  });
+
+  test('in the browser: no Zalo line in the hero; the band has "Đặt giao" beside the plain "Zalo: <number>"; the callout has the web button alone', async ({ page, context, baseURL }) => {
+    await refuseOtherOrigins(context, baseURL);
+    await serveBuild(page, b.dir);
+    await page.goto('index.html');
+    await expect(page.locator('.site-header .nav > a.btn')).toHaveText('Đặt giao');
+    await expect(page.locator('.hero__actions a')).toHaveText(['Đặt giao', 'Chỉ đường tới Xô']);
+    await expect(page.locator('.hero__zalo')).toHaveCount(0);
+    const band = page.locator('#dat-giao');
+    // one link, the web button; beside it, on the same row, the account's name as text
+    await expect(band.getByRole('link')).toHaveText(['Đặt giao']);
+    await expect(band.getByRole('link')).toHaveAttribute('href', 'dat-mon/');
+    const name = band.locator('.qr-band__actions .qr-band__chat');
+    await expect(name).toHaveText(`Zalo: ${DATA.zalo.accountName}`);
+    await expect(name.locator('a')).toHaveCount(0);
+    const [button, text] = [await band.getByRole('link').boundingBox(), await name.boundingBox()];
+    expect(text.x).toBeGreaterThanOrEqual(button.x + button.width);
+    expect(text.y).toBeGreaterThanOrEqual(button.y);
+    expect(text.y + text.height).toBeLessThanOrEqual(button.y + button.height);
+    // no button that leads back to the band it sits in, no empty address, no Zalo link anywhere on the page
+    await expect(band.locator('a[href*="#dat-giao"]')).toHaveCount(0);
+    await expect(page.locator('a[href=""]')).toHaveCount(0);
+    await expect(page.locator('a[href*="zalo.me"]')).toHaveCount(0);
+    await expect(page.locator('.site-footer')).toContainText(`Zalo: ${DATA.zalo.accountName}`);
+    await expect(page.locator('.site-footer .footer__col p a')).toHaveCount(1); // the phone number alone
+
+    await page.goto('thuc-don.html');
+    const callout = page.locator('aside.callout');
+    await expect(callout.getByRole('link')).toHaveText(['Đặt giao']);
+    await expect(callout.locator('.callout__zalo')).toHaveCount(0);
+    await page.getByLabel('Tìm món').fill('khong co mon nay');
+    await expect(page.locator('[data-empty]')).toBeVisible();
+    await expect(page.locator('[data-empty] p')).toHaveText('Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc nhắn Zalo hỏi các em nhé.');
+    await expect(page.locator('[data-empty] a')).toHaveCount(0);
+    await expect(page.locator('a[href=""]')).toHaveCount(0);
+    await expect(page.locator('a[href*="zalo.me"]')).toHaveCount(0);
   });
 });
 
