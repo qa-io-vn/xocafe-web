@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import http from 'node:http';
 import { test, expect, PAGES, BASE_URL } from './fixtures.js';
+import { refuseOtherOrigins } from '../fonts-route.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.join(root, 'dist');
@@ -146,5 +148,50 @@ test.describe('Runtime privacy', () => {
     expect(html).toContain('connect-src &#39;self&#39; https://api.example.test');
     expect(html).toContain('"endpoint":"https://api.example.test/forms"');
     await rm(tmp, { recursive: true, force: true });
+  });
+});
+
+// The guard behind "the ordering system is never called from the site's tests" (refuseOtherOrigins in
+// tests/fonts-route.mjs), tested on its own. Equivalence partitions of a request's origin: the test server's own
+// (reached), the fonts' (answered from the fixtures), another port of this machine under either loopback name (where a
+// local back end of the ordering page would listen), the test server's port under the other loopback name, and an
+// outside host: all refused. A guard by host name let the loopback ones through; the control shows the back end here
+// is reachable while no guard is set.
+test.describe('The tests reach no origin but their own server and the fonts', () => {
+  test('refuseOtherOrigins: a back end on another port of this machine is refused under localhost and under 127.0.0.1', async ({ page, context, baseURL }) => {
+    const hits = [];
+    const backEnd = http.createServer((req, res) => {
+      hits.push(`${req.method} ${req.headers.host}${req.url}`);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><title>a back end</title>');
+    });
+    await new Promise((resolve) => backEnd.listen(0, '127.0.0.1', resolve));
+    const { port } = backEnd.address();
+    /** Asks for a URL as a browser tab does; "reached" when an answer came back, "refused" when the request was aborted. */
+    const ask = (url) => page.goto(url).then((r) => (r.ok() ? 'reached' : `status ${r.status()}`), () => 'refused');
+    try {
+      // control: with no guard the back end is reached
+      expect(await ask(`http://127.0.0.1:${port}/functions/v1/web-order-session`)).toBe('reached');
+      expect(hits).toEqual([`GET 127.0.0.1:${port}/functions/v1/web-order-session`]);
+
+      const refused = await refuseOtherOrigins(context, baseURL);
+      const own = new URL(baseURL);
+      const otherName = new URL(baseURL);
+      otherName.hostname = own.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+      const others = [`http://127.0.0.1:${port}`, `http://localhost:${port}`, otherName.origin, 'https://api.example.test'];
+      for (const origin of others) expect(await ask(`${origin}/functions/v1/web-order-session`), origin).toBe('refused');
+      expect(hits, 'nothing more reached the back end').toHaveLength(1);
+      expect(refused).toEqual(others.map((origin) => `${origin}/functions/v1/web-order-session`));
+
+      // the site itself and its fonts still load: the guard leaves the test server's origin and the font fixtures alone
+      expect(await ask('index.html')).toBe('reached');
+      expect(new URL(page.url()).origin).toBe(own.origin);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => [...document.fonts].filter((font) => font.status === 'loaded').length)).toBeGreaterThan(0);
+      expect(refused).toHaveLength(others.length);
+    } finally {
+      backEnd.closeAllConnections();
+      await new Promise((resolve) => backEnd.close(resolve));
+    }
   });
 });

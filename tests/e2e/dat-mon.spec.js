@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { DAT_MON_SOURCE, cspOf, datMonProblems, filesOf, root, shipDatMon } from '../../scripts/dat-mon.mjs';
+import { refuseOtherOrigins } from '../fonts-route.mjs';
 
 /*
  * The web delivery ordering page at <site>/dat-mon/ (scripts/dat-mon.mjs): a single-page app built elsewhere and
@@ -342,16 +343,14 @@ test.describe('The ordering page as the site ships it (dist/dat-mon/)', () => {
     expect(await datMonProblems(path.join(dist, 'dat-mon'), { allowLoopback: loopback })).toEqual([]);
   });
 
-  test('in the browser the page runs its own scripts and reaches the ordering system only', async ({ page: tab, context }) => {
+  test('in the browser the page runs its own scripts and reaches the ordering system only', async ({ page: tab, context, baseURL }) => {
     test.skip(!(await exists(path.join(dist, 'dat-mon', 'index.html'))), 'no ordering page in this build');
     const csp = cspOf(await readFile(path.join(dist, 'dat-mon', 'index.html'), 'utf8'));
-    const ordering = new Set(csp['connect-src'].map((o) => new URL(o).host));
-    const hosts = new Set();
-    // the ordering system is never called from the site's tests: its requests are counted and refused here
-    await context.route((url) => url.hostname !== 'localhost', (route) => {
-      hosts.add(new URL(route.request().url()).host);
-      return route.abort();
-    });
+    const ordering = new Set(csp['connect-src'].map((o) => new URL(o).origin));
+    // the ordering system is never called from the site's tests: every request to an origin other than the test
+    // server's own is listed and refused here. By origin, not host name: a local test build talks to a back end on
+    // another port of this machine (http://localhost:<port> or http://127.0.0.1:<port>), and that is refused as well
+    const refused = await refuseOtherOrigins(context, baseURL, { fonts: false });
     const errors = [];
     tab.on('pageerror', (e) => errors.push(e.message));
     const response = await tab.goto('dat-mon/');
@@ -359,6 +358,6 @@ test.describe('The ordering page as the site ships it (dist/dat-mon/)', () => {
     await expect(tab.locator('#root > *').first()).toBeAttached();
     await tab.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
-    for (const host of hosts) expect(ordering.has(host), host).toBe(true);
+    for (const url of refused) expect(ordering.has(new URL(url).origin), url).toBe(true);
   });
 });

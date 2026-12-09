@@ -1,5 +1,5 @@
 import { test, expect, PAGES, ready, BASE_PATH, atPage, UNDER_BASE, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
-import { ALLOWED_HOSTS } from '../fonts-route.mjs';
+import { refuseOtherOrigins } from '../fonts-route.mjs';
 
 test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, () => {
   test('all internal links on every page resolve (status 200) and their #fragments exist', async ({ page, request }) => {
@@ -114,12 +114,13 @@ test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, 
     await expect(page.locator('#dat-giao')).toBeInViewport();
   });
 
-  // The ordering system is never called from the site's tests: every request to a host other than the test server and
-  // the fonts (served from fixtures) is refused here, as in dat-mon.spec.js.
+  // The ordering system is never called from the site's tests: every request to an origin other than the test server's
+  // own and the fonts' (served from fixtures) is refused here, as in dat-mon.spec.js. By origin, not by host name: a
+  // local build of the ordering page talks to a back end on another port of this machine, and that is refused too.
   for (const from of ['index.html', 'thuc-don.html', 'a/b/khong-co.html']) {
-    test(`clicking "Đặt giao" in the header of ${from} opens the ordering page in this tab`, async ({ page, context }) => {
+    test(`clicking "Đặt giao" in the header of ${from} opens the ordering page in this tab`, async ({ page, context, baseURL }) => {
       test.skip(!ORDERING_SHIPPED, 'no ordering page in this build');
-      await context.route((url) => !ALLOWED_HOSTS.includes(url.hostname), (route) => route.abort());
+      await refuseOtherOrigins(context, baseURL);
       await page.goto(from);
       const pages = context.pages().length;
       await page.locator('.site-header .nav > a.btn').click();

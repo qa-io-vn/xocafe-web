@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
 import { root, serveBuild, buildWith, removeBuild } from './endpoint-helpers.js';
-import { ALLOWED_HOSTS, refuseOtherOrigins } from '../fonts-route.mjs';
+import { refuseOtherOrigins } from '../fonts-route.mjs';
 import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat } from '../../src/templates/lib.mjs';
 
 /*
@@ -127,9 +127,10 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     await expectDescriptions(dist, 'web');
   });
 
-  test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop; at home the web button and, under it, the Zalo line', async ({ page, context }) => {
-    // the ordering system is never called from the site's tests: requests to other hosts are refused
-    await context.route((url) => !ALLOWED_HOSTS.includes(url.hostname), (route) => route.abort());
+  test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop; at home the web button and, under it, the Zalo line', async ({ page, context, baseURL }) => {
+    // the ordering system is never called from the site's tests: requests to any other origin (another port of this
+    // machine included) are refused
+    await refuseOtherOrigins(context, baseURL);
     await page.goto('thuc-don.html');
     const callout = page.locator('aside.callout');
     await expect(callout.locator('h2')).toHaveText('Muốn uống ở nhà? Để Xô mang tới');
