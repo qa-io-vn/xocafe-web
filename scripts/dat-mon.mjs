@@ -4,7 +4,8 @@
 // Content-Security-Policy (it talks only to the ordering system over https), asks not to be indexed, holds nothing
 // that looks secret, never the earlier name, only the file types a built page has, and every script and style sheet
 // its own files name. A build that fails a check stops the site's build, so the Pages workflow never publishes it.
-// No folder, no page: the site builds as before.
+// No folder (or an empty one), no page: that is how the page is taken down, and the site builds with its Zalo buttons.
+// A folder that holds files but no index.html is a damaged page, not a take-down: it stops the build too.
 //
 // DAT_MON_DIR names another folder (tests and local runs only) and DAT_MON_ALLOW_LOOPBACK=1 lets its CSP reach a local
 // stack (http://127.0.0.1 or http://localhost): a local test build, never one to publish.
@@ -104,13 +105,22 @@ export async function datMonProblems(dir, { allowLoopback = false } = {}) {
 
 /**
  * Checks the prebuilt page and copies it into <dist>/dat-mon/ untouched. Answers the number of files shipped (0: no
- * page to ship). Throws with every problem when the page may not be shipped.
+ * page to ship, which is the take-down: prebuilt/dat-mon/ is absent or empty). Throws with every problem when the
+ * page may not be shipped, and when the folder holds files but no index.html: a damaged page must not look like one
+ * taken down on purpose.
  */
 export async function shipDatMon(dist, env = process.env) {
   const source = path.resolve(env.DAT_MON_DIR || DAT_MON_SOURCE);
   const present = await stat(path.join(source, 'index.html')).then((s) => s.isFile(), () => false);
   if (!present) {
     if (env.DAT_MON_DIR) throw new Error(`DAT_MON_DIR names ${source}, which holds no index.html`);
+    const left = await filesOf(source).catch(() => []);
+    if (left.length) {
+      const where = path.relative(root, source).split(path.sep).join('/');
+      throw new Error(
+        `${where}/ holds ${left.length} ${left.length === 1 ? 'file' : 'files'} but no index.html, so it is not an ordering page: restore the whole folder (from git, or build it again in the brand repository), or delete the folder to take the ordering page down`,
+      );
+    }
     return 0;
   }
   const problems = await datMonProblems(source, { allowLoopback: env.DAT_MON_ALLOW_LOOPBACK === '1' });

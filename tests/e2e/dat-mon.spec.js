@@ -12,7 +12,8 @@ import { DAT_MON_SOURCE, cspOf, datMonProblems, filesOf, root, shipDatMon } from
  * - equivalence partitions of a prebuilt folder (a clean build; a local test build; one with a secret, the earlier
  *   name, no CSP, a loose CSP, no noindex, a file type a build does not hold, a chunk its scripts name but the folder
  *   lacks; no folder at all) and of the switches (DAT_MON_DIR, DAT_MON_ALLOW_LOOPBACK);
- * - a decision table of the build: folder present or not x checks pass or not -> shipped, refused or left out;
+ * - a decision table of the build: folder absent or empty, holding files but no index.html, or a whole page x checks
+ *   pass or not -> left out (the take-down), stopped, shipped or refused;
  * - security tests: nothing secret and only https origins in a page the Pages workflow could publish, the page is
  *   copied byte for byte (no template touches it), it is not indexed and not in the sitemap, and in the browser it
  *   talks to the site and the ordering system only.
@@ -226,6 +227,94 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
     expect(shipped.stdout).toContain('the ordering page (2 files) into dat-mon/');
     expect(await readFile(path.join(out, 'dat-mon', 'index.html'), 'utf8')).toBe(page());
     expect(await readFile(path.join(out, 'sitemap.xml'), 'utf8')).not.toContain('dat-mon');
+  });
+});
+
+/*
+ * What the default folder holds decides the build (a decision table; each row is an equivalence class of
+ * prebuilt/dat-mon/, with the boundary "one file left"):
+ *   no folder                         -> the site alone, with its Zalo buttons (the documented take-down)
+ *   an empty folder (or empty folders)-> the same
+ *   files but no index.html           -> the build stops: a damaged page must not pass for one taken down
+ *   a whole page                      -> shipped
+ * Each build runs on a copy of the sources, so the repository's own prebuilt/ is never touched.
+ */
+test.describe('The site build by what prebuilt/dat-mon/ holds (a copy of the sources)', () => {
+  let tmp;
+  test.beforeAll(async () => {
+    tmp = await mkdtemp(path.join(tmpdir(), 'xoday-dat-mon-folder-'));
+  });
+  test.afterAll(async () => {
+    await rm(tmp, { recursive: true, force: true });
+  });
+
+  /** Builds a copy of the sources whose prebuilt/dat-mon/ holds the given files (null: no prebuilt/ at all). */
+  async function buildCopy(name, files) {
+    const src = path.join(tmp, name);
+    for (const d of ['scripts', 'src', 'data']) await cp(path.join(root, d), path.join(src, d), { recursive: true });
+    if (files !== null) await mkdir(path.join(src, 'prebuilt', 'dat-mon', 'assets'), { recursive: true });
+    for (const [f, text] of Object.entries(files ?? {})) {
+      await mkdir(path.dirname(path.join(src, 'prebuilt', 'dat-mon', f)), { recursive: true });
+      await writeFile(path.join(src, 'prebuilt', 'dat-mon', f), text);
+    }
+    const out = path.join(src, 'dist');
+    const env = { ...process.env, DIST_DIR: out };
+    for (const k of ['DAT_MON_DIR', 'DAT_MON_ALLOW_LOOPBACK', 'SITE_DATA']) delete env[k];
+    const r = spawnSync(process.execPath, [path.join(src, 'scripts', 'build.mjs')], { env, encoding: 'utf8' });
+    return { src, out, status: r.status, stdout: r.stdout, stderr: r.stderr };
+  }
+
+  for (const [label, files] of [
+    ['no prebuilt/ folder', null],
+    ['an empty prebuilt/dat-mon/ (only an empty assets/ inside)', {}],
+  ]) {
+    test(`${label}: the take-down, the site builds alone with its Zalo buttons and passes the link check`, async () => {
+      const b = await buildCopy(files === null ? 'absent' : 'empty', files);
+      expect(b.status, b.stderr).toBe(0);
+      expect(b.stdout).toContain('Built 9 pages');
+      expect(b.stdout).not.toContain('ordering page');
+      expect(await exists(path.join(b.out, 'dat-mon'))).toBe(false);
+      const home = await readFile(path.join(b.out, 'index.html'), 'utf8');
+      expect(home).not.toContain('dat-mon');
+      expect(home).toContain('<span>Đặt giao qua Zalo</span>');
+      const check = spawnSync(process.execPath, [path.join(b.src, 'scripts', 'check-links.mjs'), b.out], { encoding: 'utf8' });
+      expect(check.status, check.stderr).toBe(0);
+    });
+  }
+
+  test('files but no index.html (boundary: one file left, and a whole page less its document): the build stops and says what to do', async () => {
+    for (const [name, files, count] of [
+      ['one-file', { 'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' }, '1 file'],
+      ['no-document', { 'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>', 'assets/app.js': 'console.log("đặt món")', 'assets/app.css': 'body{margin:0}' }, '3 files'],
+    ]) {
+      const b = await buildCopy(name, files);
+      expect(b.status, name).not.toBe(0);
+      expect(b.stderr, name).toContain(`prebuilt/dat-mon/ holds ${count} but no index.html`);
+      expect(b.stderr, name).toContain('restore the whole folder');
+      expect(b.stderr, name).toContain('delete the folder to take the ordering page down');
+      // nothing a workflow could publish: no page of the site was written, and no half ordering page
+      expect(await exists(path.join(b.out, 'index.html')), name).toBe(false);
+      expect(await exists(path.join(b.out, 'dat-mon')), name).toBe(false);
+    }
+  });
+
+  test('a whole page in the default folder is shipped, and the order buttons lead to it', async () => {
+    const b = await buildCopy('whole', { 'index.html': page(), 'assets/app.js': 'console.log("đặt món")' });
+    expect(b.status, b.stderr).toBe(0);
+    expect(b.stdout).toContain('the ordering page (2 files) into dat-mon/');
+    expect(await readFile(path.join(b.out, 'dat-mon', 'index.html'), 'utf8')).toBe(page());
+    expect(await readFile(path.join(b.out, 'index.html'), 'utf8')).toContain('href="dat-mon/"');
+  });
+
+  test('error guessing: an index.html that is a folder is no document; and the committed folder is a whole page or no file at all', async () => {
+    // "index.html/page.html": the name is there, the document is not
+    const b = await buildCopy('document-is-a-folder', { 'index.html/page.html': page() });
+    expect(b.status).not.toBe(0);
+    expect(b.stderr).toContain('prebuilt/dat-mon/ holds 1 file but no index.html');
+    expect(await exists(path.join(b.out, 'index.html'))).toBe(false);
+    // the repository itself is never in the state the build refuses
+    const committed = await filesOf(DAT_MON_SOURCE).catch(() => []);
+    if (committed.length) expect(committed).toContain('index.html');
   });
 });
 
