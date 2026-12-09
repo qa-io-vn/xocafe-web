@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
 import { root, serveBuild, buildWith, removeBuild } from './endpoint-helpers.js';
 import { refuseOtherOrigins } from '../fonts-route.mjs';
-import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat } from '../../src/templates/lib.mjs';
+import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat, zaloWords } from '../../src/templates/lib.mjs';
 
 /*
  * The delivery order buttons, and the build that decides them: scripts/build.mjs ships the web ordering page
@@ -38,6 +38,17 @@ const navOf = (html) => html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
 const footerOf = (html) => html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
 /** The footer's Zalo line once zalo.chatUrl is set: the shop's chat, in a new tab. */
 const FOOTER_ZALO = `<a href="${CHAT}" target="_blank" rel="noopener noreferrer">Zalo: ${DATA.zalo.accountName}</a>`;
+/**
+ * The Zalo chat buttons of a build without the ordering page, written out here and not taken from zaloChat(): the
+ * expected markup must not come from the function under test, or a change inside it would move both sides of the
+ * comparison. CHAT is the chat address the tests expect (fixtures.js), not the one the templates read.
+ */
+const CHAT_ICON = '<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg>';
+const ZALO_BUTTON = {
+  header: `<a class="btn btn--primary" href="${CHAT}" target="_blank" rel="noopener noreferrer">${CHAT_ICON}<span>Đặt giao qua Zalo</span></a>`,
+  band: `<a class="btn btn--butter" href="${CHAT}" target="_blank" rel="noopener noreferrer"><span>Nhắn Xô đặt giao</span></a>`,
+  callout: `<a class="btn btn--primary" href="${CHAT}" target="_blank" rel="noopener noreferrer">${CHAT_ICON}<span>Nhắn Xô đặt giao</span></a>`,
+};
 /** A page's description as search results and link previews read it: the meta description, og: and twitter:. */
 const descsOf = (html) =>
   ['name="description"', 'property="og:description"', 'name="twitter:description"'].map((attr) => html.match(new RegExp(`<meta ${attr} content="([^"]*)">`))?.[1]);
@@ -310,18 +321,18 @@ test.describe('The order buttons in a build without the ordering page (a copy of
       const html = await readFile(path.join(b.out, f), 'utf8');
       expect(html, f).not.toContain('dat-mon');
       expect(html, f).not.toContain('class="hero__zalo"');
-      expect(navOf(html), f).toContain(zaloChat(DATA, 'Đặt giao qua Zalo'));
+      expect(navOf(html), f).toContain(ZALO_BUTTON.header);
       for (const a of chatLinks(html)) expect(a, f).toMatch(/target="_blank" rel="noopener noreferrer"/);
       // the footer's Zalo line is the same link in both builds
       expect(chatLinks(footerOf(html)), `${f}: the footer`).toHaveLength(1);
       expect(footerOf(html), f).toContain(FOOTER_ZALO);
     }
-    // the hero, the band and the callout keep their Zalo buttons, byte for byte
+    // the hero, the band and the callout keep their Zalo buttons, each compared with its markup written out above
     const home = await readFile(path.join(b.out, 'index.html'), 'utf8');
-    expect(home).toContain(`<div class="hero__actions">\n        ${zaloChat(DATA, 'Đặt giao qua Zalo')}\n`);
-    expect(home).toContain(zaloChat(DATA, 'Nhắn Xô đặt giao', 'btn btn--butter', ''));
+    expect(home).toContain(`<div class="hero__actions">\n        ${ZALO_BUTTON.header}\n`);
+    expect(home).toContain(ZALO_BUTTON.band);
     const menu = await readFile(path.join(b.out, 'thuc-don.html'), 'utf8');
-    expect(menu).toContain(zaloChat(DATA, 'Nhắn Xô đặt giao'));
+    expect(menu).toContain(ZALO_BUTTON.callout);
     // the callout's button is the Zalo chat itself here, so no second Zalo line under it; with the header's button, the
     // empty-search text and the footer the menu page has four chat links
     expect(menu).not.toContain('callout__zalo');
@@ -368,7 +379,7 @@ test.describe('The order buttons in a build without the ordering page (a copy of
     for (const f of await htmlOf(forced.out)) {
       const html = await readFile(path.join(forced.out, f), 'utf8');
       expect(html, f).not.toContain('dat-mon');
-      expect(navOf(html), f).toContain(zaloChat(DATA, 'Đặt giao qua Zalo'));
+      expect(navOf(html), f).toContain(ZALO_BUTTON.header);
     }
   });
 });
@@ -429,5 +440,46 @@ test.describe('webOrder() and ordersOnWeb() (src/templates/lib.mjs)', () => {
       expect(() => webOrder(d, 'Đặt giao'), String(value)).toThrow(/ships no ordering page/);
     }
     expect(ordersOnWeb({ ...DATA, orderingPage: true })).toBe(true);
+  });
+});
+
+// Decision table of the two Zalo helpers: zalo.chatUrl set or empty x a button (zaloChat) or words in a line
+// (zaloWords). Every expected value is written out, so a change inside either helper fails here. Security: with an
+// address the link always opens in a new tab with rel="noopener noreferrer"; without one there is never an empty href;
+// and neither the label nor the address can carry markup into the page.
+test.describe('zaloChat() and zaloWords() (src/templates/lib.mjs)', () => {
+  const withChat = (chatUrl) => ({ ...DATA, zalo: { ...DATA.zalo, chatUrl } });
+
+  test('with zalo.chatUrl: a button, or plain words, that opens the chat in a new tab', () => {
+    const d = withChat(CHAT);
+    expect(zaloChat(d, 'Đặt giao qua Zalo')).toBe(ZALO_BUTTON.header);
+    expect(zaloChat(d, 'Nhắn Xô đặt giao', 'btn btn--butter', '')).toBe(ZALO_BUTTON.band);
+    expect(zaloChat(d, 'Nhắn Xô đặt giao')).toBe(ZALO_BUTTON.callout);
+    expect(zaloWords(d, 'nhắn Zalo cho Xô')).toBe(`<a href="${CHAT}" target="_blank" rel="noopener noreferrer">nhắn Zalo cho Xô</a>`);
+    expect(zaloWords(d, `Zalo: ${DATA.zalo.accountName}`)).toBe(FOOTER_ZALO);
+  });
+
+  test('without zalo.chatUrl: the button leads to the delivery band in this tab and the words stay plain text', () => {
+    const d = withChat('');
+    expect(zaloChat(d, 'Đặt giao qua Zalo')).toBe(`<a class="btn btn--primary" href="index.html#dat-giao">${CHAT_ICON}<span>Đặt giao qua Zalo</span></a>`);
+    expect(zaloChat(d, 'Nhắn Xô đặt giao', 'btn btn--butter', '')).toBe('<a class="btn btn--butter" href="index.html#dat-giao"><span>Nhắn Xô đặt giao</span></a>');
+    expect(zaloWords(d, 'nhắn Zalo cho Xô')).toBe('nhắn Zalo cho Xô');
+    for (const out of [zaloChat(d, 'x'), zaloWords(d, 'x')]) {
+      expect(out).not.toContain('href=""');
+      expect(out).not.toContain('target=');
+    }
+  });
+
+  test('error guessing: markup in the label or in the address is escaped, with and without an address', () => {
+    const label = '<b>"Zalo" & Xô</b>';
+    const escaped = '&lt;b&gt;&quot;Zalo&quot; &amp; Xô&lt;/b&gt;';
+    expect(zaloWords(withChat(''), label)).toBe(escaped);
+    expect(zaloWords(withChat(CHAT), label)).toBe(`<a href="${CHAT}" target="_blank" rel="noopener noreferrer">${escaped}</a>`);
+    expect(zaloChat(withChat(CHAT), label, 'btn', '')).toBe(`<a class="btn" href="${CHAT}" target="_blank" rel="noopener noreferrer"><span>${escaped}</span></a>`);
+    const hostile = 'https://zalo.me/x"><script>alert(1)</script>';
+    for (const out of [zaloChat(withChat(hostile), 'x'), zaloWords(withChat(hostile), 'x')]) {
+      expect(out).toContain('href="https://zalo.me/x&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+      expect(out).not.toContain('<script');
+    }
   });
 });

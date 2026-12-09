@@ -85,9 +85,11 @@ test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, 
 
   // Delivery is ordered on the web ordering page (dat-mon/); regulars can still message the shop on Zalo. The customer
   // Mini App takes no orders yet, so nothing links to it, and ordering at the table is not open.
-  // Decision table per page (the 8 pages, and the 404 page served one and two folders deep, where only its <base> makes
-  // the relative link work): the header's order button says "Đặt giao" and opens <site>/dat-mon/ in the same tab; no
-  // page links to the Mini App, offers ordering at the table or promises ordering at any hour.
+  // Equivalence partitions of the page (each of the 8 pages, and the 404 page) with the boundary values of the 404
+  // page's folder depth (0, 1 and 2 folders deep, where only its <base> makes the relative link work): on every one the
+  // header's order button says "Đặt giao" and opens <site>/dat-mon/ in the same tab, and no page links to the Mini App,
+  // offers ordering at the table or promises ordering at any hour. (The decision table of the buttons, ordering page
+  // shipped or not x zalo.chatUrl x place, is in order-buttons.spec.js.)
   test('the header order button leads to the web ordering page in this tab, never to the Mini App, on every page', async ({ page }) => {
     test.skip(!ORDERING_SHIPPED, 'no ordering page in this build: order-buttons.spec.js tests the Zalo buttons of such a build');
     for (const file of [...PAGES.map((p) => p.file), 'khong-co.html', 'a/khong-co.html', 'a/b/khong-co']) {
@@ -114,6 +116,9 @@ test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, 
     await expect(page.locator('#dat-giao')).toBeInViewport();
   });
 
+  // State transition: a page of the site -> (a click on the header's "Đặt giao") -> the ordering page, in the same tab
+  // and with no second tab. The starting state is taken from three partitions: the home page, another page of the site,
+  // and the 404 page two folders deep (the deepest the depth check above goes).
   // The ordering system is never called from the site's tests: every request to an origin other than the test server's
   // own and the fonts' (served from fixtures) is refused here, as in dat-mon.spec.js. By origin, not by host name: a
   // local build of the ordering page talks to a back end on another port of this machine, and that is refused too.
