@@ -67,6 +67,32 @@ export async function ready(page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/**
+ * Scrolls through the page so every lazy image is asked for, then waits for the images themselves: each <img> has
+ * finished loading and holds a picture. Not for the network to go quiet: Playwright's 'networkidle' fires once per
+ * navigation, so a second wait for it after scrolling returns at once, with a late image still on its way. The scroll
+ * is 'instant' because the site sets scroll-behavior: smooth, and a gliding scroll would still be moving when the loop
+ * ends. A broken image never passes, so it fails the test that waits here. Leaves the page at the bottom, or at the
+ * top with backToTop.
+ */
+export async function loadLazyImages(page, { step = 500, pause = 30, backToTop = false } = {}) {
+  await page.evaluate(
+    async ({ step, pause }) => {
+      for (let y = 0; y < document.body.scrollHeight; y += step) {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        await new Promise((r) => setTimeout(r, pause));
+      }
+    },
+    { step, pause },
+  );
+  await expect
+    .poll(() => page.evaluate(() => [...document.images].filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.currentSrc || i.getAttribute('src'))), {
+      message: 'images still loading, or broken, after scrolling through the page',
+    })
+    .toEqual([]);
+  if (backToTop) await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+}
+
 /** yyyy-mm-dd in the browser's local time (the page's timezone), n days from today. */
 export async function isoDay(page, n = 0) {
   return page.evaluate((n) => {
