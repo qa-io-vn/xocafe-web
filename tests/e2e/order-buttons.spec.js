@@ -35,20 +35,40 @@ const FOOTER_ZALO = `<a href="${CHAT}" target="_blank" rel="noopener noreferrer"
 /** A page's description as search results and link previews read it: the meta description, og: and twitter:. */
 const descsOf = (html) =>
   ['name="description"', 'property="og:description"', 'name="twitter:description"'].map((attr) => html.match(new RegExp(`<meta ${attr} content="([^"]*)">`))?.[1]);
-/** How the home and menu descriptions end in each build. */
-const DESC_END = {
-  web: { 'index.html': ' Đặt giao trên web hoặc nhắn Zalo.', 'thuc-don.html': ' đặt giao trên web hoặc nhắn Zalo.' },
-  zalo: { 'index.html': ' Gọi món qua Zalo.', 'thuc-don.html': ' gọi qua Zalo.' },
+/**
+ * The home and menu descriptions of each build, word for word. The build with the ordering page names the web as well
+ * as Zalo; the one without it keeps the earlier Zalo text.
+ */
+const DESCRIPTIONS = {
+  web: {
+    'index.html': 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món. Đặt giao trên web hoặc nhắn Zalo.',
+    'thuc-don.html': 'Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, đặt giao trên web hoặc nhắn Zalo.',
+  },
+  zalo: {
+    'index.html': 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. Gọi món qua Zalo.',
+    'thuc-don.html': 'Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, gọi qua Zalo.',
+  },
 };
-/** Checks the home and menu descriptions of the build in dir against DESC_END[kind]; og: and twitter: must repeat them. */
+/** A text's length as a reader counts it: characters, not UTF-16 units, in the composed form. */
+const chars = (s) => [...s.normalize('NFC')].length;
+/**
+ * Checks the home and menu descriptions of the build in dir against DESCRIPTIONS[kind]; og: and twitter: must repeat
+ * them. Boundary values of the length: a search result shows about 155 to 160 characters on a desktop and about 120 on
+ * a phone, so no description is longer than 160; and the home page's ordering sentence, the one thing the web build
+ * adds, is not the part that gets cut: the text ends within 155 and "Đặt giao trên web" within 120.
+ */
 async function expectDescriptions(dir, kind) {
-  for (const [f, end] of Object.entries(DESC_END[kind])) {
+  for (const [f, text] of Object.entries(DESCRIPTIONS[kind])) {
     const descs = descsOf(await readFile(path.join(dir, f), 'utf8'));
-    expect(descs[0], `${f}: meta description`).toBeTruthy();
-    expect(descs[0].endsWith(end), `${f}: "${descs[0]}" ends with "${end}"`).toBe(true);
-    expect(descs[0].length, f).toBeLessThan(260);
+    expect(descs[0], `${f}: meta description`).toBe(text);
+    expect(chars(descs[0]), `${f}: "${descs[0]}"`).toBeLessThanOrEqual(160);
     expect(descs, `${f}: og: and twitter: repeat the meta description`).toEqual([descs[0], descs[0], descs[0]]);
     if (kind === 'zalo') expect(descs[0], f).not.toContain('trên web');
+  }
+  if (kind === 'web') {
+    const home = descsOf(await readFile(path.join(dir, 'index.html'), 'utf8'))[0];
+    expect(chars(home)).toBeLessThanOrEqual(155);
+    expect(chars(home.slice(0, home.indexOf('Đặt giao trên web') + 'Đặt giao trên web'.length))).toBeLessThanOrEqual(120);
   }
 }
 

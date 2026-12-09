@@ -696,8 +696,18 @@ export function notFound(data) {
 </section>`;
 }
 
+/**
+ * The home page's description. A search result shows about 155 characters on a desktop and about 120 on a phone, so
+ * with the ordering page the text is the shorter one (132 characters): "Đặt giao trên web" ends inside what a phone
+ * shows, and the whole sentence inside what a desktop shows. Without the page it is the earlier text, unchanged.
+ */
+const homeDescription = (data) =>
+  ordersOnWeb(data)
+    ? 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món. Đặt giao trên web hoặc nhắn Zalo.'
+    : 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. Gọi món qua Zalo.';
+
 export const PAGES = [
-  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: (data) => `Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. ${ordersOnWeb(data) ? 'Đặt giao trên web hoặc nhắn Zalo.' : 'Gọi món qua Zalo.'}` },
+  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: homeDescription },
   { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: (data) => `Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, ${ordersOnWeb(data) ? 'đặt giao trên web hoặc nhắn Zalo.' : 'gọi qua Zalo.'}` },
   { key: 'booking', file: 'dat-ban.html', render: booking, title: 'Đặt bàn', description: 'Đặt bàn ở Xô Đây, 93 Marina, Ecopark. Chọn ngày, giờ, số người và góc ngồi, các em xác nhận qua Zalo.' },
   { key: 'shop', file: 'qua-luu-niem.html', render: shop, title: 'Quà lưu niệm', description: 'Quà lưu niệm Xô Đây: sổ da in tên, bút, ly sứ, túi vải, cà phê gói và hộp quà. Mua tại quầy hoặc nhắn Zalo để các em giữ hàng.' },
