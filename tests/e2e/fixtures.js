@@ -18,6 +18,8 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const atPage = (file) => new RegExp(`${escapeRe(BASE_PATH + file)}$`);
 /** Any page URL under the site's sub-path. */
 export const UNDER_BASE = new RegExp(`^${escapeRe(BASE_PATH)}`);
+/** The web ordering page (<site>/dat-mon/), whatever route its own router then shows after the "#". */
+export const AT_ORDERING = new RegExp(`${escapeRe(BASE_PATH)}dat-mon/(#.*)?$`);
 export { escapeRe };
 
 export const PAGES = [

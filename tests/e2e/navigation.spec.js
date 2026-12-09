@@ -1,4 +1,4 @@
-import { test, expect, PAGES, ready, BASE_PATH, atPage, UNDER_BASE, ORDERING_SHIPPED } from './fixtures.js';
+import { test, expect, PAGES, ready, BASE_PATH, atPage, UNDER_BASE, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
 import { ALLOWED_HOSTS } from '../fonts-route.mjs';
 
 test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, () => {
@@ -123,7 +123,7 @@ test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, 
       await page.goto(from);
       const pages = context.pages().length;
       await page.locator('.site-header .nav > a.btn').click();
-      await expect(page).toHaveURL(atPage('dat-mon/'));
+      await expect(page).toHaveURL(AT_ORDERING);
       expect(context.pages()).toHaveLength(pages); // no new tab
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
       await expect(page.locator('#root > *').first()).toBeAttached();

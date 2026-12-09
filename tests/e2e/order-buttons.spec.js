@@ -2,7 +2,7 @@ import { cp, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/pro
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, atPage } from './fixtures.js';
+import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
 import { root, serveBuild } from './endpoint-helpers.js';
 import { ALLOWED_HOSTS } from '../fonts-route.mjs';
 import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat } from '../../src/templates/lib.mjs';
@@ -85,7 +85,7 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     expect(await order.getAttribute('target')).toBeNull();
     expect((await order.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await order.click();
-    await expect(page).toHaveURL(atPage('dat-mon/'));
+    await expect(page).toHaveURL(AT_ORDERING);
   });
 });
 
