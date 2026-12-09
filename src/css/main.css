@@ -2388,6 +2388,12 @@ section[aria-labelledby="jobs-title"] {
     align-items: center;
     min-height: 44px;
   }
+  /* the phone and the Zalo line are one-tap actions: on a phone each gets a 44 px target, like the links beside them */
+  .footer__col p a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .faq summary {
     min-height: 48px;
   }

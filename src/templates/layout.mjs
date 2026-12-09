@@ -1,4 +1,4 @@
-import { esc, safeJson, sprite, icon, phoneHtml, phoneDigits, zaloChat, webOrder, ordersOnWeb, mapsUrl } from './lib.mjs';
+import { esc, safeJson, sprite, icon, phoneHtml, phoneDigits, zaloChat, zaloWords, webOrder, ordersOnWeb, mapsUrl } from './lib.mjs';
 import { FONTS_URL } from '../../scripts/fonts-url.mjs';
 
 export const NAV = [
@@ -94,7 +94,11 @@ function footer(data) {
       </div>
       <div class="footer__col">
         <h2>Gọi Xô</h2>
-        <p>${phoneHtml(c) ? `${phoneHtml(c)}<br>` : ''}Zalo: ${esc(data.zalo.accountName)}<br>${esc(c.handle)}</p>
+        <p>${phoneHtml(c) ? `${phoneHtml(c)}<br>` : ''}${
+          // the Zalo line opens the shop's chat once zalo.chatUrl is set: every page, 404.html included, keeps a
+          // one-tap way to Zalo even where the order button leads to the web ordering page
+          zaloWords(data, `Zalo: ${data.zalo.accountName}`)
+        }<br>${esc(c.handle)}</p>
       </div>
       <div class="footer__col">
         <h2>Khám phá</h2>

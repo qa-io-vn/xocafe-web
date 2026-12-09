@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
 import { root, serveBuild } from './endpoint-helpers.js';
-import { ALLOWED_HOSTS } from '../fonts-route.mjs';
+import { ALLOWED_HOSTS, refuseOtherOrigins } from '../fonts-route.mjs';
 import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat } from '../../src/templates/lib.mjs';
 
 /*
@@ -29,6 +29,9 @@ const exists = (p) => stat(p).then(() => true, () => false);
 const orderLinks = (html) => [...html.matchAll(/<a\b[^>]*href="dat-mon\/"[^>]*>/g)].map((m) => m[0]);
 const chatLinks = (html) => [...html.matchAll(new RegExp(`<a\\b[^>]*href="${CHAT}"[^>]*>`, 'g'))].map((m) => m[0]);
 const navOf = (html) => html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
+const footerOf = (html) => html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
+/** The footer's Zalo line once zalo.chatUrl is set: the shop's chat, in a new tab. */
+const FOOTER_ZALO = `<a href="${CHAT}" target="_blank" rel="noopener noreferrer">Zalo: ${DATA.zalo.accountName}</a>`;
 /** A page's description as search results and link previews read it: the meta description, og: and twitter:. */
 const descsOf = (html) =>
   ['name="description"', 'property="og:description"', 'name="twitter:description"'].map((attr) => html.match(new RegExp(`<meta ${attr} content="([^"]*)">`))?.[1]);
@@ -84,6 +87,9 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
       for (const a of chatLinks(html)) expect(a, f).toMatch(/target="_blank" rel="noopener noreferrer"/);
       expect(html, f).not.toContain('zalo.me/s/');
       expect(html, f).not.toContain('Đặt giao qua Zalo');
+      // the header leads to the web page, so the footer keeps the chat one tap away on every page, 404.html included
+      expect(chatLinks(footerOf(html)), `${f}: the footer`).toHaveLength(1);
+      expect(footerOf(html), f).toContain(FOOTER_ZALO);
     }
     // the home page keeps one Zalo chat link in the hero's line and one in the band
     const home = await readFile(path.join(dist, 'index.html'), 'utf8');
@@ -141,6 +147,9 @@ test.describe('The order buttons in a build without the ordering page (a copy of
       expect(html, f).not.toContain('class="hero__zalo"');
       expect(navOf(html), f).toContain(zaloChat(DATA, 'Đặt giao qua Zalo'));
       for (const a of chatLinks(html)) expect(a, f).toMatch(/target="_blank" rel="noopener noreferrer"/);
+      // the footer's Zalo line is the same link in both builds
+      expect(chatLinks(footerOf(html)), `${f}: the footer`).toHaveLength(1);
+      expect(footerOf(html), f).toContain(FOOTER_ZALO);
     }
     // the hero, the band and the callout keep their Zalo buttons, byte for byte
     const home = await readFile(path.join(b.out, 'index.html'), 'utf8');
@@ -191,6 +200,44 @@ test.describe('The order buttons in a build without the ordering page (a copy of
       expect(navOf(html), f).toContain(zaloChat(DATA, 'Đặt giao qua Zalo'));
     }
   });
+});
+
+// The footer's Zalo line is the chat link every page keeps, whatever the header's button leads to. Equivalence
+// partitions of the page (a page of the site, the 404 page two folders deep) x the screen (a phone, a desktop), with
+// the boundary value of the tap target (44 px on a phone); state transition: a tap opens the chat in a new tab and
+// leaves the site's page where it was. Security: the chat itself is never opened from a test (its request is refused).
+test.describe('The footer keeps the Zalo chat one tap away on every page', () => {
+  for (const [label, viewport, minHeight] of [
+    ['a 360 px phone', { width: 360, height: 780 }, 44],
+    ['a desktop', { width: 1440, height: 900 }, 24],
+  ]) {
+    test(`${label}: "Zalo: <number>" opens the shop's chat in a new tab, also from the 404 page two folders deep`, async ({ page, context, baseURL }) => {
+      const refused = await refuseOtherOrigins(context, baseURL);
+      await page.setViewportSize(viewport);
+      for (const file of ['cau-chuyen.html', 'a/b/khong-co.html']) {
+        await page.goto(file);
+        const here = page.url();
+        const footer = page.locator('.site-footer');
+        const zalo = footer.getByRole('link', { name: `Zalo: ${DATA.zalo.accountName}`, exact: true });
+        await expect(zalo, file).toHaveCount(1);
+        await expect(zalo, file).toHaveAttribute('href', CHAT);
+        await expect(zalo, file).toHaveAttribute('target', '_blank');
+        await expect(zalo, file).toHaveAttribute('rel', 'noopener noreferrer');
+        await expect(footer.locator(`a[href="${CHAT}"]`), file).toHaveCount(1);
+        await zalo.scrollIntoViewIfNeeded();
+        // a target of its own, under the phone number's: a tap on one never lands on the other
+        const [call, chat] = [await footer.locator('a[href^="tel:"]').boundingBox(), await zalo.boundingBox()];
+        expect(chat.height, file).toBeGreaterThanOrEqual(minHeight);
+        expect(call.height, file).toBeGreaterThanOrEqual(minHeight);
+        expect(chat.y, file).toBeGreaterThanOrEqual(call.y + call.height - 0.5);
+        const [tab] = await Promise.all([context.waitForEvent('page'), zalo.click()]);
+        expect(page.url(), file).toBe(here);
+        await tab.close();
+      }
+      await expect.poll(() => refused).toContain(CHAT);
+      expect(refused.filter((u) => u !== CHAT)).toEqual([]);
+    });
+  }
 });
 
 test.describe('webOrder() and ordersOnWeb() (src/templates/lib.mjs)', () => {

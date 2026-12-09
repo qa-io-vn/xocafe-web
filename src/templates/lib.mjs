@@ -107,6 +107,14 @@ export const zaloChat = (data, label, cls = 'btn btn--primary', iconName = 'chat
     ? `<a class="${cls}" href="${esc(data.zalo.chatUrl)}" target="_blank" rel="noopener noreferrer">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`
     : `<a class="${cls}" href="index.html#dat-giao">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`;
 
+/**
+ * Words inside a line of text that open the shop's Zalo chat in a new tab ("nhắn Zalo cho Xô", the footer's Zalo
+ * line): a plain link, not a button. While zalo.chatUrl is still empty the words stay plain text, so no link ever has
+ * an empty address.
+ */
+export const zaloWords = (data, words) =>
+  data.zalo.chatUrl ? `<a href="${esc(data.zalo.chatUrl)}" target="_blank" rel="noopener noreferrer">${esc(words)}</a>` : esc(words);
+
 /** The shop's phone as digits once contact.phone looks like a real number; null while it is still the placeholder. */
 export const phoneDigits = (c) => {
   const digits = String(c.phone || '').replace(/[^\d+]/g, '');
