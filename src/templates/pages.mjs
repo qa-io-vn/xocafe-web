@@ -686,8 +686,8 @@ export function notFound(data) {
 }
 
 export const PAGES = [
-  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. Gọi món qua Zalo.' },
-  { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: 'Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, gọi qua Zalo.' },
+  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: (data) => `Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. ${ordersOnWeb(data) ? 'Đặt giao trên web hoặc nhắn Zalo.' : 'Gọi món qua Zalo.'}` },
+  { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: (data) => `Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, ${ordersOnWeb(data) ? 'đặt giao trên web hoặc nhắn Zalo.' : 'gọi qua Zalo.'}` },
   { key: 'booking', file: 'dat-ban.html', render: booking, title: 'Đặt bàn', description: 'Đặt bàn ở Xô Đây, 93 Marina, Ecopark. Chọn ngày, giờ, số người và góc ngồi, các em xác nhận qua Zalo.' },
   { key: 'shop', file: 'qua-luu-niem.html', render: shop, title: 'Quà lưu niệm', description: 'Quà lưu niệm Xô Đây: sổ da in tên, bút, ly sứ, túi vải, cà phê gói và hộp quà. Mua tại quầy hoặc nhắn Zalo để các em giữ hàng.' },
   { key: 'story', file: 'cau-chuyen.html', render: story, title: 'Câu chuyện', description: 'Vì sao quán tên Xô Đây và quán xưng “em”? Câu chuyện, hành trình và đội ngũ của Xô Đây ở Ecopark.' },

@@ -12,7 +12,7 @@ import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat } from '../../src/templat
  * (prebuilt/dat-mon/ -> dat-mon/) first and sets data.orderingPage only when it did. ISTQB techniques:
  * - decision table: ordering page shipped or not x place (the header of every page, the home hero, the delivery band,
  *   the menu callout) -> "Đặt giao" to dat-mon/ in the same tab (with the Zalo chat beside it on the home page), or
- *   today's Zalo chat buttons, byte for byte;
+ *   today's Zalo chat buttons, byte for byte; and the home and menu descriptions name the web, or keep today's Zalo text;
  * - equivalence partitions of the build: the published one (dist/, with prebuilt/dat-mon/) and one with no ordering page
  *   (a copy of the sources without prebuilt/, as a clone was before the page was committed);
  * - error guessing: data/site.json asking for the web buttons in a build without the page, a template calling
@@ -29,6 +29,25 @@ const exists = (p) => stat(p).then(() => true, () => false);
 const orderLinks = (html) => [...html.matchAll(/<a\b[^>]*href="dat-mon\/"[^>]*>/g)].map((m) => m[0]);
 const chatLinks = (html) => [...html.matchAll(new RegExp(`<a\\b[^>]*href="${CHAT}"[^>]*>`, 'g'))].map((m) => m[0]);
 const navOf = (html) => html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
+/** A page's description as search results and link previews read it: the meta description, og: and twitter:. */
+const descsOf = (html) =>
+  ['name="description"', 'property="og:description"', 'name="twitter:description"'].map((attr) => html.match(new RegExp(`<meta ${attr} content="([^"]*)">`))?.[1]);
+/** How the home and menu descriptions end in each build. */
+const DESC_END = {
+  web: { 'index.html': ' Đặt giao trên web hoặc nhắn Zalo.', 'thuc-don.html': ' đặt giao trên web hoặc nhắn Zalo.' },
+  zalo: { 'index.html': ' Gọi món qua Zalo.', 'thuc-don.html': ' gọi qua Zalo.' },
+};
+/** Checks the home and menu descriptions of the build in dir against DESC_END[kind]; og: and twitter: must repeat them. */
+async function expectDescriptions(dir, kind) {
+  for (const [f, end] of Object.entries(DESC_END[kind])) {
+    const descs = descsOf(await readFile(path.join(dir, f), 'utf8'));
+    expect(descs[0], `${f}: meta description`).toBeTruthy();
+    expect(descs[0].endsWith(end), `${f}: "${descs[0]}" ends with "${end}"`).toBe(true);
+    expect(descs[0].length, f).toBeLessThan(260);
+    expect(descs, `${f}: og: and twitter: repeat the meta description`).toEqual([descs[0], descs[0], descs[0]]);
+    if (kind === 'zalo') expect(descs[0], f).not.toContain('trên web');
+  }
+}
 
 /**
  * Builds the site from a copy of its sources with no prebuilt/ folder, so there is no ordering page to ship.
@@ -70,6 +89,10 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     const home = await readFile(path.join(dist, 'index.html'), 'utf8');
     expect(chatLinks(home.match(/<section class="hero">[\s\S]*?<\/section>/)[0])).toHaveLength(1);
     expect(chatLinks(home.match(/<section class="band qr-band"[\s\S]*?<\/section>/)[0])).toHaveLength(1);
+  });
+
+  test('the home and menu descriptions (meta, og:, twitter:) name ordering on the web as well as Zalo', async () => {
+    await expectDescriptions(dist, 'web');
   });
 
   test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop, the web or Zalo at home', async ({ page, context }) => {
@@ -124,6 +147,11 @@ test.describe('The order buttons in a build without the ordering page (a copy of
     expect(home).toContain(`<div class="hero__actions">\n        ${zaloChat(DATA, 'Đặt giao qua Zalo')}\n`);
     expect(home).toContain(zaloChat(DATA, 'Nhắn Xô đặt giao', 'btn btn--butter', ''));
     expect(await readFile(path.join(b.out, 'thuc-don.html'), 'utf8')).toContain(zaloChat(DATA, 'Nhắn Xô đặt giao'));
+  });
+
+  test("the home and menu descriptions keep today's Zalo wording and say nothing of the web", async () => {
+    expect(b.status, b.stderr).toBe(0);
+    await expectDescriptions(b.out, 'zalo');
   });
 
   test('in the browser: the home hero and band and the menu callout say Zalo, and open the chat in a new tab', async ({ page }) => {

@@ -116,12 +116,14 @@ const OG_IMAGE_ALT = (data) => `Logo ${data.site.name}, lời chào “Bạn g�
 
 /**
  * Wraps page content in the full document.
- * page: { file, title, description, key (active nav), base (true for 404.html), clientConfig }
+ * page: { file, title, description (a string, or a function of data for text that follows what the build ships), key
+ *   (active nav), base (true for 404.html), clientConfig }
  */
 export function layout(data, page, content) {
   const baseUrl = data.site.baseUrl.replace(/\/?$/, '/');
   const pageUrl = baseUrl + (page.file === 'index.html' ? '' : page.file);
   const ogImage = baseUrl + data.site.ogImage;
+  const description = typeof page.description === 'function' ? page.description(data) : page.description;
   const title = page.key === 'home' ? `${data.site.name} · ${data.site.tagline}` : `${page.title} · ${data.site.name}`;
   const clientConfig = {
     zaloUrl: data.zalo.chatUrl,
@@ -141,7 +143,7 @@ export function layout(data, page, content) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(page.description)}">
+<meta name="description" content="${esc(description)}">
 <meta http-equiv="Content-Security-Policy" content="${esc(csp(data))}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="${esc(data.site.themeColor)}">
@@ -149,7 +151,7 @@ ${page.base ? `<base href="${esc(data.site.basePath)}">\n` : ''}${page.noindex ?
 <meta property="og:site_name" content="${esc(data.site.name)}">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(page.description)}">
+<meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(pageUrl)}">
 <meta property="og:image" content="${esc(ogImage)}">
 <meta property="og:image:width" content="1200">
@@ -157,7 +159,7 @@ ${page.base ? `<base href="${esc(data.site.basePath)}">\n` : ''}${page.noindex ?
 <meta property="og:image:alt" content="${esc(OG_IMAGE_ALT(data))}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(page.description)}">
+<meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
 <meta name="twitter:image:alt" content="${esc(OG_IMAGE_ALT(data))}">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
