@@ -1,23 +1,24 @@
-import { cp, readFile, mkdtemp, mkdir, rm, writeFile, stat } from 'node:fs/promises';
+import { cp, readFile, mkdtemp, mkdir, rm, writeFile, stat, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { DAT_MON_SOURCE, cspOf, datMonProblems, filesOf, root, shipDatMon } from '../../scripts/dat-mon.mjs';
+import { DAT_MON_SOURCE, cspOf, datMonProblems, filesOf, linksOf, root, shipDatMon } from '../../scripts/dat-mon.mjs';
 import { refuseOtherOrigins } from '../fonts-route.mjs';
 
 /*
  * The web delivery ordering page at <site>/dat-mon/ (scripts/dat-mon.mjs): a single-page app built elsewhere and
  * committed prebuilt in prebuilt/dat-mon/, which the site's build checks and copies into dist/dat-mon/ untouched.
  * ISTQB techniques:
- * - equivalence partitions of a prebuilt folder (a clean build; a local test build; one with a secret, the earlier
- *   name, no CSP, a loose CSP, no noindex, a file type a build does not hold, a chunk its scripts name but the folder
- *   lacks; no folder at all) and of the switches (DAT_MON_DIR, DAT_MON_ALLOW_LOOPBACK);
+ * - equivalence partitions of a prebuilt folder (a clean build; a local test build; one with a secret of each shape,
+ *   the earlier name, no CSP, a loose CSP, no noindex, a file type a build does not hold, a link, a chunk its files
+ *   name but the folder lacks, in each way a build writes such a name, a script no file names, an empty script; no
+ *   folder at all) and of the switches (DAT_MON_DIR, DAT_MON_ALLOW_LOOPBACK);
  * - a decision table of the build: folder absent or empty, holding files but no index.html, or a whole page x checks
  *   pass or not -> left out (the take-down), stopped, shipped or refused;
  * - security tests: nothing secret and only https origins in a page the Pages workflow could publish, the page is
- *   copied byte for byte (no template touches it), it is not indexed and not in the sitemap, and in the browser it
- *   talks to the site and the ordering system only.
+ *   copied byte for byte (no template touches it) and file by file (nothing the checks did not read, so no link), it
+ *   is not indexed and not in the sitemap, and in the browser it talks to the site and the ordering system only.
  * The page's own behaviour (ordering, refusals, the counter) is tested where it is built, against a local stack.
  */
 
@@ -25,12 +26,17 @@ const dist = path.join(root, 'dist');
 /** The folder the build shipped (the same rule as shipDatMon): DAT_MON_DIR for a local run, else prebuilt/dat-mon/. */
 const SOURCE = path.resolve(process.env.DAT_MON_DIR || DAT_MON_SOURCE);
 const exists = (p) => stat(p).then(() => true, () => false);
+/** What the guard says of a script or style sheet that no other file of the page names. */
+const UNNAMED = 'no file of the page names it (a stray file, or a build whose way of naming its files this check cannot read)';
+const EMPTY = 'an empty file, where the page needs a script or a style sheet';
 
 const CLEAN_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://abcdefghij.supabase.co";
-const page = ({ csp = CLEAN_CSP, robots = true, body = '' } = {}) =>
+/** A page's document: it names its script, ./assets/app.js, and with styles: true its style sheet, ./assets/app.css. */
+const page = ({ csp = CLEAN_CSP, robots = true, body = '', styles = false } = {}) =>
   `<!doctype html><html lang="vi"><head><meta charset="utf-8">` +
   (csp === null ? '' : `<meta http-equiv="Content-Security-Policy" content="${csp.replaceAll("'", '&#39;')}">`) +
   (robots ? '<meta name="robots" content="noindex">' : '') +
+  (styles ? '<link rel="stylesheet" href="./assets/app.css">' : '') +
   `<script type="module" src="./assets/app.js"></script></head><body><div id="root"></div>${body}</body></html>`;
 
 /** A prebuilt folder in a temporary place: index.html, a script, and any extra files. */
@@ -56,10 +62,13 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
   });
 
   test('a clean build is shipped byte for byte into dat-mon/', async () => {
-    const dir = await folder(tmp, 'clean', { extra: { 'assets/app.css': 'body{margin:0}', 'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' } });
+    const dir = await folder(tmp, 'clean', { html: page({ styles: true }), extra: { 'assets/app.css': 'body{margin:0}', 'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' } });
     expect(await datMonProblems(dir)).toEqual([]);
     const out = path.join(tmp, 'clean-dist');
     expect(await shipDatMon(out, { DAT_MON_DIR: dir })).toBe(4);
+    // file by file: dist/ holds the files that were checked, each byte for byte, and nothing else
+    expect(await filesOf(path.join(out, 'dat-mon'))).toEqual(await filesOf(dir));
+    expect(await linksOf(path.join(out, 'dat-mon'))).toEqual([]);
     for (const f of await filesOf(dir)) expect((await readFile(path.join(out, 'dat-mon', f))).equals(await readFile(path.join(dir, f))), f).toBe(true);
   });
 
@@ -107,24 +116,46 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
     expect(await datMonProblems(dir)).toEqual(['index.html: no robots noindex meta']);
   });
 
-  test('anything that looks secret is refused, in the page or in any script', async () => {
-    const secrets = [
-      'sb_secret_' + 'x'.repeat(30),
-      'const r="service_role"',
-      'SUPABASE_SECRET_KEYS',
-      ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
-      ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJyb2xlIjoiYW5vbiIsImlzcyI6InRlc3QifQ', 'c2lnbmF0dXJlLXRlc3Q'].join('.'),
-      'AKIA' + 'A'.repeat(16),
-      'ghp_' + 'a'.repeat(36),
-      'github_pat_' + 'a'.repeat(40),
-    ];
-    for (const [index, secret] of secrets.entries()) {
+  // Equivalence partitions of a secret's shape: one made-up value for every pattern of the build's list (the names of
+  // the ordering system's secret keys, and each shape of SECRET_PATTERNS, the list the site's own secret scan in
+  // security.spec.js reads too). Every value is put together here, so no file of the repository holds a whole one.
+  test('anything that looks secret is refused, in the page or in any script: every shape the list names', async () => {
+    const secrets = {
+      'the secret key of the ordering system': 'sb_secret_' + 'x'.repeat(30),
+      'the service role, by name': 'const r="service_role"',
+      'the secret keys, by their setting': 'SUPABASE_SECRET_KEYS',
+      'a private key': ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+      'a JWT': ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJyb2xlIjoiYW5vbiIsImlzcyI6InRlc3QifQ', 'c2lnbmF0dXJlLXRlc3Q'].join('.'),
+      'an AWS key id': 'AKIA' + 'A'.repeat(16),
+      'a Google API key': 'AIza' + 'B'.repeat(35),
+      'a Stripe live key': ['sk', 'live', 'x'.repeat(24)].join('_'),
+      'a Stripe test key': ['sk', 'test', 'x'.repeat(24)].join('_'),
+      'a GitHub token': 'ghp_' + 'a'.repeat(36),
+      'a GitHub fine-grained token': 'github_pat_' + 'a'.repeat(40),
+      'a Slack token': ['xoxb', '1234567890', 'abcdefghij'].join('-'),
+      'a database address with its password': ['postgres', 'ql://app_user:', 'Made-Up-Pw-0000', '@db.example.test:5432/app'].join(''),
+      'the same, in the short spelling': ['postgres', '://app_user:', 'Made-Up-Pw-0000', '@db.example.test/app'].join(''),
+    };
+    for (const [index, [label, secret]] of Object.entries(secrets).entries()) {
       const dir = await folder(tmp, `secret-${index}`, { script: `const k=${JSON.stringify(secret)};` });
-      expect((await datMonProblems(dir)).join('\n'), `secret class ${index}`).toMatch(/assets\/app\.js: looks secret/);
+      expect((await datMonProblems(dir)).join('\n'), label).toMatch(/assets\/app\.js: looks secret/);
+      await expect(shipDatMon(path.join(tmp, 'secret-dist'), { DAT_MON_DIR: dir }), label).rejects.toThrow(/cannot be shipped[\s\S]*looks secret/);
     }
-    // a publishable key is public by design: the page needs it to talk to the ordering system
+    // a key, secret, password or token written out as a value, as code holds it (in the page's document too)
+    for (const [index, name] of [['pass', 'word'], ['api', 'Key'], ['to', 'ken'], ['client_sec', 'ret']].map((parts) => parts.join('')).entries()) {
+      const written = `${name}:"made-up-value-0000"`;
+      const inScript = await folder(tmp, `secret-written-${index}`, { script: `const c={${written}};` });
+      expect((await datMonProblems(inScript)).join('\n'), name).toMatch(/assets\/app\.js: looks secret/);
+      const inPage = await folder(tmp, `secret-written-page-${index}`, { html: page({ body: `<p>${written}</p>` }) });
+      expect((await datMonProblems(inPage)).join('\n'), name).toMatch(/index\.html: looks secret/);
+    }
+    expect(await exists(path.join(tmp, 'secret-dist')), 'nothing was shipped').toBe(false);
+    // not secrets. A publishable key is public by design: the page needs it to talk to the ordering system. A
+    // database address without a password, and a short value under such a name, give nothing away
     const publishable = await folder(tmp, 'publishable', { script: `const k="sb_publishable_${'a'.repeat(30)}";` });
     expect(await datMonProblems(publishable)).toEqual([]);
+    const plain = await folder(tmp, 'not-secret', { script: `const a="${['postgres', '://db.example.test:5432/app'].join('')}",b="${['postgres', 'ql://reader@db.example.test/app'].join('')}",c={${['to', 'ken'].join('')}:"short"};` });
+    expect(await datMonProblems(plain)).toEqual([]);
   });
 
   test('the earlier name is refused in any spelling of its case, in the page or a script', async () => {
@@ -140,6 +171,52 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
     for (const [index, f] of ['deploy.sh', 'assets/app.js.map', '.env'].entries()) {
       const dir = await folder(tmp, `type-${index}`, { extra: { [f]: 'x' } });
       expect(await datMonProblems(dir), f).toEqual([`${f}: a file type a built page does not hold`]);
+    }
+  });
+
+  // Security, by error guessing: a link inside the folder. The checks list and read regular files only, so nothing
+  // behind a link is checked, while a copy of the whole folder would take the link along and the Pages upload would
+  // then publish what it points to. Equivalence partitions of the link: to a folder (a junction on Windows, which
+  // needs no special right) and to a file (where the system lets a test make one). Each is refused by name, the build
+  // stops, and nothing reaches dist/. What lies behind the link holds a made-up secret, to show it is never read.
+  test('a link inside the folder is refused, and nothing behind it is read or copied', async () => {
+    const outside = path.join(tmp, 'outside-the-page');
+    await mkdir(outside, { recursive: true });
+    await writeFile(path.join(outside, 'notes.js'), `const k="sb_secret_${'x'.repeat(30)}";`);
+    const made = [];
+    for (const [kind, link, target, type] of [
+      ['folder', 'assets/more', outside, 'junction'],
+      ['file', 'assets/notes.js', path.join(outside, 'notes.js'), 'file'],
+    ]) {
+      const dir = await folder(tmp, `link-${kind}`);
+      try {
+        await symlink(target, path.join(dir, link), type);
+      } catch (e) {
+        if (e.code === 'EPERM') continue; // Windows without the right to make a link to a file
+        throw e;
+      }
+      made.push(kind);
+      expect(await linksOf(dir), kind).toEqual([link]);
+      expect(await filesOf(dir), kind).toEqual(['assets/app.js', 'index.html']);
+      const problems = await datMonProblems(dir);
+      expect(problems, kind).toEqual([`${link}: a link or a special file, which a built page does not hold (only regular files are checked and copied)`]);
+      const out = path.join(tmp, `link-${kind}-dist`);
+      await expect(shipDatMon(out, { DAT_MON_DIR: dir }), kind).rejects.toThrow(/cannot be shipped[\s\S]*a link or a special file/);
+      expect(await exists(out), `${kind}: nothing was copied`).toBe(false);
+    }
+    expect(made, 'a link to a folder can be made on every system the tests run on').toContain('folder');
+    // the document itself as a link: no regular index.html, so no page
+    const dir = await folder(tmp, 'link-document', { html: null });
+    await writeFile(path.join(outside, 'index.html'), page());
+    try {
+      await symlink(path.join(outside, 'index.html'), path.join(dir, 'index.html'), 'file');
+      expect(await datMonProblems(dir)).toEqual([
+        'index.html: a link or a special file, which a built page does not hold (only regular files are checked and copied)',
+        'the ordering page has no index.html',
+      ]);
+      await expect(shipDatMon(path.join(tmp, 'link-document-dist'), { DAT_MON_DIR: dir })).rejects.toThrow(/cannot be shipped/);
+    } catch (e) {
+      if (e.code !== 'EPERM') throw e;
     }
   });
 
@@ -170,16 +247,84 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
     ]);
     // the document's own script (page() names ./assets/app.js) and a style sheet named by a style sheet
     const noEntry = await folder(tmp, 'chunks-no-entry', { html: page().replace('./assets/app.js', './assets/gone.js') });
-    expect(await datMonProblems(noEntry)).toEqual(['index.html: loads ./assets/gone.js, which is not in the folder']);
-    const css = await folder(tmp, 'chunks-css', { extra: { 'assets/app.css': '@import "./tokens.css";body{margin:0}' } });
+    expect(await datMonProblems(noEntry)).toEqual(['index.html: loads ./assets/gone.js, which is not in the folder', `assets/app.js: ${UNNAMED}`]);
+    const css = await folder(tmp, 'chunks-css', { html: page({ styles: true }), extra: { 'assets/app.css': '@import "./tokens.css";body{margin:0}' } });
     expect(await datMonProblems(css)).toEqual(['assets/app.css: loads ./tokens.css, which is not in the folder']);
     // error guessing: a path that leaves the folder is never in it, even when such a file lies beside the folder
     await writeFile(path.join(tmp, 'outside.js'), 'export{}');
     const outside = await folder(tmp, 'chunks-outside', { script: 'import("../../outside.js")' });
     expect(await datMonProblems(outside)).toEqual(['assets/app.js: loads ../../outside.js, which is not in the folder']);
     // not a file the page loads: an address of another site, a word that only ends like a script
-    const plain = await folder(tmp, 'chunks-plain', { script: 'const a="https://example.test/x.js",b="node.js",c="./readme.txt";' });
+    const plain = await folder(tmp, 'chunks-plain', { script: 'const a="https://example.test/x.js",b="node.js",c="./readme.txt",d=new URL("https://example.test/y.js",import.meta.url);' });
     expect(await datMonProblems(plain)).toEqual([]);
+  });
+
+  // A decision table of the other ways a build names a file (the entry script is assets/app.js): the name written
+  // without "./" as a preload list has it (read from the page's folder), without "./" beside the script that names it,
+  // with a "?query" or a "#part" behind it, by new URL(name, import.meta.url) (a script, or a file of another type),
+  // from the site's root x the file is in the folder or not -> shipped, or refused with the name. Before, only
+  // "./name.js" was read, so each of the missing ones passed the build and the link check.
+  test('a missing chunk is refused in every way a build names it: a preload list, a query, new URL(), the site\'s root', async () => {
+    const cases = [
+      ['a preload list, from the page\'s folder', 'const deps=["assets/cart-A1.js"];', 'assets/cart-A1.js', 'assets/cart-A1.js'],
+      ['a path without "./", beside the script', 'const deps=["screens/cart-A1.js"];', 'assets/screens/cart-A1.js', 'screens/cart-A1.js'],
+      ['a query behind the name', 'const cart=()=>import("./cart-A1.js?v=2");', 'assets/cart-A1.js', './cart-A1.js'],
+      ['a part behind the name', "const cart=()=>import('./cart-A1.js#later');", 'assets/cart-A1.js', './cart-A1.js'],
+      ['new URL() beside the script', 'const u=new URL("cart-A1.js",import.meta.url);', 'assets/cart-A1.js', 'cart-A1.js'],
+      ['new URL() with a query', 'const u=new URL(`cart-A1.js?worker`, import.meta.url);', 'assets/cart-A1.js', 'cart-A1.js?worker'],
+      ['new URL() of a drawing', 'const u=new URL("../cup.webp",import.meta.url);', 'cup.webp', '../cup.webp'],
+      ['a style sheet in a preload list', 'const deps=["assets/cart-A1.css"];', 'assets/cart-A1.css', 'assets/cart-A1.css'],
+    ];
+    for (const [index, [label, script, file, name]] of cases.entries()) {
+      const present = await folder(tmp, `named-${index}-present`, { script, extra: { [file]: file.endsWith('.webp') ? 'RIFF' : 'export{}' } });
+      expect(await datMonProblems(present), `${label}: the file is there`).toEqual([]);
+      const missing = await folder(tmp, `named-${index}-missing`, { script });
+      expect(await datMonProblems(missing), `${label}: the file is missing`).toEqual([`assets/app.js: loads ${name}, which is not in the folder`]);
+      await expect(shipDatMon(path.join(tmp, 'named-dist'), { DAT_MON_DIR: missing }), label).rejects.toThrow(/cannot be shipped[\s\S]*which is not in the folder/);
+    }
+    expect(await exists(path.join(tmp, 'named-dist')), 'no missing-chunk page was shipped').toBe(false);
+    // a name from the site's root is another folder's file (the page is served under dat-mon/), even when the page's
+    // own folder has a file where a careless reading of the name would look: in a script, and in the document
+    const fromRoot = await folder(tmp, 'named-root', { script: 'const cart=()=>import("/cart-A1.js");import("./cart-A1.js");', extra: { 'assets/cart-A1.js': 'export{}' } });
+    expect(await datMonProblems(fromRoot)).toEqual(['assets/app.js: loads /cart-A1.js, which is not in the folder']);
+    const documentFromRoot = await folder(tmp, 'named-root-document', { html: page().replace('./assets/app.js', '/assets/app.js') });
+    expect(await datMonProblems(documentFromRoot)).toEqual(['index.html: loads /assets/app.js, which is not in the folder', `assets/app.js: ${UNNAMED}`]);
+    // in the document: a script named without "./"
+    const inDocument = await folder(tmp, 'named-document', { html: page().replace('./assets/app.js', 'assets/gone.js') });
+    expect(await datMonProblems(inDocument)).toEqual(['index.html: loads assets/gone.js, which is not in the folder', `assets/app.js: ${UNNAMED}`]);
+  });
+
+  // The other way round (error guessing: a build that names its files in a way the check cannot read, for example a
+  // name put together from pieces): then a missing chunk would pass unseen, but the chunks that are there show it,
+  // because no file names them. Partitions: a script no file names, a style sheet no file names, a script named only
+  // by itself; against a folder where every script and style sheet is named by another file.
+  test('a script or style sheet that no file of the page names stops the build', async () => {
+    const pieces = await folder(tmp, 'unnamed-pieces', { script: 'const cart=()=>import("./cart-"+"A1"+".js");', extra: { 'assets/cart-A1.js': 'export{}' } });
+    expect(await datMonProblems(pieces)).toEqual([`assets/cart-A1.js: ${UNNAMED}`]);
+    await expect(shipDatMon(path.join(tmp, 'unnamed-dist'), { DAT_MON_DIR: pieces })).rejects.toThrow(/cannot be shipped[\s\S]*no file of the page names it/);
+    const strayCss = await folder(tmp, 'unnamed-css', { extra: { 'assets/old.css': 'body{margin:0}' } });
+    expect(await datMonProblems(strayCss)).toEqual([`assets/old.css: ${UNNAMED}`]);
+    const itself = await folder(tmp, 'unnamed-itself', { extra: { 'assets/lone.js': 'const me="./lone.js";export{}' } });
+    expect(await datMonProblems(itself)).toEqual([`assets/lone.js: ${UNNAMED}`]);
+    // the entry script the document names, a chunk the entry names, a style sheet the chunk names: all named, shipped
+    const named = await folder(tmp, 'unnamed-none', { script: 'import("./cart-A1.js")', extra: { 'assets/cart-A1.js': 'const deps=["assets/cart-A1.css"];export{}', 'assets/cart-A1.css': 'body{margin:0}' } });
+    expect(await datMonProblems(named)).toEqual([]);
+    expect(await shipDatMon(path.join(tmp, 'unnamed-none-dist'), { DAT_MON_DIR: named })).toBe(4);
+    expect(await exists(path.join(tmp, 'unnamed-dist'))).toBe(false);
+  });
+
+  // Boundary value of a file's size: 0 bytes (and only white space) is a damaged script, 1 statement is a script.
+  test('an empty script or style sheet stops the build', async () => {
+    for (const [index, text] of ['', ' \n\t'].entries()) {
+      const entry = await folder(tmp, `empty-entry-${index}`, { script: text });
+      expect(await datMonProblems(entry), JSON.stringify(text)).toEqual([`assets/app.js: ${EMPTY}`]);
+      await expect(shipDatMon(path.join(tmp, 'empty-dist'), { DAT_MON_DIR: entry })).rejects.toThrow(/cannot be shipped[\s\S]*an empty file/);
+      const css = await folder(tmp, `empty-css-${index}`, { html: page({ styles: true }), extra: { 'assets/app.css': text } });
+      expect(await datMonProblems(css), JSON.stringify(text)).toEqual([`assets/app.css: ${EMPTY}`]);
+    }
+    expect(await exists(path.join(tmp, 'empty-dist'))).toBe(false);
+    const smallest = await folder(tmp, 'empty-not', { script: ';', html: page({ styles: true }), extra: { 'assets/app.css': '*{}' } });
+    expect(await datMonProblems(smallest)).toEqual([]);
   });
 
   test('the committed page with one screen chunk taken out is refused (the damage no page load shows)', async () => {
@@ -193,8 +338,40 @@ test.describe('The ordering page guard (scripts/dat-mon.mjs)', () => {
     expect(lazy, 'the page has a chunk its document does not name').toBeTruthy();
     await rm(path.join(copy, lazy));
     const problems = await datMonProblems(copy, { allowLoopback: process.env.DAT_MON_ALLOW_LOOPBACK === '1' });
-    expect(problems.length).toBeGreaterThan(0);
-    for (const p of problems) expect(p).toContain(`loads ./${path.basename(lazy)}, which is not in the folder`);
+    const lost = problems.filter((p) => p.includes(`loads ./${path.basename(lazy)}, which is not in the folder`));
+    expect(lost.length).toBeGreaterThan(0);
+    // nothing else is wrong, but for a chunk that only the lost one named
+    for (const p of problems) if (!lost.includes(p)) expect(p).toContain(UNNAMED);
+  });
+
+  // Every script and the style sheet of the committed page, one at a time (each file is its own partition; the check
+  // must read how this very build names its files): taken out, the build is told which file is missing; emptied, that
+  // it is empty; and a copy of it under a name nobody uses is a stray.
+  test('the committed page: each of its scripts and its style sheet is named by another file, and may be neither missing nor empty', async () => {
+    test.skip(!(await exists(path.join(SOURCE, 'index.html'))), 'no prebuilt ordering page in this checkout');
+    const allowLoopback = process.env.DAT_MON_ALLOW_LOOPBACK === '1';
+    const copy = path.join(tmp, 'real-each-file');
+    await cp(SOURCE, copy, { recursive: true });
+    const loaded = (await filesOf(copy)).filter((f) => /\.(js|css)$/.test(f));
+    expect(loaded.length).toBeGreaterThan(1);
+    for (const f of loaded) {
+      const bytes = await readFile(path.join(copy, f));
+      await rm(path.join(copy, f));
+      // taken out: a file that names it says so (and a chunk that only this file named is then named by nobody)
+      const gone = await datMonProblems(copy, { allowLoopback });
+      const lost = gone.filter((p) => p.endsWith(`/${path.basename(f)}, which is not in the folder`));
+      expect(lost.length, `${f} taken out: ${gone.join(' | ')}`).toBeGreaterThan(0);
+      for (const p of gone) if (!lost.includes(p)) expect(p, `${f} taken out`).toContain(UNNAMED);
+      // emptied
+      await writeFile(path.join(copy, f), '');
+      const emptied = await datMonProblems(copy, { allowLoopback });
+      expect(emptied, `${f} emptied`).toContain(`${f}: ${EMPTY}`);
+      for (const p of emptied) if (p !== `${f}: ${EMPTY}`) expect(p, `${f} emptied`).toContain(UNNAMED);
+      await writeFile(path.join(copy, f), bytes);
+    }
+    expect(await datMonProblems(copy, { allowLoopback })).toEqual([]);
+    await cp(path.join(copy, loaded[0]), path.join(copy, 'assets', 'left-over-0000.js'));
+    expect(await datMonProblems(copy, { allowLoopback })).toEqual([`assets/left-over-0000.js: ${UNNAMED}`]);
   });
 
   test('no index.html: the folder is not a page; DAT_MON_DIR naming such a folder is an error', async () => {

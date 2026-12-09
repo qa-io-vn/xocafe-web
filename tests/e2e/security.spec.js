@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { test, expect, PAGES, BASE_URL } from './fixtures.js';
 import { refuseOtherOrigins } from '../fonts-route.mjs';
+import { SECRET_PATTERNS } from '../../scripts/dat-mon.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.join(root, 'dist');
@@ -76,18 +77,15 @@ test.describe('Security of the built site (static checks on dist/)', () => {
     }
   });
 
+  // The shapes of a secret are one list, SECRET_PATTERNS in scripts/dat-mon.mjs: the build checks the ordering page
+  // against it at every build (the Pages workflow runs no test), and this test checks the site's own files against the
+  // same list, so the two cannot drift apart. Each shape has a made-up value that the build refuses in dat-mon.spec.js.
   test('no secrets, keys or tokens in dist/ or in tracked source files', async () => {
-    const patterns = [
-      /AKIA[0-9A-Z]{16}/,
-      /AIza[0-9A-Za-z_-]{35}/,
-      /sk_(live|test)_[0-9a-zA-Z]{16,}/,
-      /ghp_[0-9A-Za-z]{30,}/,
-      /github_pat_[0-9A-Za-z_]{30,}/,
-      /xox[baprs]-[0-9A-Za-z-]{10,}/,
-      /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-      /eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}/, // JWT
-      /(api[_-]?key|secret|passw(or)?d|token)\s*[:=]\s*["'][^"']{12,}["']/i,
-    ];
+    const patterns = SECRET_PATTERNS;
+    // the list still holds every shape this scan had of its own, and the database address added with the merge
+    for (const shape of ['AKIA', 'AIza', 'sk_(live|test)_', 'ghp_', 'github_pat_', 'xox[baprs]-', 'PRIVATE KEY', 'eyJ', 'passw(or)?d', 'postgres(ql)?']) {
+      expect(patterns.filter((p) => p.source.includes(shape)), shape).toHaveLength(1);
+    }
     let files = [];
     try {
       files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
