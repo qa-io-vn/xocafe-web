@@ -579,10 +579,32 @@ button {
   padding: 0 22px;
   white-space: nowrap;
 }
+/* the Zalo chat under the web order button: a quiet line whose link sits in the sentence (the WCAG 2.5.8 inline
+   exception), still kept at least 24 px tall like the footer links */
+.hero__zalo {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.hero__zalo a {
+  display: inline-block;
+  padding-block: 3px;
+  color: var(--terra-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hero__zalo a:hover {
+  text-decoration-thickness: 2px;
+}
 .hero__open {
   margin-top: 14px;
   font-size: 0.90625rem;
   color: var(--muted);
+}
+.hero__zalo + .hero__open {
+  margin-top: 4px;
 }
 .hero__art {
   aspect-ratio: 52 / 47;
@@ -769,6 +791,11 @@ button {
   font-size: clamp(2rem, 5.2vw, 2.875rem);
   line-height: 1.05;
 }
+/* the heading's second line: a phone wraps it in two even halves, never one word alone */
+.qr-band__then {
+  display: block;
+  text-wrap: balance;
+}
 .qr-band p.lead {
   margin-top: 12px;
   max-width: 520px;
@@ -780,6 +807,18 @@ button {
   margin-top: 20px;
   min-height: 52px;
   padding: 0 22px;
+}
+/* the web order button and, beside it, the Zalo chat (an outline in Kem on the band) */
+.qr-band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.qr-band__actions .btn,
+.qr-band__actions .qr-band__chat {
+  margin-top: 0;
 }
 /* shown instead of the chat button while the shop's Zalo link (zalo.chatUrl) is not set */
 .qr-band__chat {

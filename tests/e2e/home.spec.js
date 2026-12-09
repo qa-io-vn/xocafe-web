@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, ready, atPage } from './fixtures.js';
+import { test, expect, ready, atPage, BASE_PATH, CHAT, ORDERING_SHIPPED } from './fixtures.js';
 import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
 
 /*
@@ -11,9 +11,11 @@ import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
  * that did not load, art overflowing a 360 px screen).
  */
 
-// Today the shop takes delivery orders by Zalo chat; ordering at the table through Zalo or the website is not open.
-// Until data/site.json zalo.chatUrl holds the shop's chat link, the order buttons lead to the home page's delivery band.
-const CHAT = 'https://zalo.me/0393062124'; // the shop's Zalo chat (its public number on Google Maps)
+// Delivery is ordered on the web ordering page (dat-mon/, shipped from prebuilt/dat-mon/) and regulars can still
+// message the shop on Zalo; ordering at the table (by QR, Zalo or the website) is not open. A build without the ordering
+// page keeps the Zalo chat buttons alone (order-buttons.spec.js); the tests of the order buttons here are for the build
+// that ships it, the published one.
+const NO_ORDERING = 'no ordering page in this build: order-buttons.spec.js tests the Zalo buttons of such a build';
 // the shop's own place on Google Maps (contact.mapsLink), not a search by address
 const MAPS_LINK = 'https://maps.app.goo.gl/aqVENQcqgBxXPbZB8';
 const loaded = (img) => img.evaluate((i) => i.complete && i.naturalWidth > 0);
@@ -39,19 +41,51 @@ test.describe('Hero: the call and the answer', () => {
     await expect(page.locator('.hero .eyebrow')).toHaveText('Quán cà phê pha chậm · 93 Marina, Ecopark');
   });
 
-  test('supporting line, the two buttons and the opening hours line', async ({ page }) => {
+  test('supporting line, the two buttons, the Zalo line and the opening hours line', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
     const hero = page.locator('.hero');
     await expect(hero.locator('.hero__lead')).toHaveText('Tìm là thấy em, gọi là có món. Ghé vào, ngồi xuống, có em lo từ ly đầu tiên tới lúc về.');
     const buttons = hero.locator('.hero__actions a');
-    await expect(buttons).toHaveText(['Đặt giao qua Zalo', 'Chỉ đường tới Xô']);
-    // the delivery button opens the shop's Zalo chat in a new tab
-    await expect(buttons.nth(0)).toHaveAttribute('href', CHAT);
-    await expect(buttons.nth(0)).toHaveAttribute('target', '_blank');
-    await expect(buttons.nth(0)).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(buttons).toHaveText(['Đặt giao', 'Chỉ đường tới Xô']);
+    // the delivery button opens the web ordering page in this tab: part of the site, so no new tab and no rel
+    await expect(buttons.nth(0)).toHaveAttribute('href', 'dat-mon/');
+    expect(new URL(await buttons.nth(0).evaluate((a) => a.href)).pathname).toBe(`${BASE_PATH}dat-mon/`);
+    expect(await buttons.nth(0).getAttribute('target')).toBeNull();
+    expect(await buttons.nth(0).getAttribute('rel')).toBeNull();
     await expect(buttons.nth(1)).toHaveAttribute('href', MAPS_LINK);
     await expect(buttons.nth(1)).toHaveAttribute('target', '_blank');
     await expect(buttons.nth(1)).toHaveAttribute('rel', 'noopener noreferrer');
+    // below the buttons a quiet line keeps the Zalo chat for regulars: one link, in a new tab
+    const zalo = hero.locator('.hero__zalo');
+    await expect(zalo).toHaveText('Hoặc nhắn Zalo cho Xô');
+    const chat = zalo.getByRole('link');
+    await expect(chat).toHaveCount(1);
+    await expect(chat).toHaveText('nhắn Zalo cho Xô');
+    await expect(chat).toHaveAttribute('href', CHAT);
+    await expect(chat).toHaveAttribute('target', '_blank');
+    await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(hero.locator(`a[href="${CHAT}"]`)).toHaveCount(1);
     await expect(hero.locator('.hero__open')).toHaveText('Mở cửa 07:00–23:00 mỗi ngày · Wi-Fi miễn phí');
+  });
+
+  test('the Zalo line: an underlined link in Đất Nung đậm, at least 24 px tall, with a visible focus ring', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+    const chat = page.locator('.hero__zalo a');
+    const look = await chat.evaluate((a) => {
+      const cs = getComputedStyle(a);
+      return { color: cs.color, line: cs.textDecorationLine, weight: cs.fontWeight };
+    });
+    expect(look).toEqual({ color: 'rgb(180, 76, 55)', line: 'underline', weight: '700' });
+    expect((await chat.boundingBox()).height).toBeGreaterThanOrEqual(24);
+    await chat.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab'); // focus by keyboard, so :focus-visible applies
+    await expect(chat).toBeFocused();
+    const ring = await chat.evaluate((a) => {
+      const cs = getComputedStyle(a);
+      return { style: cs.outlineStyle, width: cs.outlineWidth, color: cs.outlineColor };
+    });
+    expect(ring).toEqual({ style: 'solid', width: '3px', color: 'rgb(43, 29, 22)' });
   });
 
   test('the shopfront drawing loads at once (not lazy), with a text alternative that says what it shows', async ({ page, problems }) => {
@@ -70,7 +104,8 @@ test.describe('Sections in the order of the design', () => {
   test('the headings, top to bottom', async ({ page }) => {
     await page.goto('index.html');
     const h2 = (await page.locator('main h2').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
-    expect(h2).toEqual(['Chậm, mềm và thân', 'Món của bạn đây', 'Ba em nhà Xô', 'Món của bạn đây.Nhắn Zalo, em mang tới.', 'Xô đây!93 Marina, Ecopark']);
+    const band = ORDERING_SHIPPED ? 'Món của bạn đây.Đặt trên web, em mang tới.' : 'Món của bạn đây.Nhắn Zalo, em mang tới.';
+    expect(h2).toEqual(['Chậm, mềm và thân', 'Món của bạn đây', 'Ba em nhà Xô', band, 'Xô đây!93 Marina, Ecopark']);
     expect(await page.locator('main .eyebrow').allTextContents()).toEqual(['Quán cà phê pha chậm · 93 Marina, Ecopark', 'Ba điều ở Xô', 'Món khách gọi nhiều nhất', 'Gặp các em', 'Ở nhà hay ở chỗ làm?', 'Tìm là thấy em']);
     await expect(page.locator('#seats-title')).toHaveCount(0);
   });
@@ -94,22 +129,35 @@ test.describe('Sections in the order of the design', () => {
     }
   });
 
-  test('the delivery band: orders by Zalo chat, ordering at the shop at the counter, no table QR ordering promised', async ({ page }) => {
+  test('the delivery band: orders on the web, paid on arrival, Zalo for regulars, the counter at the shop, no table QR ordering', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
     await page.goto('index.html');
     const band = page.locator('#dat-giao');
     await expect(band).toHaveClass(/qr-band/);
-    await expect(band.locator('h2')).toContainText('Món của bạn đây.');
-    await expect(band.locator('h2')).toContainText('Nhắn Zalo, em mang tới.');
-    await expect(band.locator('p.lead')).toHaveText('Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.');
-    // the shop's chat link is set: one button opens the chat in a new tab; the QR is not set, so no place-holder box
-    // (Em Ngơ stands where the QR goes)
+    expect(await band.locator('h2').innerText()).toBe('Món của bạn đây.\nĐặt trên web, em mang tới.');
+    await expect(band.locator('p.lead')).toHaveText(
+      'Bạn chọn món và chỗ giao ngay trên web, nhận món rồi mới trả tiền. Các em giao trong Ecopark. Quen nhắn Zalo thì bạn cứ nhắn Xô nhé. Ở quán thì bạn gọi món ở quầy như mọi khi.',
+    );
+    // two links: "Đặt giao" opens the ordering page in this tab (Vàng Bơ, the main action), "Nhắn Zalo cho Xô" opens
+    // the shop's chat in a new tab; the QR is not set, so no place-holder box (Em Ngơ stands where the QR goes)
     await expect(band.locator('.qr-band__chat')).toHaveCount(0);
-    const chat = band.getByRole('link');
-    await expect(chat).toHaveCount(1);
-    await expect(chat).toHaveText('Nhắn Xô đặt giao');
+    const links = band.getByRole('link');
+    await expect(links).toHaveText(['Đặt giao', 'Nhắn Zalo cho Xô']);
+    const order = links.nth(0);
+    await expect(order).toHaveClass(/btn--butter/);
+    await expect(order).toHaveAttribute('href', 'dat-mon/');
+    expect(await order.getAttribute('target')).toBeNull();
+    expect(await order.getAttribute('rel')).toBeNull();
+    const chat = links.nth(1);
     await expect(chat).toHaveAttribute('href', CHAT);
     await expect(chat).toHaveAttribute('target', '_blank');
     await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(band.locator(`a[href="${CHAT}"]`)).toHaveCount(1);
+    // both are real buttons: 44 px or more, side by side on a desktop
+    for (const a of [order, chat]) expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect((await chat.boundingBox()).y).toBe((await order.boundingBox()).y);
+    // error guessing: no promise of ordering at any hour, of a delivery time or fee, or of paying online
+    await expect(band).not.toContainText(/bất cứ lúc nào|24\/7|mọi lúc|phút|phí giao|chuyển khoản|thanh toán online/i);
     await expect(band.locator('.qr-box')).toHaveCount(0);
     await expect(band.locator('img.qr-band__mascot')).toHaveAttribute('src', 'assets/art/em-ngo.svg');
     expect(await band.innerText()).not.toMatch(/\[/);

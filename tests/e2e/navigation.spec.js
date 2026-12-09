@@ -1,4 +1,5 @@
-import { test, expect, PAGES, ready, BASE_PATH, atPage, UNDER_BASE } from './fixtures.js';
+import { test, expect, PAGES, ready, BASE_PATH, atPage, UNDER_BASE, ORDERING_SHIPPED } from './fixtures.js';
+import { ALLOWED_HOSTS } from '../fonts-route.mjs';
 
 test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, () => {
   test('all internal links on every page resolve (status 200) and their #fragments exist', async ({ page, request }) => {
@@ -82,25 +83,52 @@ test.describe(`Links and anchors resolve under the site's path (${BASE_PATH})`, 
     await expect(page.locator('#main')).toBeFocused();
   });
 
-  // Today the shop takes delivery orders by Zalo chat; the customer Mini App takes no orders yet, so nothing links to it.
-  // Decision table per page: the header's order button says "Đặt giao qua Zalo" and opens the shop's Zalo chat
-  // (zalo.chatUrl) in a new tab; no page promises ordering by QR at the table.
-  test('order buttons lead to delivery by Zalo chat, never to the Mini App, on every page', async ({ page }) => {
-    for (const p of PAGES) {
-      await page.goto(p.file);
-      await expect(page.locator('a[href*="zalo.me/s/"]'), p.file).toHaveCount(0);
+  // Delivery is ordered on the web ordering page (dat-mon/); regulars can still message the shop on Zalo. The customer
+  // Mini App takes no orders yet, so nothing links to it, and ordering at the table is not open.
+  // Decision table per page (the 8 pages, and the 404 page served one and two folders deep, where only its <base> makes
+  // the relative link work): the header's order button says "Đặt giao" and opens <site>/dat-mon/ in the same tab; no
+  // page links to the Mini App, offers ordering at the table or promises ordering at any hour.
+  test('the header order button leads to the web ordering page in this tab, never to the Mini App, on every page', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, 'no ordering page in this build: order-buttons.spec.js tests the Zalo buttons of such a build');
+    for (const file of [...PAGES.map((p) => p.file), 'khong-co.html', 'a/khong-co.html', 'a/b/khong-co']) {
+      await page.goto(file);
+      await expect(page.locator('a[href*="zalo.me/s/"]'), file).toHaveCount(0);
       const cta = page.locator('.site-header .nav > a.btn');
-      await expect(cta, p.file).toHaveText('Đặt giao qua Zalo');
-      await expect(cta, p.file).toHaveAttribute('href', 'https://zalo.me/0393062124');
-      await expect(cta, p.file).toHaveAttribute('target', '_blank');
-      await expect(cta, p.file).toHaveAttribute('rel', 'noopener noreferrer');
-      await expect(page.locator('main'), p.file).not.toContainText('Mở ứng dụng gọi món');
-      await expect(page.locator('main'), p.file).not.toContainText('Quét QR trên bàn');
+      await expect(cta, file).toHaveCount(1);
+      await expect(cta, file).toHaveText('Đặt giao');
+      await expect(cta, file).toHaveAttribute('href', 'dat-mon/');
+      expect(new URL(await cta.evaluate((a) => a.href)).pathname, file).toBe(`${BASE_PATH}dat-mon/`);
+      expect(await cta.getAttribute('target'), file).toBeNull();
+      expect(await cta.getAttribute('rel'), file).toBeNull();
+      // the "coming soon" items of the story's timeline are plans, not offers
+      const offered = await page.locator('main').evaluate((m) => {
+        const copy = m.cloneNode(true);
+        copy.querySelectorAll('.tl-item--soon').forEach((li) => li.remove());
+        return copy.textContent.replace(/\s+/g, ' ');
+      });
+      expect(offered, file).not.toMatch(/Mở ứng dụng gọi món|quét (mã )?QR|(gọi|đặt) món (tại|ở|trên) bàn/i);
+      expect(offered, file).not.toMatch(/bất cứ lúc nào|24\/7|mọi lúc/i);
     }
     // the home page's delivery band is still reachable by its anchor
     await page.goto('index.html#dat-giao');
     await expect(page.locator('#dat-giao')).toBeInViewport();
   });
+
+  // The ordering system is never called from the site's tests: every request to a host other than the test server and
+  // the fonts (served from fixtures) is refused here, as in dat-mon.spec.js.
+  for (const from of ['index.html', 'thuc-don.html', 'a/b/khong-co.html']) {
+    test(`clicking "Đặt giao" in the header of ${from} opens the ordering page in this tab`, async ({ page, context }) => {
+      test.skip(!ORDERING_SHIPPED, 'no ordering page in this build');
+      await context.route((url) => !ALLOWED_HOSTS.includes(url.hostname), (route) => route.abort());
+      await page.goto(from);
+      const pages = context.pages().length;
+      await page.locator('.site-header .nav > a.btn').click();
+      await expect(page).toHaveURL(atPage('dat-mon/'));
+      expect(context.pages()).toHaveLength(pages); // no new tab
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+      await expect(page.locator('#root > *').first()).toBeAttached();
+    });
+  }
 
   test('map block: static illustration plus the link to the shop on Google Maps, no embedded map', async ({ page }) => {
     await page.goto('index.html');

@@ -68,13 +68,39 @@ export const boss = (color = 'terra', cls = '') =>
 export const link = (href, label, cls = 'btn btn--primary', extra = '') =>
   `<a class="${cls}" href="${esc(href)}"${extra}>${label}</a>`;
 
-/** Link that opens the Zalo Mini App in a new tab. Not used while the Mini App takes no orders (delivery is ordered by Zalo chat). */
+/**
+ * Link that opens the Zalo Mini App in a new tab. Not used while the Mini App takes no orders (delivery is ordered on
+ * the web ordering page, webOrder(), or by Zalo chat, zaloChat()).
+ */
 export const zaloLink = (data, label, cls = 'btn btn--primary', iconName = 'qr') =>
   `<a class="${cls}" href="${esc(data.zalo.miniAppUrl)}" target="_blank" rel="noopener noreferrer">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`;
 
 /**
- * Link that opens a Zalo chat with the shop, where delivery orders and requests are taken. While zalo.chatUrl is still
- * empty it leads, in the same tab, to the home page's delivery band.
+ * Where the web delivery ordering page is served (scripts/dat-mon.mjs copies it into dat-mon/). Every page of the site
+ * sits at its root (404.html too, through its <base>), so this one relative link works from all of them.
+ */
+export const ORDERING_URL = 'dat-mon/';
+
+/**
+ * True when this build ships the web ordering page. scripts/build.mjs sets data.orderingPage once shipDatMon() has
+ * copied the page, and only then; without prebuilt/dat-mon/ every order button stays the Zalo chat button.
+ */
+export const ordersOnWeb = (data) => data.orderingPage === true;
+
+/**
+ * The delivery order button: opens the web ordering page in the same tab (it is part of the site, so no new tab and no
+ * rel). Only for a build that ships the page; the templates fall back to zaloChat() otherwise, and a call without the
+ * page stops the build rather than link to a missing folder.
+ */
+export const webOrder = (data, label, cls = 'btn btn--primary', iconName = 'bag') => {
+  if (!ordersOnWeb(data)) throw new Error('webOrder(): this build ships no ordering page (prebuilt/dat-mon/), so the order buttons must stay zaloChat()');
+  return `<a class="${cls}" href="${ORDERING_URL}">${iconName ? icon(iconName) : ''}<span>${esc(label)}</span></a>`;
+};
+
+/**
+ * Link that opens a Zalo chat with the shop, where regulars order delivery and requests are taken (and every delivery
+ * order while the build ships no web ordering page). While zalo.chatUrl is still empty it leads, in the same tab, to
+ * the home page's delivery band.
  */
 export const zaloChat = (data, label, cls = 'btn btn--primary', iconName = 'chat') =>
   data.zalo.chatUrl

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 import { routeFonts, ALLOWED_HOSTS } from '../fonts-route.mjs';
 
@@ -6,6 +6,13 @@ const SITE = JSON.parse(readFileSync(new URL('../../data/site.json', import.meta
 /** The published address ("https://…/") and the sub-path the pages live under ("/" at a domain root), from data/site.json. */
 export const BASE_URL = SITE.baseUrl;
 export const BASE_PATH = SITE.basePath;
+/** The shop's Zalo chat (data/site.json zalo.chatUrl, its public number on Google Maps). */
+export const CHAT = 'https://zalo.me/0393062124';
+/**
+ * True when the build under test shipped the web ordering page (dist/dat-mon/, from prebuilt/dat-mon/): the order
+ * buttons then lead there. Without it they stay the Zalo chat buttons (order-buttons.spec.js tests both builds).
+ */
+export const ORDERING_SHIPPED = existsSync(new URL('../../dist/dat-mon/index.html', import.meta.url));
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A URL that ends at this page of the site, wherever the site is served from. */
 export const atPage = (file) => new RegExp(`${escapeRe(BASE_PATH + file)}$`);
