@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
-import { routeFonts, ALLOWED_HOSTS } from '../fonts-route.mjs';
+import { routeFonts, refuseOtherOrigins, ALLOWED_HOSTS } from '../fonts-route.mjs';
 
 const SITE = JSON.parse(readFileSync(new URL('../../data/site.json', import.meta.url), 'utf8')).site;
 /** The published address ("https://…/") and the sub-path the pages live under ("/" at a domain root), from data/site.json. */
@@ -34,12 +34,18 @@ export const PAGES = [
 ];
 
 /**
- * Test fixture: fonts are served from tests/fixtures (hermetic), and every page collects
- * console errors, page errors, failed requests, HTTP >= 400 responses and requests to hosts we do not expect.
+ * Test fixture: fonts are served from tests/fixtures (hermetic), every request to an origin other than the test
+ * server's own and the fonts' is refused and listed in "refused" (the ordering system and the Zalo chat are never
+ * called from a test, and no test has to remember to say so), and every page collects console errors, page errors,
+ * failed requests, HTTP >= 400 responses and requests to hosts we do not expect.
  */
 export const test = base.extend({
-  context: async ({ context }, use) => {
+  refused: async ({}, use) => {
+    await use([]);
+  },
+  context: async ({ context, baseURL, refused }, use) => {
     await routeFonts(context);
+    await refuseOtherOrigins(context, baseURL, { refused });
     await use(context);
   },
   problems: async ({ page }, use) => {

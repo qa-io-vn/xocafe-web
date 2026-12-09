@@ -526,7 +526,9 @@ test.describe('The ordering page as the site ships it (dist/dat-mon/)', () => {
     const ordering = new Set(csp['connect-src'].map((o) => new URL(o).origin));
     // the ordering system is never called from the site's tests: every request to an origin other than the test
     // server's own is listed and refused here. By origin, not host name: a local test build talks to a back end on
-    // another port of this machine (http://localhost:<port> or http://127.0.0.1:<port>), and that is refused as well
+    // another port of this machine (http://localhost:<port> or http://127.0.0.1:<port>), and that is refused as well.
+    // This file uses none of the site's fixtures, so the guard is set here, and with fonts: false: the ordering page
+    // has no business with the font hosts either, and a request to them must show in the list below
     const refused = await refuseOtherOrigins(context, baseURL, { fonts: false });
     const errors = [];
     tab.on('pageerror', (e) => errors.push(e.message));
@@ -536,5 +538,11 @@ test.describe('The ordering page as the site ships it (dist/dat-mon/)', () => {
     await tab.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
     for (const url of refused) expect(ordering.has(new URL(url).origin), url).toBe(true);
+    // the list would have shown a request for a font: one asked for by hand is refused and listed (the tab is left
+    // to close with its context: a tab closed while it loads can let a held request go)
+    const fontSheet = 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap';
+    const asked = await (await context.newPage()).goto(fontSheet).then(() => 'reached', (e) => e.message.split('\n')[0]);
+    expect(asked).toContain('net::ERR_FAILED');
+    expect(refused).toContain(fontSheet);
   });
 });

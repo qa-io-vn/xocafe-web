@@ -4,7 +4,6 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
 import { root, serveBuild, buildWith, removeBuild } from './endpoint-helpers.js';
-import { refuseOtherOrigins } from '../fonts-route.mjs';
 import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat, zaloWords } from '../../src/templates/lib.mjs';
 
 /*
@@ -138,10 +137,8 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     await expectDescriptions(dist, 'web');
   });
 
-  test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop; at home the web button and, under it, the Zalo line', async ({ page, context, baseURL }) => {
-    // the ordering system is never called from the site's tests: requests to any other origin (another port of this
-    // machine included) are refused
-    await refuseOtherOrigins(context, baseURL);
+  test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop; at home the web button and, under it, the Zalo line', async ({ page }) => {
+    // the ordering system is never called from the site's tests: the context fixture refuses every other origin
     await page.goto('thuc-don.html');
     const callout = page.locator('aside.callout');
     await expect(callout.locator('h2')).toHaveText('Muốn uống ở nhà? Để Xô mang tới');
@@ -235,8 +232,7 @@ test.describe('The order buttons in a build that ships the ordering page while z
     expect(menu).toContain('<p data-empty-text>Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc nhắn Zalo hỏi các em nhé.</p>');
   });
 
-  test('in the browser: no Zalo line in the hero; the band has "Đặt giao" beside the plain "Zalo: <number>"; the callout has the web button alone', async ({ page, context, baseURL }) => {
-    await refuseOtherOrigins(context, baseURL);
+  test('in the browser: no Zalo line in the hero; the band has "Đặt giao" beside the plain "Zalo: <number>"; the callout has the web button alone', async ({ page }) => {
     await serveBuild(page, b.dir);
     await page.goto('index.html');
     await expect(page.locator('.site-header .nav > a.btn')).toHaveText('Đặt giao');
@@ -276,8 +272,7 @@ test.describe('The order buttons in a build that ships the ordering page while z
 // Equivalence partition "a search that finds no dish": the text tells the customer to message Zalo, so "nhắn Zalo" is
 // the link to the chat (the same in both builds, as the footer's line).
 test.describe("The menu's empty search", () => {
-  test('"…hoặc nhắn Zalo hỏi các em nhé": "nhắn Zalo" opens the shop\'s chat in a new tab', async ({ page, context, baseURL }) => {
-    await refuseOtherOrigins(context, baseURL);
+  test('"…hoặc nhắn Zalo hỏi các em nhé": "nhắn Zalo" opens the shop\'s chat in a new tab', async ({ page }) => {
     await page.goto('thuc-don.html');
     const empty = page.locator('[data-empty]');
     await expect(empty).toBeHidden();
@@ -387,16 +382,17 @@ test.describe('The order buttons in a build without the ordering page (a copy of
 // The footer's Zalo line is the chat link every page keeps, whatever the header's button leads to. Equivalence
 // partitions of the page (a page of the site, the 404 page two folders deep) x the screen (a phone, a desktop), with
 // the boundary value of the tap target (44 px on a phone); state transition: a tap opens the chat in a new tab and
-// leaves the site's page where it was. Security: the chat itself is never opened from a test (its request is refused).
+// leaves the site's page where it was. Security: the chat itself is never opened from a test (the context fixture
+// refuses its request and lists it in "refused"; the new tab is closed only once that refusal is in the list, because a
+// tab closed while it still loads can let a held request go).
 test.describe('The footer keeps the Zalo chat one tap away on every page', () => {
   for (const [label, viewport, minHeight] of [
     ['a 360 px phone', { width: 360, height: 780 }, 44],
     ['a desktop', { width: 1440, height: 900 }, 24],
   ]) {
-    test(`${label}: "Zalo: <number>" opens the shop's chat in a new tab, also from the 404 page two folders deep`, async ({ page, context, baseURL }) => {
-      const refused = await refuseOtherOrigins(context, baseURL);
+    test(`${label}: "Zalo: <number>" opens the shop's chat in a new tab, also from the 404 page two folders deep`, async ({ page, context, refused }) => {
       await page.setViewportSize(viewport);
-      for (const file of ['cau-chuyen.html', 'a/b/khong-co.html']) {
+      for (const [taps, file] of ['cau-chuyen.html', 'a/b/khong-co.html'].entries()) {
         await page.goto(file);
         const here = page.url();
         const footer = page.locator('.site-footer');
@@ -414,10 +410,11 @@ test.describe('The footer keeps the Zalo chat one tap away on every page', () =>
         expect(chat.y, file).toBeGreaterThanOrEqual(call.y + call.height - 0.5);
         const [tab] = await Promise.all([context.waitForEvent('page'), zalo.click()]);
         expect(page.url(), file).toBe(here);
+        // one more request for the chat, refused; only then is its tab closed
+        await expect.poll(() => refused, file).toEqual(Array(taps + 1).fill(CHAT));
         await tab.close();
       }
-      await expect.poll(() => refused).toContain(CHAT);
-      expect(refused.filter((u) => u !== CHAT)).toEqual([]);
+      expect(refused).toEqual([CHAT, CHAT]);
     });
   }
 });

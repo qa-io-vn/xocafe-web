@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { test, expect, PAGES, BASE_URL } from './fixtures.js';
-import { refuseOtherOrigins } from '../fonts-route.mjs';
+import { refuseOtherOrigins, routeFonts, NO_OUTSIDE_NAMES } from '../fonts-route.mjs';
 import { SECRET_PATTERNS } from '../../scripts/dat-mon.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -149,63 +149,141 @@ test.describe('Runtime privacy', () => {
   });
 });
 
-// The guard behind "the ordering system is never called from the site's tests" (refuseOtherOrigins in
-// tests/fonts-route.mjs), tested on its own. Equivalence partitions of a request's origin: the test server's own
-// (reached), the fonts' (answered from the fixtures), another port of this machine under either loopback name (where a
-// local back end of the ordering page would listen), the test server's port under the other loopback name, and an
-// outside host: all refused. A guard by host name let the loopback ones through; the control shows the back end here
-// is reachable while no guard is set.
+// The two things behind "no test reaches anything but the test server and the font fixtures" (tests/fonts-route.mjs),
+// each tested on its own with a dummy back end on another port of this machine, where a local build of the ordering
+// page would call:
+// - refuseOtherOrigins(), the guard by origin. Equivalence partitions of a request's origin: the test server's own
+//   (reached), the fonts' (answered from the fixtures, or refused with fonts: false), another port of this machine
+//   under either loopback name, the test server's port under the other loopback name, and an outside host: all
+//   refused. A guard by host name let the loopback ones through; the control shows the back end is reachable while no
+//   guard is set. The context fixture sets the guard for every test, so no test has a line to forget.
+// - NO_OUTSIDE_NAMES, the belt: the browser resolves no name but localhost and 127.0.0.1, so even a context with no
+//   guard, or a request a route let go, reaches no outside host.
 test.describe('The tests reach no origin but their own server and the fonts', () => {
-  test('refuseOtherOrigins: a back end on another port of this machine is refused under localhost and under 127.0.0.1', async ({ page, context, baseURL }) => {
+  const startBackEnd = async () => {
     const hits = [];
-    const backEnd = http.createServer((req, res) => {
+    const server = http.createServer((req, res) => {
       hits.push(`${req.method} ${req.headers.host}${req.url}`);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<!doctype html><title>a back end</title>');
     });
-    await new Promise((resolve) => backEnd.listen(0, '127.0.0.1', resolve));
-    const { port } = backEnd.address();
-    /**
-     * Asks for a URL as a browser tab does: "reached" when an answer came back, "refused" when the request was aborted
-     * on its way (what the guard does), and any other failure by its own message, so it is never taken for a refusal.
-     * Each request gets a tab of its own: after a refused navigation a tab moves on to the browser's error page, and
-     * that move can interrupt the next navigation of the same tab.
-     */
-    const ask = async (url) => {
-      const tab = await context.newPage();
-      try {
-        const r = await tab.goto(url);
-        return r.ok() ? 'reached' : `status ${r.status()}`;
-      } catch (e) {
-        return /net::ERR_FAILED/.test(e.message) ? 'refused' : `failed otherwise: ${e.message.split('\n')[0]}`;
-      } finally {
-        await tab.close();
-      }
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const close = async () => {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
     };
+    return { hits, port: server.address().port, close };
+  };
+  /**
+   * Asks for a URL as a browser tab does: "reached" when an answer came back, "refused" when the request was aborted
+   * on its way (what the guard does), "no such name" when the browser could not resolve the host (what the belt does),
+   * and any other failure by its own message, so it is never taken for one of these. Each request gets a tab of its
+   * own (after a refused navigation a tab moves on to the browser's error page, and that move can interrupt the next
+   * navigation of the same tab), and no tab is closed here: a tab closed while it still loads can let a held request
+   * go on its way, so the tabs go when their context does.
+   */
+  const ask = async (context, url) => {
+    const tab = await context.newPage();
+    try {
+      const r = await tab.goto(url);
+      return r.ok() ? 'reached' : `status ${r.status()}`;
+    } catch (e) {
+      if (/net::ERR_FAILED/.test(e.message)) return 'refused';
+      if (/net::ERR_NAME_NOT_RESOLVED/.test(e.message)) return 'no such name';
+      return `failed otherwise: ${e.message.split('\n')[0]}`;
+    }
+  };
+  const SESSION = '/functions/v1/web-order-session';
+  const FONT_SHEET = 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap';
+
+  test('refuseOtherOrigins: a back end on another port of this machine is refused under localhost and under 127.0.0.1', async ({ browser, baseURL }) => {
+    const backEnd = await startBackEnd();
+    // contexts of this test's own, with nothing set by the fixtures: one left bare (the control), two guarded here
+    const options = { baseURL, locale: 'vi-VN' };
+    const [bare, guarded, strict] = [await browser.newContext(options), await browser.newContext(options), await browser.newContext(options)];
     try {
       // control: with no guard the back end is reached
-      expect(await ask(`http://127.0.0.1:${port}/functions/v1/web-order-session`)).toBe('reached');
-      expect(hits).toEqual([`GET 127.0.0.1:${port}/functions/v1/web-order-session`]);
+      expect(await ask(bare, `http://127.0.0.1:${backEnd.port}${SESSION}`)).toBe('reached');
+      expect(backEnd.hits).toEqual([`GET 127.0.0.1:${backEnd.port}${SESSION}`]);
 
-      const refused = await refuseOtherOrigins(context, baseURL);
+      await routeFonts(guarded);
+      const refused = await refuseOtherOrigins(guarded, baseURL);
       const own = new URL(baseURL);
       const otherName = new URL(baseURL);
       otherName.hostname = own.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
-      const others = [`http://127.0.0.1:${port}`, `http://localhost:${port}`, otherName.origin, 'https://api.example.test'];
-      for (const origin of others) expect(await ask(`${origin}/functions/v1/web-order-session`), origin).toBe('refused');
-      expect(hits, 'nothing more reached the back end').toHaveLength(1);
-      expect(refused).toEqual(others.map((origin) => `${origin}/functions/v1/web-order-session`));
+      const others = [`http://127.0.0.1:${backEnd.port}`, `http://localhost:${backEnd.port}`, otherName.origin, 'https://api.example.test'];
+      for (const origin of others) expect(await ask(guarded, `${origin}${SESSION}`), origin).toBe('refused');
+      expect(backEnd.hits, 'nothing more reached the back end').toHaveLength(1);
+      expect(refused).toEqual(others.map((origin) => `${origin}${SESSION}`));
 
       // the site itself and its fonts still load: the guard leaves the test server's origin and the font fixtures alone
-      expect(await ask('index.html')).toBe('reached');
+      expect(await ask(guarded, 'index.html')).toBe('reached');
+      expect(await ask(guarded, FONT_SHEET)).toBe('reached');
+      const page = await guarded.newPage();
       expect((await page.goto('index.html')).ok()).toBe(true);
       expect(new URL(page.url()).origin).toBe(own.origin);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => [...document.fonts].filter((font) => font.status === 'loaded').length)).toBeGreaterThan(0);
       expect(refused).toHaveLength(others.length);
+
+      // fonts: false (a page that has no business with the fonts, as the ordering page): the two font hosts are
+      // refused like any other origin, even with the font fixtures set
+      await routeFonts(strict);
+      const refusedStrict = await refuseOtherOrigins(strict, baseURL, { fonts: false });
+      const fonts = [FONT_SHEET, 'https://fonts.gstatic.com/fixture/any.woff2'];
+      for (const url of fonts) expect(await ask(strict, url), url).toBe('refused');
+      expect(await ask(strict, 'index.html')).toBe('reached');
+      expect(refusedStrict.filter((url) => fonts.includes(url))).toEqual(fonts);
+      // the list a caller hands in is the one that is filled
+      const mine = [];
+      expect(await refuseOtherOrigins(bare, baseURL, { refused: mine })).toBe(mine);
+      expect(await ask(bare, `http://127.0.0.1:${backEnd.port}${SESSION}`)).toBe('refused');
+      expect(mine).toEqual([`http://127.0.0.1:${backEnd.port}${SESSION}`]);
+      expect(backEnd.hits).toHaveLength(1);
     } finally {
-      backEnd.closeAllConnections();
-      await new Promise((resolve) => backEnd.close(resolve));
+      for (const context of [bare, guarded, strict]) await context.close();
+      await backEnd.close();
+    }
+  });
+
+  // Error guessing: a test that opens the ordering page, or clicks a Zalo link, and says nothing about a guard. The
+  // fixtures of every test refuse and list such a request, so there is no line a test could leave out.
+  test('every test is guarded by its fixtures: with no line of its own, a back end on another port is refused and listed', async ({ context, refused }) => {
+    const backEnd = await startBackEnd();
+    try {
+      const asked = [`http://127.0.0.1:${backEnd.port}${SESSION}`, `http://localhost:${backEnd.port}${SESSION}`, `https://api.example.test${SESSION}`];
+      for (const url of asked) expect(await ask(context, url), url).toBe('refused');
+      expect(backEnd.hits).toEqual([]);
+      expect(refused).toEqual(asked);
+      // the site and the font fixtures are left alone
+      expect(await ask(context, 'index.html')).toBe('reached');
+      expect(await ask(context, FONT_SHEET)).toBe('reached');
+      // and a route a test sets afterwards still answers first: that is how the forms' endpoint is faked
+      await context.route('https://api.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>faked</title>' }));
+      expect(await ask(context, `https://api.example.test${SESSION}`)).toBe('reached');
+      expect(refused).toEqual(asked);
+    } finally {
+      await backEnd.close();
+    }
+  });
+
+  // Error guessing: a context that a test makes for itself and forgets to guard, or a request that got past a route
+  // (a tab closed while its page was loading). The belt is tested with a name that needs no outside host: without the
+  // rule the browser itself resolves "<anything>.localhost" to this machine and reaches the back end here; with the
+  // rule ("MAP *": every name) it resolves nothing but localhost and 127.0.0.1.
+  test('the belt: with no guard at all, no name but localhost and 127.0.0.1 resolves in the browser', async ({ browser }, testInfo) => {
+    expect(NO_OUTSIDE_NAMES).toBe('--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1');
+    expect(testInfo.project.use.launchOptions?.args ?? [], 'playwright.config.js starts every browser with the rule').toContain(NO_OUTSIDE_NAMES);
+    const backEnd = await startBackEnd();
+    const bare = await browser.newContext();
+    try {
+      expect(await ask(bare, `http://belt-check.localhost:${backEnd.port}${SESSION}`)).toBe('no such name');
+      expect(await ask(bare, `http://127.0.0.1:${backEnd.port}${SESSION}`)).toBe('reached');
+      expect(await ask(bare, `http://localhost:${backEnd.port}${SESSION}`)).toBe('reached');
+      expect(backEnd.hits).toEqual([`GET 127.0.0.1:${backEnd.port}${SESSION}`, `GET localhost:${backEnd.port}${SESSION}`]);
+    } finally {
+      await bare.close();
+      await backEnd.close();
     }
   });
 });
