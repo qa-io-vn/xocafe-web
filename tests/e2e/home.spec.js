@@ -392,6 +392,46 @@ test.describe('Layout: desktop 1280 and phone 360, as the designs', () => {
     });
   }
 
+  // Boundary values of the phone's width for the two pairs of buttons:
+  //   320 px: the hero's pair stacks (no room for both); the band's pair is two full-width buttons
+  //   360 px: the hero's pair shares one row (it was 3 px short); the band's pair is two full-width buttons
+  //   390 px: both pairs share one row, and the band's pair fills it
+  // Error guessing: a button cut by the screen's edge, a label broken over two lines, a sideways scroll.
+  for (const [width, heroRow, bandRow] of [
+    [320, false, false],
+    [360, true, false],
+    [390, true, true],
+  ]) {
+    test(`${width} px: the hero's two buttons ${heroRow ? 'share a row' : 'stack'}; the band's two ${bandRow ? 'share a row and fill it' : 'are full width, one under the other'}`, async ({ page }) => {
+      test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+      await page.setViewportSize({ width, height: 780 });
+      await page.goto('index.html');
+      await ready(page);
+      const content = width - 40; // between the 20 px gutters
+      const boxes = async (sel) => Promise.all((await page.locator(sel).all()).map((a) => a.boundingBox()));
+      const hero = await boxes('.hero__actions a');
+      expect(hero).toHaveLength(2);
+      if (heroRow) expect(hero[1].y).toBe(hero[0].y);
+      else expect(hero[1].y).toBeGreaterThanOrEqual(hero[0].y + hero[0].height);
+      const band = await boxes('.qr-band__actions a');
+      expect(band).toHaveLength(2);
+      if (bandRow) {
+        expect(band[1].y).toBe(band[0].y);
+        expect(Math.round(band[0].width + 12 + band[1].width)).toBe(content);
+      } else {
+        for (const b of band) expect(Math.round(b.width)).toBe(content);
+        expect(band[1].y).toBeGreaterThanOrEqual(band[0].y + band[0].height);
+      }
+      for (const b of [...hero, ...band]) {
+        expect(Math.round(b.height), 'one line of text in a full tap target').toBe(48);
+        expect(b.x, 'left edge').toBeGreaterThanOrEqual(19.5);
+        expect(b.x + b.width, 'right edge').toBeLessThanOrEqual(width - 19.5);
+      }
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      expect(m.sw).toBeLessThanOrEqual(m.cw);
+    });
+  }
+
   test('360 px: the map keeps the pin and the "Xô đây!" bubble in view (the part of the drawing that is shown)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto('index.html');

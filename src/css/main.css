@@ -2663,8 +2663,16 @@ section[aria-labelledby="jobs-title"] {
   .qr-band__art {
     gap: 14px;
   }
+  /* a 360 px phone is a few pixels short for two buttons side by side: with a little less padding the hero's pair
+     (like the find-us pair) shares one row there */
+  .hero__actions .btn,
   .visit__actions .btn {
     padding: 0 14px;
+  }
+  /* the band's pair fills its row: two full-width buttons where they stack (360 px and narrower), one shared row
+     where they fit */
+  .qr-band__actions .btn {
+    flex: 1 1 auto;
   }
   .qr-box {
     width: 140px;
