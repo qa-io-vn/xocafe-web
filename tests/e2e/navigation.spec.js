@@ -208,8 +208,10 @@ test.describe('Mobile navigation at 360px', () => {
           const isChoice = el.type === 'radio' || el.type === 'checkbox';
           const box = isChoice ? el.closest('label').getBoundingClientRect() : el.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
-          // links that sit inside a sentence are exempt (WCAG 2.5.8 inline exception)
-          if (el.tagName === 'A' && el.closest('p') && !el.classList.contains('btn')) continue;
+          // links that sit inside a sentence are exempt (WCAG 2.5.8 inline exception); the quiet Zalo lines under the
+          // order buttons and the footer's phone and Zalo lines are actions of their own, so they are not
+          const ownAction = el.closest('.hero__zalo, .callout__zalo, .site-footer');
+          if (el.tagName === 'A' && el.closest('p') && !el.classList.contains('btn') && !ownAction) continue;
           if (box.height < 43.5 || box.width < 43.5) {
             out.push(`${el.tagName.toLowerCase()}.${el.className} "${(el.textContent || el.name || '').trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`);
           }
@@ -218,5 +220,82 @@ test.describe('Mobile navigation at 360px', () => {
       });
       expect(small, p.file).toEqual([]);
     }
+  });
+});
+
+// The open menu is 385 px tall and hangs under the header bar (60 px; 72 px on a screen wider than 720 px). It does not
+// move with the page, so on a screen shorter than both together the order button at its end was out of reach.
+// Equivalence partitions of the screen's height: shorter than the open menu (a phone held sideways: 640 x 360,
+// 844 x 390), where the menu scrolls inside itself, and taller (a phone held upright: 360 x 640), where nothing needs
+// to scroll. Boundary values of the height at 640 px wide: 444 px (the menu is one pixel short) and 445 px (it fits).
+test.describe('Mobile navigation on a short screen: the order button at the end of the open menu can be reached', () => {
+  const open = async (page, viewport) => {
+    await page.setViewportSize(viewport);
+    await page.goto('dat-ban.html');
+    await ready(page);
+    await page.locator('.nav-toggle').click();
+    const nav = page.locator('#site-nav');
+    await expect(nav).toBeVisible();
+    return { nav, cta: page.locator('.site-header .nav > a.btn') };
+  };
+  const scrollRoom = (nav) => nav.evaluate((n) => n.scrollHeight - n.clientHeight);
+  /** True when the element is whole on the screen and a tap in its middle lands on it. */
+  const tappable = (loc) =>
+    loc.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      return b.top >= 0 && b.bottom <= window.innerHeight && (hit === el || el.contains(hit));
+    });
+
+  for (const viewport of [
+    { width: 640, height: 360 },
+    { width: 844, height: 390 },
+  ]) {
+    test(`${viewport.width} x ${viewport.height}: the menu ends at the screen's edge and scrolls to the order button`, async ({ page }) => {
+      const { nav, cta } = await open(page, viewport);
+      // the menu is no taller than the screen below the header, and has more to show
+      const box = await nav.boundingBox();
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+      expect(await scrollRoom(nav)).toBeGreaterThan(0);
+      expect(await tappable(cta), 'before scrolling the button is below the edge').toBe(false);
+      // scrolling the menu (not the page) brings the button into view, whole, and a tap lands on it
+      await nav.evaluate((n) => n.scrollTo({ top: n.scrollHeight, behavior: 'instant' }));
+      await expect(cta).toBeInViewport({ ratio: 1 });
+      expect(await tappable(cta)).toBe(true);
+      expect((await cta.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => window.scrollY), 'the page behind did not move').toBe(0);
+      // the first link is back in reach when the menu is scrolled back
+      await nav.evaluate((n) => n.scrollTo({ top: 0, behavior: 'instant' }));
+      expect(await tappable(nav.getByRole('link', { name: 'Thực đơn', exact: true }))).toBe(true);
+    });
+  }
+
+  test('boundary values of the height at 640 px wide: at 444 px the menu is one pixel short and scrolls, at 445 px it fits', async ({ page }) => {
+    for (const [height, fits] of [
+      [444, false],
+      [445, true],
+    ]) {
+      const { nav, cta } = await open(page, { width: 640, height });
+      const box = await nav.boundingBox();
+      expect(box.y + box.height, String(height)).toBeLessThanOrEqual(height);
+      if (fits) expect(await scrollRoom(nav), String(height)).toBe(0);
+      else expect(await scrollRoom(nav), String(height)).toBeGreaterThan(0);
+      expect(await tappable(cta), String(height)).toBe(true);
+    }
+  });
+
+  test('360 x 640, a phone held upright: the whole menu fits, nothing scrolls and the order button is in view at once', async ({ page }) => {
+    const { nav, cta } = await open(page, { width: 360, height: 640 });
+    expect(await scrollRoom(nav)).toBe(0);
+    await expect(cta).toBeInViewport({ ratio: 1 });
+    expect(await tappable(cta)).toBe(true);
+  });
+
+  test('keyboard: Tab to the order button on a 640 x 360 screen scrolls the menu to it', async ({ page }) => {
+    const { nav, cta } = await open(page, { width: 640, height: 360 });
+    await nav.getByRole('link', { name: 'Đặt bàn', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    await expect(cta).toBeFocused();
+    await expect(cta).toBeInViewport({ ratio: 1 });
   });
 });
