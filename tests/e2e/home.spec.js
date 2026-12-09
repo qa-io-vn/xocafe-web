@@ -68,7 +68,9 @@ test.describe('Hero: the call and the answer', () => {
     await expect(hero.locator('.hero__open')).toHaveText('Mở cửa 07:00–23:00 mỗi ngày · Wi-Fi miễn phí');
   });
 
-  test('the Zalo line: an underlined link in Đất Nung đậm, at least 24 px tall, with a visible focus ring', async ({ page }) => {
+  // Checklist-based testing of the line's look against the design, and the boundary value of its tap target: the link
+  // is an action of its own (the hero's only way to Zalo), so it is at least 44 px tall, like the buttons.
+  test('the Zalo line: an underlined link in Đất Nung đậm, a tap target at least 44 px tall, with a visible focus ring', async ({ page }) => {
     test.skip(!ORDERING_SHIPPED, NO_ORDERING);
     const chat = page.locator('.hero__zalo a');
     const look = await chat.evaluate((a) => {
@@ -76,7 +78,7 @@ test.describe('Hero: the call and the answer', () => {
       return { color: cs.color, line: cs.textDecorationLine, weight: cs.fontWeight };
     });
     expect(look).toEqual({ color: 'rgb(180, 76, 55)', line: 'underline', weight: '700' });
-    expect((await chat.boundingBox()).height).toBeGreaterThanOrEqual(24);
+    expect((await chat.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await chat.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab'); // focus by keyboard, so :focus-visible applies
@@ -87,6 +89,30 @@ test.describe('Hero: the call and the answer', () => {
     });
     expect(ring).toEqual({ style: 'solid', width: '3px', color: 'rgb(43, 29, 22)' });
   });
+
+  // Boundary values of the tap target over the equivalence partitions of the screen (a desktop, and phones 390, 360
+  // and 320 px wide); error guessing: the taller link overlaps a button above it or the hours line below it, so a tap
+  // meant for one lands on the other.
+  for (const [width, height] of [[1440, 900], [390, 844], [360, 640], [320, 568]]) {
+    test(`the Zalo link at ${width} px: a 44 px target of its own, clear of the buttons above and the hours line below`, async ({ page }) => {
+      test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+      await page.setViewportSize({ width, height });
+      await ready(page);
+      const chat = page.locator('.hero__zalo a');
+      await chat.scrollIntoViewIfNeeded();
+      const box = await chat.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.height, 'the link stays on one line').toBeLessThan(48);
+      const buttons = await Promise.all((await page.locator('.hero__actions a').all()).map((a) => a.boundingBox()));
+      expect(box.y).toBeGreaterThanOrEqual(Math.max(...buttons.map((b) => b.y + b.height)));
+      expect((await page.locator('.hero__open').boundingBox()).y).toBeGreaterThanOrEqual(box.y + box.height - 0.5);
+      // a tap just inside its top edge and just inside its bottom edge lands on the link
+      for (const y of [box.y + 2, box.y + box.height - 2]) {
+        const hit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('a')?.getAttribute('href') ?? null, [box.x + box.width / 2, y]);
+        expect(hit, `a tap at y=${Math.round(y)}`).toBe(CHAT);
+      }
+    });
+  }
 
   test('the shopfront drawing loads at once (not lazy), with a text alternative that says what it shows', async ({ page, problems }) => {
     const art = page.locator('.hero__art img');

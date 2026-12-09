@@ -579,17 +579,18 @@ button {
   padding: 0 22px;
   white-space: nowrap;
 }
-/* the Zalo chat under the web order button: a quiet line whose link sits in the sentence (the WCAG 2.5.8 inline
-   exception), still kept at least 24 px tall like the footer links */
+/* the Zalo chat under the order buttons: a quiet line, yet an action of its own (the only way to Zalo in the hero), so
+   its link is a 44 px tall tap target. The padding is the hit area: the text keeps its size, and the line's margins
+   give the space back, so the buttons above do not move */
 .hero__zalo {
-  margin-top: 12px;
+  margin-top: 4px;
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--muted);
 }
 .hero__zalo a {
   display: inline-block;
-  padding-block: 3px;
+  padding-block: 11px;
   color: var(--terra-deep);
   font-weight: 700;
   text-decoration: underline;
@@ -604,7 +605,7 @@ button {
   color: var(--muted);
 }
 .hero__zalo + .hero__open {
-  margin-top: 4px;
+  margin-top: 0;
 }
 .hero__art {
   aspect-ratio: 52 / 47;
