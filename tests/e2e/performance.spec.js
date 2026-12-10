@@ -12,26 +12,25 @@ const BUDGET = 300 * 1024; // bytes, first load per page, fonts excluded
  * Loads a page and scrolls through it, so its lazy images are fetched too (the worst case for the page), and returns
  * every response but the fonts': [{ url, bytes, type }]. It waits for the images themselves and for every response's
  * body to be read: a second wait for 'networkidle' would return at once (see loadLazyImages in fixtures.js) and leave
- * a late image out of the sum, which could only make a budget pass wrongly.
+ * a late image out of the sum, which could only make a budget pass wrongly. The sizes are what the reads answer with,
+ * so there is no list a forgotten wait could hand back half filled.
  */
 async function transferOf(page, file, scroll) {
-  const sizes = [];
   const reads = [];
   page.on('response', (r) => {
     const url = r.url();
     if (url.includes('fonts.g')) return; // fonts are excluded from the budget
     reads.push(
       r.body().then(
-        (body) => sizes.push({ url: inSite(url) || url, bytes: body.length, type: r.headers()['content-type'] }),
-        () => {}, // redirected or aborted
+        (body) => ({ url: inSite(url) || url, bytes: body.length, type: r.headers()['content-type'] }),
+        () => null, // redirected or aborted
       ),
     );
   });
   await page.goto(file);
   await page.waitForLoadState('networkidle');
   await loadLazyImages(page, scroll);
-  await Promise.all(reads);
-  return sizes;
+  return (await Promise.all(reads)).filter(Boolean);
 }
 
 test.describe('Performance budget (no framework runtime)', () => {
@@ -67,6 +66,19 @@ test.describe('Performance budget (no framework runtime)', () => {
     // and every image of the page is in the sum, each once
     const images = await page.evaluate(() => [...document.images].map((i) => new URL(i.currentSrc).pathname));
     for (const src of new Set(images)) expect(sizes.filter((s) => s.url === inSite(`http://x${src}`)), src).toHaveLength(1);
+  });
+
+  // Error guessing about the helper itself: a scroll that glides. The site sets scroll-behavior: smooth, so the helper
+  // scrolls with behavior: 'instant'. In the test browser that cannot be told from a plain scrollTo (headless Chromium
+  // lands a smooth scroll at once), so each step of the helper checks that the page is where it was sent; here the
+  // scroll is made to arrive a frame late, as a gliding one does, and the helper must refuse it.
+  test('loadLazyImages refuses a scroll that has not arrived: a gliding scroll cannot pass for a walk through the page', async ({ page }) => {
+    await page.goto('index.html');
+    await page.evaluate(() => {
+      const scrollNow = window.scrollTo.bind(window);
+      window.scrollTo = (options) => void requestAnimationFrame(() => scrollNow(options));
+    });
+    await expect(loadLazyImages(page)).rejects.toThrow(/the scroll is not instant/);
   });
 
   test('below-the-fold images are lazy; only a handful of requests happen before scrolling', async ({ page }) => {
