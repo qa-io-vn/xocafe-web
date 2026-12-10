@@ -73,7 +73,13 @@ function header(data, activeKey) {
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Mở menu">${icon('menu', 'icon-open')}${icon('close', 'icon-close')}</button>
     <nav class="nav" id="site-nav" aria-label="Chính">
       <ul class="nav__list">${links}</ul>
-      ${ordersOnWeb(data) ? webOrder(data, 'Đặt giao') : zaloChat(data, 'Đặt giao qua Zalo')}
+      ${ordersOnWeb(data) ? webOrder(data, 'Đặt giao') : zaloChat(data, 'Đặt giao qua Zalo')}${
+        // In the phone menu the web order button has the Zalo chat under it (the line is hidden in the desktop bar,
+        // which has no room for it). The ordering page takes orders only while the counter is open, and its closed
+        // screen has no link out: a customer who comes Back from it finds the chat one menu tap away, on every page.
+        // Without the ordering page the button above is the chat itself; without zalo.chatUrl there is no chat to link.
+        ordersOnWeb(data) && data.zalo.chatUrl ? `\n      <p class="nav__zalo">Hoặc ${zaloWords(data, 'nhắn Zalo cho Xô')}</p>` : ''
+      }
     </nav>
   </div>
 </header>`;

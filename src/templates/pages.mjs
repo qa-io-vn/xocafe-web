@@ -199,7 +199,7 @@ export function home(data) {
         ${webOrder(data, 'Đặt giao', 'btn btn--butter')}
         ${chatOrName ?? zaloChat(data, 'Nhắn Zalo cho Xô', 'btn btn--ghost-terra')}
       </div>`
-    : `<h2 class="h2" id="qr-title">Món của bạn đây.<br>Nhắn Zalo, em mang tới.</h2>
+    : `<h2 class="h2" id="qr-title">Món của bạn đây.<br>Nhắn Zalo, <span class="qr-band__keep">em mang tới.</span></h2>
       <p class="lead">Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.</p>
       ${chatOrName ?? zaloChat(data, 'Nhắn Xô đặt giao', 'btn btn--butter', '')}`;
   const qr = `<section class="band qr-band" id="dat-giao" aria-labelledby="qr-title">

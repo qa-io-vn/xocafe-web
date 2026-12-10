@@ -2,7 +2,7 @@ import { cp, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/pro
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { test, expect, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
+import { test, expect, ready, atPage, tapTarget, focusRing, rowsOf, PAGES, CHAT, ORDERING_SHIPPED, AT_ORDERING } from './fixtures.js';
 import { root, serveBuild, buildWith, removeBuild } from './endpoint-helpers.js';
 import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat, zaloWords } from '../../src/templates/lib.mjs';
 
@@ -11,14 +11,18 @@ import { ORDERING_URL, ordersOnWeb, webOrder, zaloChat, zaloWords } from '../../
  * (prebuilt/dat-mon/ -> dat-mon/) first and sets data.orderingPage only when it did. ISTQB techniques:
  * - decision table of three conditions: ordering page shipped or not x zalo.chatUrl set or empty x place (the header
  *   of every page, the home hero, the delivery band, the menu callout, the footer) -> "Đặt giao" to dat-mon/ in the
- *   same tab, with a Zalo chat link beside it in the hero, the band and the callout and one in every footer; the same
- *   web buttons with the Zalo links left out or as plain text while chatUrl is empty; or, without the page, the Zalo
- *   chat buttons of the site before it; and the home and menu descriptions name the web, or keep the Zalo text;
+ *   same tab, with a Zalo chat link beside it in the hero, the band and the callout, one under the order button of
+ *   every page's phone menu and one in every footer; the same web buttons with the Zalo links left out or as plain
+ *   text while chatUrl is empty; or, without the page, the Zalo chat buttons of the site before it; and the home and
+ *   menu descriptions name the web, or keep the Zalo text;
+ * - state transition: a page -> the ordering page -> Back -> the phone menu -> the Zalo chat (a customer who met the
+ *   ordering page's closed counter, which has no link out, finds the chat without scrolling);
  * - equivalence partitions of the build: the published one (dist/, with prebuilt/dat-mon/), one with no ordering page
  *   (a copy of the sources without prebuilt/, as a clone was before the page was committed) and one that ships the
  *   page from data whose zalo.chatUrl is empty;
- * - boundary values: the descriptions' length (160 characters; 155 and 120 for the home page's ordering sentence) and
- *   the 44 px tap targets of the Zalo lines;
+ * - boundary values: the descriptions' length (160 characters; 155 and 120 for the home page's ordering sentence), the
+ *   44 px tap targets of the Zalo lines, and the screen widths at which the phone menu and the footer's 44 px targets
+ *   begin (960 and 961 px);
  * - error guessing: data/site.json asking for the web buttons in a build without the page, a template calling
  *   webOrder() without it, a flag that is only truthy, a label with markup, a link with an empty address, a button
  *   in the band that leads back to the band;
@@ -37,6 +41,18 @@ const navOf = (html) => html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
 const footerOf = (html) => html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
 /** The footer's Zalo line once zalo.chatUrl is set: the shop's chat, in a new tab. */
 const FOOTER_ZALO = `<a href="${CHAT}" target="_blank" rel="noopener noreferrer">Zalo: ${DATA.zalo.accountName}</a>`;
+/** The Zalo line under the phone menu's order button, in a build that ships the ordering page: the menu's last line. */
+const NAV_ZALO = `</a>\n      <p class="nav__zalo">Hoặc <a href="${CHAT}" target="_blank" rel="noopener noreferrer">nhắn Zalo cho Xô</a></p>\n    </nav>`;
+/** The middle of a box, left to right. */
+const middle = (box) => box.x + box.width / 2;
+/** The box of an element's words (not of the room the element leaves around them). */
+const wordsBox = (locator) =>
+  locator.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, width, height };
+  });
 /**
  * The Zalo chat buttons of a build without the ordering page, written out here and not taken from zaloChat(): the
  * expected markup must not come from the function under test, or a change inside it would move both sides of the
@@ -117,6 +133,10 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
       const links = orderLinks(html);
       expect(links, f).toHaveLength(count[f] ?? 1);
       expect(orderLinks(navOf(html)), `${f}: the header`).toHaveLength(1);
+      // the header's menu ends with the order button and, under it, the one Zalo line (shown in the phone menu): the
+      // ordering page's closed counter has no link out, so the chat is one menu tap away on every page, 404.html too
+      expect(chatLinks(navOf(html)), `${f}: the menu`).toHaveLength(1);
+      expect(navOf(html), f).toContain(NAV_ZALO);
       // a page of the site: the same tab, so no target and no rel
       for (const a of links) expect(a, f).not.toMatch(/\starget=|\srel=/);
       // the Zalo chat still opens in a new tab, and nothing links to the Mini App
@@ -139,6 +159,7 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
 
   test('the menu callout: "Muốn uống ở nhà? Để Xô mang tới", the counter at the shop; at home the web button and, under it, the Zalo line', async ({ page }) => {
     // the ordering system is never called from the site's tests: the context fixture refuses every other origin
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('thuc-don.html');
     const callout = page.locator('aside.callout');
     await expect(callout.locator('h2')).toHaveText('Muốn uống ở nhà? Để Xô mang tới');
@@ -155,11 +176,25 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     await expect(chat).toHaveAttribute('target', '_blank');
     await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(callout.locator(`a[href="${CHAT}"]`)).toHaveCount(1);
-    // a 44 px target of its own, under the button
-    const [button, line] = [await order.boundingBox(), await chat.boundingBox()];
-    expect(line.height).toBeGreaterThanOrEqual(44);
-    expect(line.y).toBeGreaterThanOrEqual(button.y + button.height - 0.5);
+    // a 44 px target of its own, under the button (measured as a finger meets it: it reaches beyond the link's box)
+    await ready(page);
+    const target = await tapTarget(chat);
+    const [button, line, words] = [await order.boundingBox(), await callout.locator('.callout__zalo').boundingBox(), await chat.boundingBox()];
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    expect(target.top).toBeGreaterThanOrEqual(button.y + button.height - 0.5);
+    expect(words.height, 'the link stays on one line, and its box stays around the words').toBeLessThan(32);
     expect(await chat.evaluate((a) => getComputedStyle(a).textDecorationLine)).toBe('underline');
+    // checklist-based, against the design: beside the text, the button and the line form one column, the line centred
+    // under the button (error guessing: the column's rule lost, so the line hangs to the left of a button it is wider than)
+    expect(line.width, 'the line is wider than the button, so its place shows').toBeGreaterThan(button.width + 20);
+    expect(Math.abs(middle(line) - middle(button)), 'the line is centred under the button').toBeLessThanOrEqual(1);
+    expect(button.x, 'the buttons stand to the right of the text').toBeGreaterThanOrEqual((await callout.locator('.callout__body').boundingBox()).x + 300);
+    // error guessing: the focus ring, drawn 6 px beyond the link's box, cuts into the button above (it did while the
+    // link's own box was the 44 px target)
+    const ring = await focusRing(page, chat);
+    expect(ring.bottom - ring.top, 'a ring is drawn around the link').toBeGreaterThan(words.height + 6);
+    const buttonNow = await order.boundingBox();
+    expect(ring.top).toBeGreaterThanOrEqual(buttonNow.y + buttonNow.height);
     await order.click();
     await expect(page).toHaveURL(AT_ORDERING);
   });
@@ -171,25 +206,138 @@ test.describe('The order buttons in a build that ships the ordering page (dist/)
     await page.goto('thuc-don.html');
     await page.evaluate(() => document.fonts.ready);
     const callout = page.locator('aside.callout');
-    await callout.scrollIntoViewIfNeeded();
-    const [box, button, line] = await Promise.all([callout, callout.getByRole('link', { name: 'Đặt giao' }), callout.locator('.callout__zalo a')].map((l) => l.boundingBox()));
+    const chat = callout.locator('.callout__zalo a');
+    const target = await tapTarget(chat); // scrolls the link to the middle of the screen
+    const [box, button, line] = await Promise.all([callout, callout.getByRole('link', { name: 'Đặt giao' }), chat].map((l) => l.boundingBox()));
     expect(button.height).toBeGreaterThanOrEqual(44);
     expect(Math.round(button.width)).toBeGreaterThanOrEqual(Math.round(box.width) - 52); // the callout's width less its padding and border
-    expect(line.height).toBeGreaterThanOrEqual(44);
-    expect(line.y).toBeGreaterThanOrEqual(button.y + button.height - 0.5);
-    expect(line.y + line.height).toBeLessThanOrEqual(box.y + box.height);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    expect(target.top).toBeGreaterThanOrEqual(button.y + button.height - 0.5);
+    expect(target.bottom).toBeLessThanOrEqual(box.y + box.height);
     expect(line.x).toBeGreaterThanOrEqual(box.x);
     expect(line.x + line.width).toBeLessThanOrEqual(box.x + box.width);
+    const words = await wordsBox(callout.locator('.callout__zalo'));
+    expect(Math.abs(middle(words) - middle(button)), 'the line is centred under the button').toBeLessThanOrEqual(1);
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     expect(m.sw).toBeLessThanOrEqual(m.cw);
+    // the focus ring stays under the button and inside the callout
+    const ring = await focusRing(page, chat);
+    const [boxNow, buttonNow] = [await callout.boundingBox(), await callout.getByRole('link', { name: 'Đặt giao' }).boundingBox()];
+    expect(ring.top).toBeGreaterThanOrEqual(buttonNow.y + buttonNow.height);
+    expect(ring.bottom).toBeLessThanOrEqual(boxNow.y + boxNow.height);
   });
 
-  test('the menu page keeps three Zalo chat links: in its empty-search text, under the callout button and in the footer', async () => {
+  test('the menu page keeps four Zalo chat links: under the phone menu\'s order button, in its empty-search text, under the callout button and in the footer', async () => {
     const html = await readFile(path.join(dist, 'thuc-don.html'), 'utf8');
-    expect(chatLinks(html)).toHaveLength(3);
+    expect(chatLinks(html)).toHaveLength(4);
+    expect(chatLinks(navOf(html))).toHaveLength(1);
     expect(chatLinks(html.match(/<aside class="callout"[\s\S]*?<\/aside>/)[0])).toHaveLength(1);
     expect(chatLinks(html.match(/<div class="empty" data-empty hidden>[\s\S]*?<\/div>/)[0])).toHaveLength(1);
+    expect(chatLinks(footerOf(html))).toHaveLength(1);
   });
+});
+
+// The ordering page takes orders only while the counter is open, and its closed screen (the ordering page's own, in
+// another repository) has no link out: a customer who comes Back from it landed on a page whose nearest Zalo link was
+// the footer's, 2,000 px and more below the first screen on eight of the nine pages. So the phone menu, one tap away at
+// the top of every page, has the chat under its order button.
+// - Equivalence partitions of the page (each of the 8 pages, and the 404 page two folders deep) on a 360 x 640 phone.
+// - Boundary values of the screen's width: the phone menu ends at 960 px, so the line shows at 960 and is gone at 961
+//   and 1440 px, where the bar has no room for it and the footer keeps the chat.
+// - State transition: a page -> the phone menu's "Đặt giao" -> the ordering page -> Back -> the page, at its top ->
+//   the menu -> "nhắn Zalo cho Xô" -> the chat in a new tab, the page where it was.
+// - Security: the chat is never opened from a test (the context fixture refuses the request and lists it), and the
+//   ordering page's closed screen is not faked here: what the ordering page shows is its own repository's to test.
+test.describe('The phone menu keeps the Zalo chat under its order button (a build that ships the ordering page)', () => {
+  test.beforeEach(() => {
+    test.skip(!ORDERING_SHIPPED, 'no ordering page in this build: the header button is the Zalo chat itself');
+  });
+  const PHONE = { width: 360, height: 640 };
+  const openMenu = async (page) => {
+    await page.locator('.nav-toggle').click();
+    await expect(page.locator('#site-nav')).toBeVisible();
+  };
+
+  test('every page at 360 x 640: "Hoặc nhắn Zalo cho Xô" under the order button, in view with it, a 44 px target that opens the chat in a new tab', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    for (const file of [...PAGES.map((p) => p.file), 'a/b/khong-co.html']) {
+      await page.goto(file);
+      await ready(page);
+      const line = page.locator('#site-nav .nav__zalo');
+      await expect(line, `${file}: hidden while the menu is closed`).toBeHidden();
+      await openMenu(page);
+      await expect(line, file).toHaveText('Hoặc nhắn Zalo cho Xô');
+      const chat = line.getByRole('link');
+      await expect(chat, file).toHaveText('nhắn Zalo cho Xô');
+      await expect(chat, file).toHaveAttribute('href', CHAT);
+      await expect(chat, file).toHaveAttribute('target', '_blank');
+      await expect(chat, file).toHaveAttribute('rel', 'noopener noreferrer');
+      // the menu's last two things, both whole on the first screen with nothing to scroll
+      const order = page.locator('.site-header .nav > a.btn');
+      await expect(order, file).toBeInViewport({ ratio: 1 });
+      await expect(chat, file).toBeInViewport({ ratio: 1 });
+      expect(await page.locator('#site-nav').evaluate((n) => n.scrollHeight - n.clientHeight), `${file}: the menu does not scroll`).toBe(0);
+      expect(await page.evaluate(() => [window.scrollY, document.documentElement.scrollWidth - document.documentElement.clientWidth]), `${file}: the page did not move, and is no wider than the screen`).toEqual([0, 0]);
+      const target = await tapTarget(chat);
+      const [button, words] = [await order.boundingBox(), await wordsBox(line)];
+      expect(target.height, file).toBeGreaterThanOrEqual(44);
+      expect(target.top, `${file}: under the order button`).toBeGreaterThanOrEqual(button.y + button.height);
+      expect(target.bottom, `${file}: on the screen`).toBeLessThanOrEqual(PHONE.height);
+      expect(Math.abs(middle(words) - middle(button)), `${file}: centred under the button`).toBeLessThanOrEqual(1);
+      expect(await chat.evaluate((a) => getComputedStyle(a).textDecorationLine), file).toBe('underline');
+    }
+  });
+
+  test('boundary values of the width: the line shows in the phone menu at 960 px, and not in the bar at 961 and 1440 px', async ({ page }) => {
+    for (const [width, phoneMenu] of [[960, true], [961, false], [1440, false]]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('cau-chuyen.html');
+      await ready(page);
+      const line = page.locator('#site-nav .nav__zalo');
+      await expect(page.locator('.nav-toggle'), `${width} px`).toBeVisible({ visible: phoneMenu });
+      if (phoneMenu) {
+        await openMenu(page);
+        await expect(line, `${width} px`).toBeVisible();
+        expect((await tapTarget(line.getByRole('link'))).height, `${width} px`).toBeGreaterThanOrEqual(44);
+      } else {
+        // the bar: the order button alone; the line takes no room and no keyboard stop
+        await expect(page.locator('.site-header .nav > a.btn'), `${width} px`).toBeVisible();
+        await expect(line, `${width} px`).toBeHidden();
+        expect(await line.evaluate((p) => getComputedStyle(p).display), `${width} px`).toBe('none');
+        // the footer keeps the chat there
+        await expect(page.locator('.site-footer').getByRole('link', { name: `Zalo: ${DATA.zalo.accountName}`, exact: true }), `${width} px`).toHaveCount(1);
+      }
+    }
+  });
+
+  for (const from of ['cau-chuyen.html', 'a/b/khong-co.html']) {
+    test(`state transition from ${from}: "Đặt giao" -> the ordering page -> Back -> the menu -> the Zalo chat, without scrolling`, async ({ page, context, refused }) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(from);
+      await ready(page);
+      const here = page.url();
+      await openMenu(page);
+      await page.locator('.site-header .nav > a.btn').click();
+      await expect(page).toHaveURL(AT_ORDERING);
+      await expect(page.locator('#root > *').first()).toBeAttached();
+      await page.goBack();
+      await expect(page).toHaveURL(here);
+      await ready(page);
+      // back at the top of the page, the menu closed: one tap opens it, and the chat is there on the first screen
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const chat = page.locator('#site-nav .nav__zalo').getByRole('link');
+      await expect(chat).toBeHidden();
+      await openMenu(page);
+      await expect(chat).toBeInViewport({ ratio: 1 });
+      const [tab] = await Promise.all([context.waitForEvent('page'), chat.click()]);
+      expect(page.url(), 'the page stays where it was').toBe(here);
+      // the chat's request was refused and listed; only then is its tab closed (a tab closed while it loads can let a
+      // held request go)
+      await expect.poll(() => refused.filter((url) => url === CHAT)).toEqual([CHAT]);
+      expect(refused.filter((url) => new URL(url).hostname.endsWith('zalo.me'))).toEqual([CHAT]);
+      await tab.close();
+    });
+  }
 });
 
 // The decision table's third condition, in a build that ships the ordering page: zalo.chatUrl set (the describe above)
@@ -223,6 +371,9 @@ test.describe('The order buttons in a build that ships the ordering page while z
       // the footer names the Zalo account as plain text
       expect(footerOf(html), f).toContain(`<br>Zalo: ${DATA.zalo.accountName}<br>`);
       expect(footerOf(html), f).not.toMatch(/<a\b[^>]*>Zalo:/);
+      // no chat to link, so the phone menu ends with its order button: no line that would say "Zalo" and lead nowhere
+      expect(html, f).not.toContain('nav__zalo');
+      expect(navOf(html), f).toMatch(/<span>Đặt giao<\/span><\/a>\n {4}<\/nav>$/);
     }
     const home = await readFile(path.join(b.dir, 'index.html'), 'utf8');
     expect(home).not.toContain('hero__zalo');
@@ -238,6 +389,7 @@ test.describe('The order buttons in a build that ships the ordering page while z
     await expect(page.locator('.site-header .nav > a.btn')).toHaveText('Đặt giao');
     await expect(page.locator('.hero__actions a')).toHaveText(['Đặt giao', 'Chỉ đường tới Xô']);
     await expect(page.locator('.hero__zalo')).toHaveCount(0);
+    await expect(page.locator('.nav__zalo')).toHaveCount(0);
     const band = page.locator('#dat-giao');
     // one link, the web button; beside it, on the same row, the account's name as text
     await expect(band.getByRole('link')).toHaveText(['Đặt giao']);
@@ -317,6 +469,9 @@ test.describe('The order buttons in a build without the ordering page (a copy of
       expect(html, f).not.toContain('dat-mon');
       expect(html, f).not.toContain('class="hero__zalo"');
       expect(navOf(html), f).toContain(ZALO_BUTTON.header);
+      // the menu's button is the Zalo chat itself here, so there is no second Zalo line under it
+      expect(html, f).not.toContain('nav__zalo');
+      expect(chatLinks(navOf(html)), `${f}: the menu`).toHaveLength(1);
       for (const a of chatLinks(html)) expect(a, f).toMatch(/target="_blank" rel="noopener noreferrer"/);
       // the footer's Zalo line is the same link in both builds
       expect(chatLinks(footerOf(html)), `${f}: the footer`).toHaveLength(1);
@@ -368,6 +523,43 @@ test.describe('The order buttons in a build without the ordering page (a copy of
     await expect(page.locator('a[href*="dat-mon"]')).toHaveCount(0);
   });
 
+  // Boundary values and a decision table: the screen's width x how wide a machine sets the text. The heading's second
+  // line, "Nhắn Zalo, em mang tới.", needs about 341 px on one row, which a screen 389 px wide has. From 334 to 388 px
+  // it left "tới." alone on a third row; now its last three words do not wrap, so a narrower screen breaks it after the
+  // comma. The number of rows is asserted only well clear of the boundary (320, 360 and 375 px: 14 px short or more;
+  // 414 and 480 px: 25 px to spare or more); at 334, 388 and 390 px, and at every width with the text set 0.3 and 1 px
+  // a letter tighter and looser (which stands in for another machine's fonts), only the rule itself is asserted.
+  test('the band heading breaks after the comma on a narrow phone and keeps "em mang tới." together, however wide the text is set', async ({ page }) => {
+    expect(b.status, b.stderr).toBe(0);
+    await serveBuild(page, b.out);
+    const ROWS = { 320: 2, 360: 2, 375: 2, 414: 1, 480: 1 };
+    const RULE = [['Nhắn Zalo,', 'em mang tới.'], ['Nhắn Zalo, em mang tới.']];
+    for (const width of [320, 334, 360, 375, 388, 390, 414, 480]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('index.html');
+      await ready(page);
+      const h2 = page.locator('#dat-giao h2');
+      await h2.scrollIntoViewIfNeeded();
+      expect(await h2.locator('.qr-band__keep').evaluate((s) => getComputedStyle(s).whiteSpace), `${width} px`).toBe('nowrap');
+      for (const spacing of [0, -0.3, 0.3, -1, 1]) {
+        const where = `${width} px${spacing ? `, letters ${spacing} px apart` : ''}`;
+        await h2.evaluate((h, letterSpacing) => {
+          h.style.letterSpacing = letterSpacing ? `${letterSpacing}px` : ''; // through the CSSOM, which the page's CSP allows
+        }, spacing);
+        // the first row is the line before the <br>, which a phone may wrap too: the rule is about what follows it
+        const rows = await rowsOf(h2);
+        const then = rows.slice(rows.findIndex((row) => row.startsWith('Nhắn')));
+        expect(rows.join(' '), where).toBe('Món của bạn đây. Nhắn Zalo, em mang tới.');
+        expect(RULE, `${where}: ${rows.join(' / ')}`).toContainEqual(then);
+        if (spacing === 0 && ROWS[width]) expect(then, where).toHaveLength(ROWS[width]);
+        const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(wider, `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
+      }
+      // the words themselves are unchanged
+      expect(await h2.innerText(), `${width} px`).toBe('Món của bạn đây.\nNhắn Zalo, em mang tới.');
+    }
+  });
+
   test('error guessing: data/site.json cannot switch the web buttons on when the build has no page to ship', async () => {
     const forced = await buildWithoutOrderingPage(tmp, 'forced', (d) => ({ ...d, orderingPage: true }));
     expect(forced.status, forced.stderr).toBe(0);
@@ -402,12 +594,13 @@ test.describe('The footer keeps the Zalo chat one tap away on every page', () =>
         await expect(zalo, file).toHaveAttribute('target', '_blank');
         await expect(zalo, file).toHaveAttribute('rel', 'noopener noreferrer');
         await expect(footer.locator(`a[href="${CHAT}"]`), file).toHaveCount(1);
-        await zalo.scrollIntoViewIfNeeded();
-        // a target of its own, under the phone number's: a tap on one never lands on the other
-        const [call, chat] = [await footer.locator('a[href^="tel:"]').boundingBox(), await zalo.boundingBox()];
+        // a target of its own, under the phone number's: a tap on one never lands on the other (measured as a finger
+        // meets them: on a phone the targets reach beyond the links' own boxes)
+        const chat = await tapTarget(zalo);
+        const call = await tapTarget(footer.locator('a[href^="tel:"]'), { scroll: false });
         expect(chat.height, file).toBeGreaterThanOrEqual(minHeight);
         expect(call.height, file).toBeGreaterThanOrEqual(minHeight);
-        expect(chat.y, file).toBeGreaterThanOrEqual(call.y + call.height - 0.5);
+        expect(chat.top, file).toBeGreaterThanOrEqual(call.bottom - 0.5);
         const [tab] = await Promise.all([context.waitForEvent('page'), zalo.click()]);
         expect(page.url(), file).toBe(here);
         // one more request for the chat, refused; only then is its tab closed
@@ -415,6 +608,124 @@ test.describe('The footer keeps the Zalo chat one tap away on every page', () =>
         await tab.close();
       }
       expect(refused).toEqual([CHAT, CHAT]);
+    });
+  }
+
+  const footerLinks = (page) => {
+    const footer = page.locator('.site-footer');
+    return {
+      footer,
+      call: footer.locator('.footer__col p a[href^="tel:"]'),
+      zalo: footer.getByRole('link', { name: `Zalo: ${DATA.zalo.accountName}`, exact: true }),
+      explore: footer.locator('.footer__col li a'),
+    };
+  };
+
+  // Boundary values of the screen's width, over the equivalence partitions "the phone menu shows" (up to 960 px wide:
+  // a phone upright, or held sideways, where it is wider than 720 px and only 360 to 500 px tall) and "the desktop
+  // bar" (from 961 px). Wherever the phone menu shows, the visitor uses a finger: the footer's phone and Zalo lines
+  // and its "Khám phá" links are 44 px targets. The rule ended at 720 px, so a phone held sideways (740 x 360,
+  // 863 x 360, 932 x 430) got 27.8 px links. Beyond 960 px they are text lines of at least 24 px (WCAG 2.5.8).
+  test('boundary values of the width: the footer links are 44 px targets up to 960 px, a phone held sideways included, and 24 px lines from 961 px', async ({ page }) => {
+    for (const [width, height, min] of [
+      [360, 780, 44],
+      [720, 800, 44],
+      [721, 800, 44],
+      [740, 360, 44],
+      [863, 360, 44],
+      [932, 430, 44],
+      [960, 500, 44],
+      [961, 800, 24],
+      [1440, 900, 24],
+    ]) {
+      const where = `${width} x ${height}`;
+      await page.setViewportSize({ width, height });
+      await page.goto('cau-chuyen.html');
+      await ready(page);
+      const { call, zalo, explore } = footerLinks(page);
+      const chat = await tapTarget(zalo);
+      const phone = await tapTarget(call, { scroll: false });
+      expect(chat.height, `${where}: the Zalo line`).toBeGreaterThanOrEqual(min);
+      expect(phone.height, `${where}: the phone number`).toBeGreaterThanOrEqual(min);
+      expect(chat.top, `${where}: one target under the other`).toBeGreaterThanOrEqual(phone.bottom - 0.5);
+      await expect(explore, where).toHaveCount(4);
+      const heights = [];
+      for (const link of await explore.all()) heights.push((await tapTarget(link)).height);
+      expect(Math.min(...heights), `${where}: "Khám phá" links ${heights.join(', ')}`).toBeGreaterThanOrEqual(min);
+      // on a desktop they stay lines of text: the 44 px rule is the phone menu's, not a taller footer everywhere
+      if (min < 44) expect(Math.max(chat.height, phone.height, ...heights), where).toBeLessThan(44);
+    }
+  });
+
+  // Checklist-based testing of the two actions' look (WCAG 1.4.1: a link among plain lines of the same colour is told
+  // apart by more than colour, at rest, because a phone has no hover) with boundary values of the width: the Zalo line
+  // broke inside the number below 342 px, so 320, 341 and 342 px, and a desktop.
+  test('the footer\'s phone number and Zalo line are underlined at rest, unlike the plain lines beside them, and never break inside the number', async ({ page }) => {
+    for (const width of [320, 341, 342, 360, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('cau-chuyen.html');
+      await ready(page);
+      const { footer, call, zalo } = footerLinks(page);
+      await zalo.scrollIntoViewIfNeeded();
+      for (const [name, link] of [['the phone number', call], ['the Zalo line', zalo]]) {
+        const look = await link.evaluate((a) => {
+          const [mine, line] = [getComputedStyle(a), getComputedStyle(a.closest('p'))];
+          return { underline: mine.textDecorationLine, sameColourAsTheLine: mine.color === line.color, lineUnderlined: line.textDecorationLine };
+        });
+        expect(look, `${width} px: ${name}`).toEqual({ underline: 'underline', sameColourAsTheLine: true, lineUnderlined: 'none' });
+        expect(await rowsOf(link), `${width} px: ${name} on one row`).toHaveLength(1);
+      }
+      expect(await rowsOf(zalo), `${width} px`).toEqual([`Zalo: ${DATA.zalo.accountName}`]);
+      // error guessing: the line that no longer wraps runs off the screen, or into the column beside it
+      const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(wider, `${width} px: no sideways scroll`).toBeLessThanOrEqual(0);
+      const [line, beside] = [await zalo.boundingBox(), await footer.locator('.footer__col', { hasText: 'Khám phá' }).boundingBox()];
+      const sameRow = beside.y < line.y + line.height && beside.y + beside.height > line.y && beside.x > line.x;
+      expect(sameRow, `${width} px: "Khám phá" stands beside "Gọi Xô"`).toBe(true);
+      expect(beside.x - (line.x + line.width), `${width} px: room between the Zalo line and the column beside it`).toBeGreaterThanOrEqual(12);
+      await expect(footer.locator('.footer__col p a'), `${width} px`).toHaveCount(2);
+    }
+    // with a mouse, the underline thickens under the pointer
+    const { zalo } = footerLinks(page);
+    await zalo.hover();
+    expect(await zalo.evaluate((a) => getComputedStyle(a).textDecorationThickness)).toBe('2px');
+  });
+
+  // Error guessing: the focus ring, drawn 6 px beyond a link's box, runs through its neighbours. It did while each
+  // link's own box was the 44 px target: the Zalo line's ring cut 6 px into the phone number above and 5 px into the
+  // handle below. Now the target is a pseudo-element and the box stays around the words.
+  for (const width of [320, 360, 932]) {
+    test(`${width} px: the focus rings of the footer's phone number and Zalo line stay clear of each other and of the lines around them`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width > 720 ? 430 : 780 });
+      await page.goto('cau-chuyen.html');
+      await ready(page);
+      const { call, zalo } = footerLinks(page);
+      await zalo.scrollIntoViewIfNeeded();
+      const around = () =>
+        zalo.evaluate((a) => {
+          const p = a.closest('p');
+          const range = document.createRange();
+          range.selectNodeContents(p.lastChild); // the handle, the plain line after the Zalo line
+          const box = (el) => el.getBoundingClientRect();
+          return {
+            headingBottom: box(p.previousElementSibling).bottom,
+            phone: { top: box(p.querySelector('a[href^="tel:"]')).top, bottom: box(p.querySelector('a[href^="tel:"]')).bottom },
+            chat: { top: box(a).top, bottom: box(a).bottom },
+            handle: p.lastChild.textContent.trim(),
+            handleTop: range.getBoundingClientRect().top,
+          };
+        });
+      const chatRing = await focusRing(page, zalo);
+      let now = await around();
+      expect(now.handle).toBe(DATA.contact.handle);
+      expect({ style: chatRing.style, width: chatRing.width }).toEqual({ style: 'solid', width: '3px' });
+      expect(chatRing.bottom - chatRing.top, 'a ring is drawn around the Zalo line').toBeGreaterThan(now.chat.bottom - now.chat.top + 6);
+      expect(chatRing.top, 'the Zalo ring begins under the phone number').toBeGreaterThanOrEqual(now.phone.bottom);
+      expect(chatRing.bottom, 'the Zalo ring ends above the handle').toBeLessThanOrEqual(now.handleTop);
+      const callRing = await focusRing(page, call);
+      now = await around();
+      expect(callRing.top, 'the phone ring begins under the heading').toBeGreaterThanOrEqual(now.headingBottom);
+      expect(callRing.bottom, 'the phone ring ends above the Zalo line').toBeLessThanOrEqual(now.chat.top);
     });
   }
 });

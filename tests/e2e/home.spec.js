@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, ready, atPage, BASE_PATH, CHAT, ORDERING_SHIPPED } from './fixtures.js';
+import { test, expect, ready, atPage, tapTarget, focusRing, rowsOf, BASE_PATH, CHAT, ORDERING_SHIPPED } from './fixtures.js';
 import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
 
 /*
@@ -69,7 +69,8 @@ test.describe('Hero: the call and the answer', () => {
   });
 
   // Checklist-based testing of the line's look against the design, and the boundary value of its tap target: the link
-  // is an action of its own (the hero's only way to Zalo), so it is at least 44 px tall, like the buttons.
+  // is an action of its own (the hero's only way to Zalo), so its target is at least 44 px tall, like the buttons. The
+  // target is measured as a finger meets it (tapTarget), because it reaches beyond the link's own box.
   test('the Zalo line: an underlined link in Đất Nung đậm, a tap target at least 44 px tall, with a visible focus ring', async ({ page }) => {
     test.skip(!ORDERING_SHIPPED, NO_ORDERING);
     const chat = page.locator('.hero__zalo a');
@@ -78,39 +79,46 @@ test.describe('Hero: the call and the answer', () => {
       return { color: cs.color, line: cs.textDecorationLine, weight: cs.fontWeight };
     });
     expect(look).toEqual({ color: 'rgb(180, 76, 55)', line: 'underline', weight: '700' });
-    expect((await chat.boundingBox()).height).toBeGreaterThanOrEqual(44);
-    await chat.focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab'); // focus by keyboard, so :focus-visible applies
-    await expect(chat).toBeFocused();
-    const ring = await chat.evaluate((a) => {
-      const cs = getComputedStyle(a);
-      return { style: cs.outlineStyle, width: cs.outlineWidth, color: cs.outlineColor };
-    });
-    expect(ring).toEqual({ style: 'solid', width: '3px', color: 'rgb(43, 29, 22)' });
+    expect((await tapTarget(chat)).height).toBeGreaterThanOrEqual(44);
+    const ring = await focusRing(page, chat); // focus by keyboard, so :focus-visible applies
+    expect({ style: ring.style, width: ring.width }).toEqual({ style: 'solid', width: '3px' });
+    expect(await chat.evaluate((a) => getComputedStyle(a).outlineColor)).toBe('rgb(43, 29, 22)');
   });
 
   // Boundary values of the tap target over the equivalence partitions of the screen (a desktop, and phones 390, 360
-  // and 320 px wide); error guessing: the taller link overlaps a button above it or the hours line below it, so a tap
-  // meant for one lands on the other.
+  // and 320 px wide), and checklist-based testing of the line's place against the design: the target begins 4 px under
+  // the buttons and the hours line begins where it ends. Error guessing: the target overlaps a button above it or the
+  // hours line below it, so a tap meant for one lands on the other; the focus ring, drawn 6 px beyond the link's box,
+  // cuts into the buttons or runs through the hours line (it did while the link's own box was the 44 px target).
   for (const [width, height] of [[1440, 900], [390, 844], [360, 640], [320, 568]]) {
-    test(`the Zalo link at ${width} px: a 44 px target of its own, clear of the buttons above and the hours line below`, async ({ page }) => {
+    test(`the Zalo link at ${width} px: a 44 px target of its own, and a focus ring, both clear of the buttons above and the hours line below`, async ({ page }) => {
       test.skip(!ORDERING_SHIPPED, NO_ORDERING);
       await page.setViewportSize({ width, height });
       await ready(page);
       const chat = page.locator('.hero__zalo a');
-      await chat.scrollIntoViewIfNeeded();
+      const target = await tapTarget(chat);
+      expect(target.height).toBeGreaterThanOrEqual(44);
       const box = await chat.boundingBox();
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.height, 'the link stays on one line').toBeLessThan(48);
+      expect(box.height, 'the link stays on one line, and its box stays around the words').toBeLessThan(32);
       const buttons = await Promise.all((await page.locator('.hero__actions a').all()).map((a) => a.boundingBox()));
-      expect(box.y).toBeGreaterThanOrEqual(Math.max(...buttons.map((b) => b.y + b.height)));
-      expect((await page.locator('.hero__open').boundingBox()).y).toBeGreaterThanOrEqual(box.y + box.height - 0.5);
+      const buttonsEnd = Math.max(...buttons.map((b) => b.y + b.height));
+      const hoursStart = (await page.locator('.hero__open').boundingBox()).y;
+      expect(target.top).toBeGreaterThanOrEqual(buttonsEnd);
+      expect(hoursStart).toBeGreaterThanOrEqual(target.bottom - 0.5);
+      // its place: 4 px under the buttons, and the hours line follows at once
+      expect(target.top - buttonsEnd, 'from the buttons to the target').toBeCloseTo(4, 1);
+      expect(hoursStart - target.bottom, 'from the target to the hours line').toBeCloseTo(0, 1);
       // a tap just inside its top edge and just inside its bottom edge lands on the link
-      for (const y of [box.y + 2, box.y + box.height - 2]) {
+      for (const y of [target.top + 2, target.bottom - 2]) {
         const hit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('a')?.getAttribute('href') ?? null, [box.x + box.width / 2, y]);
         expect(hit, `a tap at y=${Math.round(y)}`).toBe(CHAT);
       }
+      // the focus ring stays in the room between the buttons and the hours line
+      const ring = await focusRing(page, chat);
+      expect(ring.bottom - ring.top, 'a ring is drawn around the link').toBeGreaterThan(box.height + 6);
+      const [buttonsNow, hoursNow] = [await Promise.all((await page.locator('.hero__actions a').all()).map((a) => a.boundingBox())), await page.locator('.hero__open').boundingBox()];
+      expect(ring.top).toBeGreaterThanOrEqual(Math.max(...buttonsNow.map((b) => b.y + b.height)));
+      expect(ring.bottom).toBeLessThanOrEqual(hoursNow.y);
     });
   }
 
@@ -195,48 +203,43 @@ test.describe('Sections in the order of the design', () => {
     expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(180, 76, 55)');
   });
 
-  // Decision table: a browser that wraps with text-wrap: balance, or one without it (Safari before 17.5, simulated by
-  // switching the property off on the line) x boundary values of the screen's width (phones 320, 360, 390 and 430 px,
-  // where the line takes two rows, and 480 px, where it fits on one). On a phone the line breaks after the comma,
-  // "Đặt trên web," / "em mang tới.", and never leaves "tới." alone on a row.
-  for (const balance of [true, false]) {
-    test(`the band heading keeps "em mang tới." together on a phone, ${balance ? 'with' : 'without'} text-wrap: balance`, async ({ page }) => {
-      test.skip(!ORDERING_SHIPPED, NO_ORDERING);
-      for (const width of [320, 360, 390, 430, 480]) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto('index.html');
-        await ready(page);
-        const h2 = page.locator('#dat-giao h2');
-        await h2.scrollIntoViewIfNeeded();
-        const seen = await h2.evaluate((h, withBalance) => {
+  // Boundary values and a decision table: the screen's width x how wide a machine sets the text. On a phone the line
+  // breaks after the comma, "Đặt trên web," / "em mang tới.", and never leaves "tới." alone on a row.
+  // The line needs about 391 px on one row, which a screen 432 px wide has. The number of rows is asserted only at
+  // widths well clear of that boundary: 320, 360, 390 and 420 px (two rows, at least 11 px short) and 480 px (one
+  // row, 48 px to spare). At 430 px the line is 1.3 px short on this machine, and another machine's fonts may set it a
+  // pixel narrower, so there only the rule itself is asserted; and at every width the rule must also hold with the
+  // text set 0.3 and 1 px a letter tighter and looser (8 and 25 px on the line), which stands in for such a machine.
+  // Error guessing: the line is wrapped plainly. With text-wrap: balance a text 0.3 px a letter tighter broke after
+  // "trên" at every width from 320 to 420 px, which is what this test found.
+  test('the band heading breaks after the comma on a phone and keeps "em mang tới." together, however wide the text is set', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+    const ROWS = { 320: 2, 360: 2, 390: 2, 420: 2, 480: 1 };
+    const RULE = [['Đặt trên web,', 'em mang tới.'], ['Đặt trên web, em mang tới.']];
+    for (const width of [320, 360, 390, 420, 430, 480]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('index.html');
+      await ready(page);
+      const h2 = page.locator('#dat-giao h2');
+      await h2.scrollIntoViewIfNeeded();
+      for (const spacing of [0, -0.3, 0.3, -1, 1]) {
+        const where = `${width} px${spacing ? `, letters ${spacing} px apart` : ''}`;
+        const wrap = await h2.evaluate((h, letterSpacing) => {
           const then = h.querySelector('.qr-band__then');
-          if (!withBalance) then.style.textWrap = 'wrap'; // through the CSSOM, which the page's CSP allows
-          // the rows of the line, top to bottom, each by the words on it
-          const rows = new Map();
-          const walker = document.createTreeWalker(then, NodeFilter.SHOW_TEXT);
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            for (const word of node.textContent.matchAll(/\S+/g)) {
-              const range = document.createRange();
-              range.setStart(node, word.index);
-              range.setEnd(node, word.index + word[0].length);
-              const top = Math.round(range.getBoundingClientRect().top);
-              rows.set(top, [...(rows.get(top) ?? []), word[0]]);
-            }
-          }
-          return {
-            wrap: getComputedStyle(then).textWrapStyle,
-            rows: [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, words]) => words.join(' ')),
-            wider: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          };
-        }, balance);
-        expect(seen.wrap, `${width} px`).toBe(balance ? 'balance' : 'auto');
-        expect(seen.rows, `${width} px`).toEqual(width >= 480 ? ['Đặt trên web, em mang tới.'] : ['Đặt trên web,', 'em mang tới.']);
-        expect(seen.wider, `${width} px: no sideways scroll`).toBeLessThanOrEqual(0);
-        // the words themselves are unchanged
-        expect(await h2.innerText(), `${width} px`).toBe('Món của bạn đây.\nĐặt trên web, em mang tới.');
+          then.style.letterSpacing = letterSpacing ? `${letterSpacing}px` : ''; // through the CSSOM, which the page's CSP allows
+          return [getComputedStyle(then).textWrapStyle, getComputedStyle(then.querySelector('.qr-band__keep')).whiteSpace];
+        }, spacing);
+        expect(wrap, where).toEqual(['auto', 'nowrap']);
+        const rows = await rowsOf(h2.locator('.qr-band__then'));
+        expect(RULE, `${where}: ${rows.join(' / ')}`).toContainEqual(rows);
+        if (spacing === 0 && ROWS[width]) expect(rows, where).toHaveLength(ROWS[width]);
+        const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(wider, `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
       }
-    });
-  }
+      // the words themselves are unchanged
+      expect(await h2.innerText(), `${width} px`).toBe('Món của bạn đây.\nĐặt trên web, em mang tới.');
+    }
+  });
 });
 
 test.describe('"Món của bạn đây": the best sellers', () => {

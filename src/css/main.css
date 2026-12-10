@@ -364,6 +364,11 @@ button {
   gap: 8px;
   white-space: nowrap;
 }
+/* the Zalo line under the phone menu's order button (styled with the hero's line below): the desktop bar has no room
+   for it, and there the footer keeps the chat */
+.nav__zalo {
+  display: none;
+}
 .nav-toggle {
   display: none;
   width: 44px;
@@ -579,11 +584,14 @@ button {
   padding: 0 22px;
   white-space: nowrap;
 }
-/* the Zalo chat under the order buttons (the hero, and the menu page's callout): a quiet line, yet an action of its
-   own (the only way to Zalo there), so its link is a 44 px tall tap target. The padding is the hit area: the text
-   keeps its size, and the line's margins give the space back, so the buttons above do not move */
+/* the Zalo chat under the order buttons (the hero, the menu page's callout, the phone menu): a quiet line, yet an
+   action of its own (the only way to Zalo there), so its link is a 44 px tall tap target. The target is a
+   pseudo-element that reaches 8 px above and below the link, into the line's own padding: the link's box, and with it
+   the focus ring, stays around the words and clear of the buttons above and the text below */
 .hero__zalo,
-.callout__zalo {
+.callout__zalo,
+.nav__zalo {
+  padding-block: 8px;
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--muted);
@@ -592,16 +600,26 @@ button {
   margin-top: 4px;
 }
 .hero__zalo a,
-.callout__zalo a {
+.callout__zalo a,
+.nav__zalo a {
+  position: relative;
   display: inline-block;
-  padding-block: 11px;
+  padding-block: 3px;
   color: var(--terra-deep);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.hero__zalo a::after,
+.callout__zalo a::after,
+.nav__zalo a::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
 .hero__zalo a:hover,
-.callout__zalo a:hover {
+.callout__zalo a:hover,
+.nav__zalo a:hover {
   text-decoration-thickness: 2px;
 }
 .hero__open {
@@ -798,11 +816,11 @@ button {
   line-height: 1.05;
 }
 /* the heading's second line: a phone breaks it after the comma, never leaving "tới." alone. Its last three words do
-   not wrap, so this holds in a browser without text-wrap: balance too (Safari before 17.5); balance only evens out
-   what is left */
+   not wrap (.qr-band__keep, in the heading of the build without the ordering page too), so the plain wrap of every
+   browser breaks there. No text-wrap: balance: with it, a machine that sets the text a third of a pixel a letter
+   narrower breaks after "trên" instead */
 .qr-band__then {
   display: block;
-  text-wrap: balance;
 }
 .qr-band__keep {
   white-space: nowrap;
@@ -967,6 +985,16 @@ button {
 .footer__col a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* the two actions of "Gọi Xô", the phone number and the Zalo line, stand among plain lines of the same colour: they
+   are underlined at rest (a phone has no hover to show it), and never break inside the number */
+.footer__col p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.footer__col p a:hover {
+  text-decoration-thickness: 2px;
 }
 .footer__copy {
   margin-top: 28px;
@@ -2365,12 +2393,20 @@ section[aria-labelledby="jobs-title"] {
     background: var(--cream);
     border-bottom: 1px solid var(--line);
     box-shadow: 0 18px 30px rgba(43, 29, 22, 0.12);
-    /* a short screen (a phone held sideways) cannot show the whole menu, and the menu does not move with the page:
-       it scrolls inside itself, so the order button at its end can be reached (vh first, for browsers without dvh) */
+    /* a screen too short for the whole menu (a phone held sideways, with the browser's bars): the menu does not move
+       with the page, so it scrolls inside itself and the order button at its end can be reached; and at its end the
+       page behind does not start to scroll */
     max-height: calc(100vh - var(--header-h));
-    max-height: calc(100dvh - var(--header-h));
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* dvh (the screen less the browser's own bars) where the browser knows it. In a rule of its own: as a second
+     max-height line in the rule above it would not fall back to the vh line in a browser without dvh, because a
+     declaration with var() in it is only found invalid once computed, and then the menu has no limit at all */
+  @supports (height: 100dvh) {
+    .nav {
+      max-height: calc(100dvh - var(--header-h));
+    }
   }
   .nav:not(.is-open) {
     display: none;
@@ -2390,6 +2426,29 @@ section[aria-labelledby="jobs-title"] {
     margin-top: 8px;
     min-height: 48px;
   }
+  .nav__zalo {
+    display: block;
+    text-align: center;
+    white-space: nowrap;
+  }
+  /* wherever the phone menu shows (a phone upright or held sideways), the footer's links are 44 px targets */
+  .footer__col li a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* the phone and the Zalo line are one-tap actions: each gets a target 45 px tall, like the links beside them. The
+     target is a pseudo-element that fills the margins around the link, so the two never overlap and the link's own
+     box, and its focus ring, stays around the words */
+  .footer__col p a {
+    position: relative;
+    margin-block: 9px;
+  }
+  .footer__col p a::after {
+    content: "";
+    position: absolute;
+    inset: -9px 0;
+  }
   .grid--3 {
     grid-template-columns: 1fr;
   }
@@ -2401,22 +2460,39 @@ section[aria-labelledby="jobs-title"] {
   }
 }
 
+/* A short screen (a phone held sideways) is not tall enough for the menu as one column: the six links ended exactly
+   at the screen's edge, with nothing to show that the order button lay below them. There the links go two by two and
+   the order button shares a row with its Zalo line (each alone on a row where they do not fit side by side), so the
+   whole menu, 237 px tall, shows at once. 509 px is the tallest screen the one-column menu does not fit (its 437.5 px
+   under a 72 px bar); the scroll above stays as the net for a screen shorter still */
+@media (max-width: 960px) and (max-height: 509px) {
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+  .nav__list {
+    flex: 0 0 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+  .nav .btn,
+  .nav__zalo {
+    flex: 1 1 calc(50% - 12px);
+    min-width: max-content;
+  }
+  .nav .btn {
+    margin-top: 0;
+  }
+}
+
 @media (max-width: 720px) {
   .chip,
   .chip-input span {
     min-height: 44px;
     padding: 0 16px;
-  }
-  .footer__col li a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  /* the phone and the Zalo line are one-tap actions: on a phone each gets a 44 px target, like the links beside them */
-  .footer__col p a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
   }
   .faq summary {
     min-height: 48px;
