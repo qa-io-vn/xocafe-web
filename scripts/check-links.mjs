@@ -24,11 +24,14 @@ async function idsOf(file) {
   return idCache.get(file);
 }
 
+/** A link to a folder ("dat-mon/") is served as the folder's index.html, as GitHub Pages does. */
+const folderIndex = (p) => (p.endsWith('/') ? p + 'index.html' : p);
+
 /** Resolve a reference found in `fromFile` (a path inside dist) to a file path inside dist, or null for external. */
 function resolveRef(ref, fromFile) {
   if (/^(mailto:|tel:|data:)/.test(ref)) return null;
   if (/^https?:\/\//.test(ref)) {
-    if (ref.startsWith(site.baseUrl)) return { file: path.join(dist, ref.slice(site.baseUrl.length).split('#')[0] || 'index.html'), hash: ref.split('#')[1] };
+    if (ref.startsWith(site.baseUrl)) return { file: path.join(dist, folderIndex(ref.slice(site.baseUrl.length).split('#')[0]) || 'index.html'), hash: ref.split('#')[1] };
     return null;
   }
   if (ref.startsWith('//')) return null;
@@ -37,7 +40,7 @@ function resolveRef(ref, fromFile) {
     return null;
   }
   const [pathPart, hash] = ref.split('#');
-  const base = pathPart === '' ? fromFile : path.resolve(path.dirname(fromFile), pathPart.split('?')[0]);
+  const base = pathPart === '' ? fromFile : path.resolve(path.dirname(fromFile), folderIndex(pathPart.split('?')[0]));
   return { file: base, hash };
 }
 const rel = (f) => path.relative(dist, f).split(path.sep).join('/');

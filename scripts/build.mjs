@@ -90,6 +90,12 @@ for (const f of await readdir(path.join(root, 'src', 'static'))) {
 }
 await writeFile(path.join(dist, '.nojekyll'), '');
 
+// the web ordering page (prebuilt/dat-mon/ -> dat-mon/), checked and copied untouched; never in the sitemap. It ships
+// before the pages are written, because the order buttons lead to it only when it is there: the build alone decides
+// data.orderingPage (whatever data/site.json says), so a build without the page never links to a missing folder.
+const orderingFiles = await shipDatMon(dist);
+data.orderingPage = orderingFiles > 0;
+
 // pages
 for (const p of PAGES) {
   const html = layout(data, { ...p, bodyClass: p.key === 'home' ? 'page-home' : `page-${p.key}` }, p.render(data));
@@ -103,9 +109,6 @@ await writeFile(
     notFound(data),
   ),
 );
-
-// the web ordering page (prebuilt/dat-mon/ -> dat-mon/), checked and copied untouched; never in the sitemap
-const orderingFiles = await shipDatMon(dist);
 
 // sitemap + robots (absolute URLs come from site.baseUrl)
 const base = data.site.baseUrl;

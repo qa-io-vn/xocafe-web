@@ -1,4 +1,4 @@
-import { esc, icon, boss, img, zaloChat, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax, filled, givenParts } from './lib.mjs';
+import { esc, icon, boss, img, zaloChat, zaloWords, webOrder, ordersOnWeb, phoneHtml, mapsUrl, formatPrice, chips, withAll, aboutMax, filled, givenParts } from './lib.mjs';
 
 const A = 'assets/art/';
 
@@ -106,6 +106,9 @@ const drawing = (name, w, h, alt, cls = '', lazy = true) =>
 
 export function home(data) {
   const c = data.contact;
+  // Delivery is ordered on the web ordering page (dat-mon/) when this build ships it, and regulars can still message
+  // the shop on Zalo; a build without the page keeps the Zalo chat button alone.
+  const web = ordersOnWeb(data);
   const hero = `<section class="hero">
   <div class="container hero__grid">
     <div>
@@ -113,9 +116,16 @@ export function home(data) {
       ${answer('Bạn gọi,', 'Xô đây', 'answer--xl')}
       <p class="hero__lead">Tìm là thấy em, gọi là có món. Ghé vào, ngồi xuống, có em lo từ ly đầu tiên tới lúc về.</p>
       <div class="hero__actions">
-        ${zaloChat(data, 'Đặt giao qua Zalo')}
+        ${web ? webOrder(data, 'Đặt giao') : zaloChat(data, 'Đặt giao qua Zalo')}
         <a class="btn btn--outline" href="${esc(mapsUrl(c))}" target="_blank" rel="noopener noreferrer">${icon('pin', 'icon--terra')}<span>Chỉ đường tới Xô</span></a>
-      </div>
+      </div>${
+        // the line says what the chat is for: on a narrow phone the two buttons stack, and it then sits under
+        // "Chỉ đường tới Xô", where a bare "Hoặc nhắn Zalo cho Xô" would read as another way to get directions
+        web && data.zalo.chatUrl
+          ? `
+      <p class="hero__zalo">Hoặc ${zaloWords(data, 'nhắn Zalo cho Xô')} để đặt giao</p>`
+          : ''
+      }
       <p class="hero__open">Mở cửa ${esc(c.hours)} · ${esc(String(c.wifi).split(',')[0])}</p>
     </div>
     <div class="hero__art">${drawing('xo-day-mat-tien', 588, 576, `Mặt tiền ${data.site.name} vẽ tay ở ${c.address}: ghim trái tim trên mái và lời đáp “Xô đây! Tìm là thấy em.”`, '', false)}</div>
@@ -178,14 +188,25 @@ export function home(data) {
   </div>
 </section>`;
 
-  // Today the shop takes delivery orders by Zalo chat; ordering at the table through Zalo or the website is not open yet.
+  // The delivery band (#dat-giao): delivery is ordered on the web ordering page, paid on arrival, within Ecopark, and
+  // regulars can still message the shop on Zalo; without the page, by Zalo chat only. At the shop guests order at the
+  // counter: ordering at the table (by QR, Zalo or the website) is not open.
+  const chatOrName = data.zalo.chatUrl ? null : `<p class="qr-band__chat">Zalo: ${esc(data.zalo.accountName)}</p>`;
+  const delivery = web
+    ? `<h2 class="h2" id="qr-title">Món của bạn đây.<span class="qr-band__then">Đặt trên web, <span class="qr-band__keep">em mang tới.</span></span></h2>
+      <p class="lead">Bạn chọn món và chỗ giao ngay trên web, nhận món rồi mới trả tiền. Các em giao trong Ecopark. Quen nhắn Zalo thì bạn cứ nhắn Xô nhé. Ở quán thì bạn gọi món ở quầy như mọi khi.</p>
+      <div class="qr-band__actions">
+        ${webOrder(data, 'Đặt giao', 'btn btn--butter')}
+        ${chatOrName ?? zaloChat(data, 'Nhắn Zalo cho Xô', 'btn btn--ghost-terra')}
+      </div>`
+    : `<h2 class="h2" id="qr-title">Món của bạn đây.<br>Nhắn Zalo, <span class="qr-band__keep">em mang tới.</span></h2>
+      <p class="lead">Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.</p>
+      ${chatOrName ?? zaloChat(data, 'Nhắn Xô đặt giao', 'btn btn--butter', '')}`;
   const qr = `<section class="band qr-band" id="dat-giao" aria-labelledby="qr-title">
   <div class="container qr-band__grid">
     <div>
       ${eyebrow('Ở nhà hay ở chỗ làm?')}
-      <h2 class="h2" id="qr-title">Món của bạn đây.<br>Nhắn Zalo, em mang tới.</h2>
-      <p class="lead">Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.</p>
-      ${data.zalo.chatUrl ? zaloChat(data, 'Nhắn Xô đặt giao', 'btn btn--butter', '') : `<p class="qr-band__chat">Zalo: ${esc(data.zalo.accountName)}</p>`}
+      ${delivery}
     </div>
     <div class="qr-band__art">
       ${
@@ -260,15 +281,30 @@ export function menu(data) {
     <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
     ${houses}
     <div class="empty" data-empty hidden>
-      <p data-empty-text>Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc nhắn Zalo hỏi các em nhé.</p>
+      <p data-empty-text>Chưa thấy món nào khớp. Bạn thử gõ ngắn hơn, hoặc ${zaloWords(data, 'nhắn Zalo')} hỏi các em nhé.</p>
     </div>
     <div class="empty" data-merch hidden>
       <p>${esc(m.emptyMerch).replace('Quà lưu niệm', '<a href="qua-luu-niem.html">Quà lưu niệm</a>')}</p>
     </div>
     <aside class="callout" aria-labelledby="callout-title">
       ${img(`${A}em-ngo.svg`, 84, 98, '', 'callout__art')}
-      <div class="callout__body"><h2 id="callout-title">Muốn uống ở nhà? Nhắn Zalo cho Xô</h2><p>Ở quán thì gọi món ở quầy; ở nhà, nhắn Zalo là các em mang tới.</p></div>
-      ${zaloChat(data, 'Nhắn Xô đặt giao')}
+      ${
+        // at home: the web ordering page when this build ships it, else the Zalo chat; at the shop: the counter. The
+        // text offers "đặt trên web hoặc nhắn Zalo", so under the web button the hero's quiet line gives the Zalo
+        // chat its link too (left out while zalo.chatUrl is empty)
+        ordersOnWeb(data)
+          ? `<div class="callout__body"><h2 id="callout-title">Muốn uống ở nhà? Để Xô mang tới</h2><p>Ở quán thì gọi món ở quầy; ở nhà, bạn đặt trên web hoặc nhắn Zalo là các em mang tới.</p></div>
+      <div class="callout__actions">
+        ${webOrder(data, 'Đặt giao')}${
+          data.zalo.chatUrl
+            ? `
+        <p class="callout__zalo">Hoặc ${zaloWords(data, 'nhắn Zalo cho Xô')}</p>`
+            : ''
+        }
+      </div>`
+          : `<div class="callout__body"><h2 id="callout-title">Muốn uống ở nhà? Nhắn Zalo cho Xô</h2><p>Ở quán thì gọi món ở quầy; ở nhà, nhắn Zalo là các em mang tới.</p></div>
+      ${zaloChat(data, 'Nhắn Xô đặt giao')}`
+      }
     </aside>
   </div>
 </section>
@@ -660,9 +696,19 @@ export function notFound(data) {
 </section>`;
 }
 
+/**
+ * The home page's description. A search result shows about 155 characters on a desktop and about 120 on a phone, so
+ * with the ordering page the text is the shorter one (132 characters): "Đặt giao trên web" ends inside what a phone
+ * shows, and the whole sentence inside what a desktop shows. Without the page it is the earlier text, unchanged.
+ */
+const homeDescription = (data) =>
+  ordersOnWeb(data)
+    ? 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món. Đặt giao trên web hoặc nhắn Zalo.'
+    : 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. Gọi món qua Zalo.';
+
 export const PAGES = [
-  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: 'Xô Đây: quán cà phê pha chậm ở 93 Marina, Ecopark. Bạn gọi, Xô đây. Tìm là thấy em, gọi là có món; ghé vào, ngồi xuống, có em lo. Gọi món qua Zalo.' },
-  { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: 'Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, gọi qua Zalo.' },
+  { key: 'home', file: 'index.html', render: home, title: 'Trang chủ', description: homeDescription },
+  { key: 'menu', file: 'thuc-don.html', render: menu, title: 'Thực đơn', description: (data) => `Thực đơn Xô Đây: cà phê phin của Boss, trà và cây của Em Ngơ, bánh và giờ chiều của Em Ngả. Tìm món, lọc theo nhóm, ${ordersOnWeb(data) ? 'đặt giao trên web hoặc nhắn Zalo.' : 'gọi qua Zalo.'}` },
   { key: 'booking', file: 'dat-ban.html', render: booking, title: 'Đặt bàn', description: 'Đặt bàn ở Xô Đây, 93 Marina, Ecopark. Chọn ngày, giờ, số người và góc ngồi, các em xác nhận qua Zalo.' },
   { key: 'shop', file: 'qua-luu-niem.html', render: shop, title: 'Quà lưu niệm', description: 'Quà lưu niệm Xô Đây: sổ da in tên, bút, ly sứ, túi vải, cà phê gói và hộp quà. Mua tại quầy hoặc nhắn Zalo để các em giữ hàng.' },
   { key: 'story', file: 'cau-chuyen.html', render: story, title: 'Câu chuyện', description: 'Vì sao quán tên Xô Đây và quán xưng “em”? Câu chuyện, hành trình và đội ngũ của Xô Đây ở Ecopark.' },

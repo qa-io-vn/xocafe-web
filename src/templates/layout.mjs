@@ -1,4 +1,4 @@
-import { esc, safeJson, sprite, icon, phoneHtml, phoneDigits, zaloChat, mapsUrl } from './lib.mjs';
+import { esc, safeJson, sprite, icon, phoneHtml, phoneDigits, zaloChat, zaloWords, webOrder, ordersOnWeb, mapsUrl } from './lib.mjs';
 import { FONTS_URL } from '../../scripts/fonts-url.mjs';
 
 export const NAV = [
@@ -73,7 +73,13 @@ function header(data, activeKey) {
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Mở menu">${icon('menu', 'icon-open')}${icon('close', 'icon-close')}</button>
     <nav class="nav" id="site-nav" aria-label="Chính">
       <ul class="nav__list">${links}</ul>
-      ${zaloChat(data, 'Đặt giao qua Zalo')}
+      ${ordersOnWeb(data) ? webOrder(data, 'Đặt giao') : zaloChat(data, 'Đặt giao qua Zalo')}${
+        // In the phone menu the web order button has the Zalo chat under it (the line is hidden in the desktop bar,
+        // which has no room for it). The ordering page takes orders only while the counter is open, and its closed
+        // screen has no link out: a customer who comes Back from it finds the chat one menu tap away, on every page.
+        // Without the ordering page the button above is the chat itself; without zalo.chatUrl there is no chat to link.
+        ordersOnWeb(data) && data.zalo.chatUrl ? `\n      <p class="nav__zalo">Hoặc ${zaloWords(data, 'nhắn Zalo cho Xô')}</p>` : ''
+      }
     </nav>
   </div>
 </header>`;
@@ -94,7 +100,11 @@ function footer(data) {
       </div>
       <div class="footer__col">
         <h2>Gọi Xô</h2>
-        <p>${phoneHtml(c) ? `${phoneHtml(c)}<br>` : ''}Zalo: ${esc(data.zalo.accountName)}<br>${esc(c.handle)}</p>
+        <p>${phoneHtml(c) ? `${phoneHtml(c)}<br>` : ''}${
+          // the Zalo line opens the shop's chat once zalo.chatUrl is set: every page, 404.html included, keeps a
+          // one-tap way to Zalo even where the order button leads to the web ordering page
+          zaloWords(data, `Zalo: ${data.zalo.accountName}`)
+        }<br>${esc(c.handle)}</p>
       </div>
       <div class="footer__col">
         <h2>Khám phá</h2>
@@ -116,12 +126,14 @@ const OG_IMAGE_ALT = (data) => `Logo ${data.site.name}, lời chào “Bạn g�
 
 /**
  * Wraps page content in the full document.
- * page: { file, title, description, key (active nav), base (true for 404.html), clientConfig }
+ * page: { file, title, description (a string, or a function of data for text that follows what the build ships), key
+ *   (active nav), base (true for 404.html), clientConfig }
  */
 export function layout(data, page, content) {
   const baseUrl = data.site.baseUrl.replace(/\/?$/, '/');
   const pageUrl = baseUrl + (page.file === 'index.html' ? '' : page.file);
   const ogImage = baseUrl + data.site.ogImage;
+  const description = typeof page.description === 'function' ? page.description(data) : page.description;
   const title = page.key === 'home' ? `${data.site.name} · ${data.site.tagline}` : `${page.title} · ${data.site.name}`;
   const clientConfig = {
     zaloUrl: data.zalo.chatUrl,
@@ -141,7 +153,7 @@ export function layout(data, page, content) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(page.description)}">
+<meta name="description" content="${esc(description)}">
 <meta http-equiv="Content-Security-Policy" content="${esc(csp(data))}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="${esc(data.site.themeColor)}">
@@ -149,7 +161,7 @@ ${page.base ? `<base href="${esc(data.site.basePath)}">\n` : ''}${page.noindex ?
 <meta property="og:site_name" content="${esc(data.site.name)}">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(page.description)}">
+<meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(pageUrl)}">
 <meta property="og:image" content="${esc(ogImage)}">
 <meta property="og:image:width" content="1200">
@@ -157,7 +169,7 @@ ${page.base ? `<base href="${esc(data.site.basePath)}">\n` : ''}${page.noindex ?
 <meta property="og:image:alt" content="${esc(OG_IMAGE_ALT(data))}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(page.description)}">
+<meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
 <meta name="twitter:image:alt" content="${esc(OG_IMAGE_ALT(data))}">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, ready, atPage } from './fixtures.js';
+import { test, expect, ready, atPage, tapTarget, focusRing, rowsOf, BASE_PATH, CHAT, ORDERING_SHIPPED } from './fixtures.js';
 import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
 
 /*
@@ -11,9 +11,11 @@ import { buildWith, removeBuild, serveBuild } from './endpoint-helpers.js';
  * that did not load, art overflowing a 360 px screen).
  */
 
-// Today the shop takes delivery orders by Zalo chat; ordering at the table through Zalo or the website is not open.
-// Until data/site.json zalo.chatUrl holds the shop's chat link, the order buttons lead to the home page's delivery band.
-const CHAT = 'https://zalo.me/0393062124'; // the shop's Zalo chat (its public number on Google Maps)
+// Delivery is ordered on the web ordering page (dat-mon/, shipped from prebuilt/dat-mon/) and regulars can still
+// message the shop on Zalo; ordering at the table (by QR, Zalo or the website) is not open. A build without the ordering
+// page keeps the Zalo chat buttons alone (order-buttons.spec.js); the tests of the order buttons here are for the build
+// that ships it, the published one.
+const NO_ORDERING = 'no ordering page in this build: order-buttons.spec.js tests the Zalo buttons of such a build';
 // the shop's own place on Google Maps (contact.mapsLink), not a search by address
 const MAPS_LINK = 'https://maps.app.goo.gl/aqVENQcqgBxXPbZB8';
 const loaded = (img) => img.evaluate((i) => i.complete && i.naturalWidth > 0);
@@ -39,20 +41,86 @@ test.describe('Hero: the call and the answer', () => {
     await expect(page.locator('.hero .eyebrow')).toHaveText('Quán cà phê pha chậm · 93 Marina, Ecopark');
   });
 
-  test('supporting line, the two buttons and the opening hours line', async ({ page }) => {
+  test('supporting line, the two buttons, the Zalo line and the opening hours line', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
     const hero = page.locator('.hero');
     await expect(hero.locator('.hero__lead')).toHaveText('Tìm là thấy em, gọi là có món. Ghé vào, ngồi xuống, có em lo từ ly đầu tiên tới lúc về.');
     const buttons = hero.locator('.hero__actions a');
-    await expect(buttons).toHaveText(['Đặt giao qua Zalo', 'Chỉ đường tới Xô']);
-    // the delivery button opens the shop's Zalo chat in a new tab
-    await expect(buttons.nth(0)).toHaveAttribute('href', CHAT);
-    await expect(buttons.nth(0)).toHaveAttribute('target', '_blank');
-    await expect(buttons.nth(0)).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(buttons).toHaveText(['Đặt giao', 'Chỉ đường tới Xô']);
+    // the delivery button opens the web ordering page in this tab: part of the site, so no new tab and no rel
+    await expect(buttons.nth(0)).toHaveAttribute('href', 'dat-mon/');
+    expect(new URL(await buttons.nth(0).evaluate((a) => a.href)).pathname).toBe(`${BASE_PATH}dat-mon/`);
+    expect(await buttons.nth(0).getAttribute('target')).toBeNull();
+    expect(await buttons.nth(0).getAttribute('rel')).toBeNull();
     await expect(buttons.nth(1)).toHaveAttribute('href', MAPS_LINK);
     await expect(buttons.nth(1)).toHaveAttribute('target', '_blank');
     await expect(buttons.nth(1)).toHaveAttribute('rel', 'noopener noreferrer');
+    // below the buttons a quiet line keeps the Zalo chat for regulars: one link, in a new tab
+    const zalo = hero.locator('.hero__zalo');
+    await expect(zalo).toHaveText('Hoặc nhắn Zalo cho Xô để đặt giao');
+    const chat = zalo.getByRole('link');
+    await expect(chat).toHaveCount(1);
+    await expect(chat).toHaveText('nhắn Zalo cho Xô');
+    await expect(chat).toHaveAttribute('href', CHAT);
+    await expect(chat).toHaveAttribute('target', '_blank');
+    await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(hero.locator(`a[href="${CHAT}"]`)).toHaveCount(1);
     await expect(hero.locator('.hero__open')).toHaveText('Mở cửa 07:00–23:00 mỗi ngày · Wi-Fi miễn phí');
   });
+
+  // Checklist-based testing of the line's look against the design, and the boundary value of its tap target: the link
+  // is an action of its own (the hero's only way to Zalo), so its target is at least 44 px tall, like the buttons. The
+  // target is measured as a finger meets it (tapTarget), because it reaches beyond the link's own box.
+  test('the Zalo line: an underlined link in Đất Nung đậm, a tap target at least 44 px tall, with a visible focus ring', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+    const chat = page.locator('.hero__zalo a');
+    const look = await chat.evaluate((a) => {
+      const cs = getComputedStyle(a);
+      return { color: cs.color, line: cs.textDecorationLine, weight: cs.fontWeight };
+    });
+    expect(look).toEqual({ color: 'rgb(180, 76, 55)', line: 'underline', weight: '700' });
+    expect((await tapTarget(chat)).height).toBeGreaterThanOrEqual(44);
+    const ring = await focusRing(page, chat); // focus by keyboard, so :focus-visible applies
+    expect({ style: ring.style, width: ring.width }).toEqual({ style: 'solid', width: '3px' });
+    expect(await chat.evaluate((a) => getComputedStyle(a).outlineColor)).toBe('rgb(43, 29, 22)');
+  });
+
+  // Boundary values of the tap target over the equivalence partitions of the screen (a desktop, and phones 390, 360
+  // and 320 px wide), and checklist-based testing of the line's place against the design: the target begins 4 px under
+  // the buttons and the hours line begins where it ends. Error guessing: the target overlaps a button above it or the
+  // hours line below it, so a tap meant for one lands on the other; the focus ring, drawn 6 px beyond the link's box,
+  // cuts into the buttons or runs through the hours line (it did while the link's own box was the 44 px target).
+  for (const [width, height] of [[1440, 900], [390, 844], [360, 640], [320, 568]]) {
+    test(`the Zalo link at ${width} px: a 44 px target of its own, and a focus ring, both clear of the buttons above and the hours line below`, async ({ page }) => {
+      test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+      await page.setViewportSize({ width, height });
+      await ready(page);
+      const chat = page.locator('.hero__zalo a');
+      const target = await tapTarget(chat);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      const box = await chat.boundingBox();
+      expect(box.height, 'the link stays on one line, and its box stays around the words').toBeLessThan(32);
+      const buttons = await Promise.all((await page.locator('.hero__actions a').all()).map((a) => a.boundingBox()));
+      const buttonsEnd = Math.max(...buttons.map((b) => b.y + b.height));
+      const hoursStart = (await page.locator('.hero__open').boundingBox()).y;
+      expect(target.top).toBeGreaterThanOrEqual(buttonsEnd);
+      expect(hoursStart).toBeGreaterThanOrEqual(target.bottom - 0.5);
+      // its place: 4 px under the buttons, and the hours line follows at once
+      expect(target.top - buttonsEnd, 'from the buttons to the target').toBeCloseTo(4, 1);
+      expect(hoursStart - target.bottom, 'from the target to the hours line').toBeCloseTo(0, 1);
+      // a tap just inside its top edge and just inside its bottom edge lands on the link
+      for (const y of [target.top + 2, target.bottom - 2]) {
+        const hit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('a')?.getAttribute('href') ?? null, [box.x + box.width / 2, y]);
+        expect(hit, `a tap at y=${Math.round(y)}`).toBe(CHAT);
+      }
+      // the focus ring stays in the room between the buttons and the hours line
+      const ring = await focusRing(page, chat);
+      expect(ring.bottom - ring.top, 'a ring is drawn around the link').toBeGreaterThan(box.height + 6);
+      const [buttonsNow, hoursNow] = [await Promise.all((await page.locator('.hero__actions a').all()).map((a) => a.boundingBox())), await page.locator('.hero__open').boundingBox()];
+      expect(ring.top).toBeGreaterThanOrEqual(Math.max(...buttonsNow.map((b) => b.y + b.height)));
+      expect(ring.bottom).toBeLessThanOrEqual(hoursNow.y);
+    });
+  }
 
   test('the shopfront drawing loads at once (not lazy), with a text alternative that says what it shows', async ({ page, problems }) => {
     const art = page.locator('.hero__art img');
@@ -70,7 +138,8 @@ test.describe('Sections in the order of the design', () => {
   test('the headings, top to bottom', async ({ page }) => {
     await page.goto('index.html');
     const h2 = (await page.locator('main h2').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
-    expect(h2).toEqual(['Chậm, mềm và thân', 'Món của bạn đây', 'Ba em nhà Xô', 'Món của bạn đây.Nhắn Zalo, em mang tới.', 'Xô đây!93 Marina, Ecopark']);
+    const band = ORDERING_SHIPPED ? 'Món của bạn đây.Đặt trên web, em mang tới.' : 'Món của bạn đây.Nhắn Zalo, em mang tới.';
+    expect(h2).toEqual(['Chậm, mềm và thân', 'Món của bạn đây', 'Ba em nhà Xô', band, 'Xô đây!93 Marina, Ecopark']);
     expect(await page.locator('main .eyebrow').allTextContents()).toEqual(['Quán cà phê pha chậm · 93 Marina, Ecopark', 'Ba điều ở Xô', 'Món khách gọi nhiều nhất', 'Gặp các em', 'Ở nhà hay ở chỗ làm?', 'Tìm là thấy em']);
     await expect(page.locator('#seats-title')).toHaveCount(0);
   });
@@ -94,22 +163,35 @@ test.describe('Sections in the order of the design', () => {
     }
   });
 
-  test('the delivery band: orders by Zalo chat, ordering at the shop at the counter, no table QR ordering promised', async ({ page }) => {
+  test('the delivery band: orders on the web, paid on arrival, Zalo for regulars, the counter at the shop, no table QR ordering', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
     await page.goto('index.html');
     const band = page.locator('#dat-giao');
     await expect(band).toHaveClass(/qr-band/);
-    await expect(band.locator('h2')).toContainText('Món của bạn đây.');
-    await expect(band.locator('h2')).toContainText('Nhắn Zalo, em mang tới.');
-    await expect(band.locator('p.lead')).toHaveText('Nhắn Zalo cho Xô món bạn muốn và chỗ giao, các em trả lời rồi mang tới. Ở quán thì bạn gọi món ở quầy như mọi khi.');
-    // the shop's chat link is set: one button opens the chat in a new tab; the QR is not set, so no place-holder box
-    // (Em Ngơ stands where the QR goes)
+    expect(await band.locator('h2').innerText()).toBe('Món của bạn đây.\nĐặt trên web, em mang tới.');
+    await expect(band.locator('p.lead')).toHaveText(
+      'Bạn chọn món và chỗ giao ngay trên web, nhận món rồi mới trả tiền. Các em giao trong Ecopark. Quen nhắn Zalo thì bạn cứ nhắn Xô nhé. Ở quán thì bạn gọi món ở quầy như mọi khi.',
+    );
+    // two links: "Đặt giao" opens the ordering page in this tab (Vàng Bơ, the main action), "Nhắn Zalo cho Xô" opens
+    // the shop's chat in a new tab; the QR is not set, so no place-holder box (Em Ngơ stands where the QR goes)
     await expect(band.locator('.qr-band__chat')).toHaveCount(0);
-    const chat = band.getByRole('link');
-    await expect(chat).toHaveCount(1);
-    await expect(chat).toHaveText('Nhắn Xô đặt giao');
+    const links = band.getByRole('link');
+    await expect(links).toHaveText(['Đặt giao', 'Nhắn Zalo cho Xô']);
+    const order = links.nth(0);
+    await expect(order).toHaveClass(/btn--butter/);
+    await expect(order).toHaveAttribute('href', 'dat-mon/');
+    expect(await order.getAttribute('target')).toBeNull();
+    expect(await order.getAttribute('rel')).toBeNull();
+    const chat = links.nth(1);
     await expect(chat).toHaveAttribute('href', CHAT);
     await expect(chat).toHaveAttribute('target', '_blank');
     await expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(band.locator(`a[href="${CHAT}"]`)).toHaveCount(1);
+    // both are real buttons: 44 px or more, side by side on a desktop
+    for (const a of [order, chat]) expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect((await chat.boundingBox()).y).toBe((await order.boundingBox()).y);
+    // error guessing: no promise of ordering at any hour, of a delivery time or fee, or of paying online
+    await expect(band).not.toContainText(/bất cứ lúc nào|24\/7|mọi lúc|phút|phí giao|chuyển khoản|thanh toán online/i);
     await expect(band.locator('.qr-box')).toHaveCount(0);
     await expect(band.locator('img.qr-band__mascot')).toHaveAttribute('src', 'assets/art/em-ngo.svg');
     expect(await band.innerText()).not.toMatch(/\[/);
@@ -119,6 +201,44 @@ test.describe('Sections in the order of the design', () => {
     await expect(band.locator('svg.pin')).toHaveCount(0);
     // contrast rule: small Kem text sits on Đất Nung đậm #B44C37, never on #C8553D
     expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(180, 76, 55)');
+  });
+
+  // Boundary values and a decision table: the screen's width x how wide a machine sets the text. On a phone the line
+  // breaks after the comma, "Đặt trên web," / "em mang tới.", and never leaves "tới." alone on a row.
+  // The line needs about 391 px on one row, which a screen 432 px wide has. The number of rows is asserted only at
+  // widths well clear of that boundary: 320, 360, 390 and 420 px (two rows, at least 11 px short) and 480 px (one
+  // row, 48 px to spare). At 430 px the line is 1.3 px short on this machine, and another machine's fonts may set it a
+  // pixel narrower, so there only the rule itself is asserted; and at every width the rule must also hold with the
+  // text set 0.3 and 1 px a letter tighter and looser (8 and 25 px on the line), which stands in for such a machine.
+  // Error guessing: the line is wrapped plainly. With text-wrap: balance a text 0.3 px a letter tighter broke after
+  // "trên" at every width from 320 to 420 px, which is what this test found.
+  test('the band heading breaks after the comma on a phone and keeps "em mang tới." together, however wide the text is set', async ({ page }) => {
+    test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+    const ROWS = { 320: 2, 360: 2, 390: 2, 420: 2, 480: 1 };
+    const RULE = [['Đặt trên web,', 'em mang tới.'], ['Đặt trên web, em mang tới.']];
+    for (const width of [320, 360, 390, 420, 430, 480]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('index.html');
+      await ready(page);
+      const h2 = page.locator('#dat-giao h2');
+      await h2.scrollIntoViewIfNeeded();
+      for (const spacing of [0, -0.3, 0.3, -1, 1]) {
+        const where = `${width} px${spacing ? `, letters ${spacing} px apart` : ''}`;
+        const wrap = await h2.evaluate((h, letterSpacing) => {
+          const then = h.querySelector('.qr-band__then');
+          then.style.letterSpacing = letterSpacing ? `${letterSpacing}px` : ''; // through the CSSOM, which the page's CSP allows
+          return [getComputedStyle(then).textWrapStyle, getComputedStyle(then.querySelector('.qr-band__keep')).whiteSpace];
+        }, spacing);
+        expect(wrap, where).toEqual(['auto', 'nowrap']);
+        const rows = await rowsOf(h2.locator('.qr-band__then'));
+        expect(RULE, `${where}: ${rows.join(' / ')}`).toContainEqual(rows);
+        if (spacing === 0 && ROWS[width]) expect(rows, where).toHaveLength(ROWS[width]);
+        const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(wider, `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
+      }
+      // the words themselves are unchanged
+      expect(await h2.innerText(), `${width} px`).toBe('Món của bạn đây.\nĐặt trên web, em mang tới.');
+    }
   });
 });
 
@@ -318,10 +438,54 @@ test.describe('Layout: desktop 1280 and phone 360, as the designs', () => {
     });
   }
 
+  // Boundary values of the phone's width for the two pairs of buttons:
+  //   320 px: the hero's pair stacks (no room for both); the band's pair is two full-width buttons
+  //   360 px: the hero's pair shares one row (it was 3 px short); the band's pair is two full-width buttons
+  //   390 px: both pairs share one row, and the band's pair fills it
+  // Error guessing: a button cut by the screen's edge, a label broken over two lines, a sideways scroll.
+  for (const [width, heroRow, bandRow] of [
+    [320, false, false],
+    [360, true, false],
+    [390, true, true],
+  ]) {
+    test(`${width} px: the hero's two buttons ${heroRow ? 'share a row' : 'stack'}; the band's two ${bandRow ? 'share a row and fill it' : 'are full width, one under the other'}`, async ({ page }) => {
+      test.skip(!ORDERING_SHIPPED, NO_ORDERING);
+      await page.setViewportSize({ width, height: 780 });
+      await page.goto('index.html');
+      await ready(page);
+      const content = width - 40; // between the 20 px gutters
+      const boxes = async (sel) => Promise.all((await page.locator(sel).all()).map((a) => a.boundingBox()));
+      const hero = await boxes('.hero__actions a');
+      expect(hero).toHaveLength(2);
+      if (heroRow) expect(hero[1].y).toBe(hero[0].y);
+      else expect(hero[1].y).toBeGreaterThanOrEqual(hero[0].y + hero[0].height);
+      const band = await boxes('.qr-band__actions a');
+      expect(band).toHaveLength(2);
+      if (bandRow) {
+        expect(band[1].y).toBe(band[0].y);
+        expect(Math.round(band[0].width + 12 + band[1].width)).toBe(content);
+      } else {
+        for (const b of band) expect(Math.round(b.width)).toBe(content);
+        expect(band[1].y).toBeGreaterThanOrEqual(band[0].y + band[0].height);
+      }
+      for (const b of [...hero, ...band]) {
+        expect(Math.round(b.height), 'one line of text in a full tap target').toBe(48);
+        expect(b.x, 'left edge').toBeGreaterThanOrEqual(19.5);
+        expect(b.x + b.width, 'right edge').toBeLessThanOrEqual(width - 19.5);
+      }
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      expect(m.sw).toBeLessThanOrEqual(m.cw);
+    });
+  }
+
   test('360 px: the map keeps the pin and the "Xô đây!" bubble in view (the part of the drawing that is shown)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto('index.html');
-    const shown = await page.locator('.map img').evaluate((img) => {
+    // the map is lazy-loaded below the fold: bring it into view and let it finish loading before measuring
+    const map = page.locator('.map img');
+    await map.scrollIntoViewIfNeeded();
+    await expect.poll(() => map.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    const shown = await map.evaluate((img) => {
       const box = img.getBoundingClientRect();
       const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
       const [px] = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100);

@@ -1,4 +1,4 @@
-import { test, expect, isoDay } from './fixtures.js';
+import { test, expect, isoDay, loadLazyImages } from './fixtures.js';
 
 /*
  * Forms: booking (dat-ban.html), workshop registration (su-kien.html), job application (tuyen-dung.html).
@@ -29,9 +29,14 @@ async function clickChip(page, text) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-/** Records every request made after this call (fonts and CSS are already loaded by then). */
+/**
+ * Records every request made after this call. Fonts and CSS are loaded by then, and so are the page's lazy images
+ * (scrolled through, each one waited for, then back to the top): a drawing that arrives late, or is first asked for
+ * when the test scrolls to a field, must not be mistaken for data leaving the browser.
+ */
 async function recordRequests(page) {
   await page.waitForLoadState('networkidle');
+  await loadLazyImages(page, { backToTop: true });
   const reqs = [];
   page.on('request', (r) => reqs.push(`${r.method()} ${r.url()}`));
   return reqs;
