@@ -210,6 +210,22 @@ test.describe('The open menu on small and sideways screens', () => {
     });
   }
 
+  // boundary: the shortest screens of a phone held sideways. Reaching the button by scrolling the page is not enough: the
+  // menu is the way to the order button, so it must show whole, with its last button, in the first look at the screen
+  for (const [width, height] of [[568, 320], [667, 375], [844, 390], [896, 414]]) {
+    for (const file of ['index.html', 'en/thuc-don.html']) {
+      test(`${width} x ${height} ${file}: the open menu, its last button included, fits in the screen without scrolling`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto(file);
+        await page.locator('.nav-toggle').click();
+        const box = await page.locator('.nav__order').boundingBox();
+        expect(box.y + box.height).toBeLessThanOrEqual(height);
+        expect(await page.locator('#site-nav').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(height);
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+      });
+    }
+  }
+
   test('without the script the links simply stand under the logo', async ({ browser }) => {
     const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 780 } });
     const page = await ctx.newPage();

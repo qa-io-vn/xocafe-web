@@ -99,12 +99,25 @@
     function free() {
       chosen = -1;
     }
+    // a link into a group or a dish (#do-an-kem, #phin-nau-da) lights that group, also when it is opened from outside:
+    // on three columns "the nearest heading above the line" would otherwise name the neighbouring column's group
+    function fromHash() {
+      var id = decodeURIComponent(location.hash.slice(1));
+      var target = id && document.getElementById(id);
+      if (!target) return;
+      var group = target.closest('section[id]');
+      var i = group ? sections.indexOf(group) : id === 'tat-ca' ? -1 : -2;
+      if (i === -2) return;
+      chosen = i + 1;
+      soon();
+    }
     links.forEach(function (a, i) {
       a.addEventListener('click', function () {
         chosen = i;
         soon();
       });
     });
+    addEventListener('hashchange', fromHash);
     addEventListener('scroll', soon, { passive: true });
     addEventListener('resize', soon);
     addEventListener('wheel', free, { passive: true });
@@ -112,6 +125,7 @@
     addEventListener('keydown', function (e) {
       if (/^(Arrow|Page|Home|End| )/.test(e.key)) free();
     });
+    fromHash();
     reading();
   })();
 

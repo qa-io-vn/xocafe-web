@@ -539,6 +539,16 @@ section { position: relative; padding: 54px 0; }
   .loc { top: 0; }
   .js .nav { max-height: none; }
 }
+/* ... and the open menu stands in two columns there, so that "Đặt giao" is on the screen without scrolling the page */
+@media (max-height: 480px) and (orientation: landscape) and (max-width: 899px) {
+  .js .nav.is-open { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-content: start; padding-bottom: 16px; }
+  .nav__main { grid-row: span 2; }
+  .nav__more, .nav__order { grid-column: 2; }
+  .nav__more { border-top: 0; padding-top: 0; }
+  .nav__main a { min-height: 48px; font-size: 26px; }
+  .nav__main + .nav__order { margin-top: 0; }
+  .nav__more + .nav__order { margin-top: 4px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -165,6 +165,16 @@ test.describe('Two languages', () => {
   });
 });
 
+test.describe('Regression: no promise of a service the shop does not run', () => {
+  test('no page offers a newsletter, a monthly message or a follow list: the Zalo button is only a chat with the shop', async ({ page }) => {
+    for (const f of PAGES.map((x) => x.file)) {
+      await page.goto(f);
+      const text = (await page.locator('body').textContent()).normalize('NFC');
+      expect(text, f).not.toMatch(/nhận bài mới|mỗi tháng một tin|theo dõi zalo|đăng ký nhận tin|bản tin/i);
+    }
+  });
+});
+
 test.describe('Static files', () => {
   test('sitemap.xml, robots.txt, favicon, og image, fonts and their licences resolve under the sub-path', async ({ request }) => {
     const text = await (await request.get('sitemap.xml')).text();

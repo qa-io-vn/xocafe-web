@@ -126,7 +126,7 @@ export const LOI = {
       booth: 'Drawing of a red telephone box with its door open and the receiver hanging',
       number: '“Number 27!”',
       p3: ['You order, we answer. We call a number, you raise your card. Ask for another bowl of seeds and we bring it out. That is all there is to it: ', lien('call, and someone answers.')],
-      three: 'The three of Xô',
+      three: 'The three of us at Xô',
       who: [
         { art: 'boss', name: 'Boss', text: 'Boss is an armchair that makes coffee.', says: '“Sit down, what’s the hurry?”' },
         { art: 'em-nga', name: 'Em Ngả', text: 'Em Ngả mostly sleeps.', says: '“Just five more minutes…”' },

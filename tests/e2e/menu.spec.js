@@ -179,6 +179,25 @@ test.describe('The bar of groups', () => {
     }
   });
 
+  // equivalence classes of an address that is opened from outside: a group, a dish of a group, "Tất cả"; on three columns the
+  // heading nearest above the reading line is often the neighbouring column's, so the bar must follow the address instead
+  for (const width of [390, 1024, 1440]) {
+    test(`@${width}: an address into a group or a dish lights that group (the page is opened from outside)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const groupOf = (ma) => menu.nhom.find((g) => g.mon.some((d) => d.ma === ma)).vi;
+      const cases = [...menu.nhom.map((g) => [g.ma, g.vi]), ['nhai-ngoc-lan', groupOf('nhai-ngoc-lan')], ['huong-duong', groupOf('huong-duong')], ['tran-chau-caramel', groupOf('tran-chau-caramel')], ['tat-ca', 'Tất cả']];
+      for (const [id, name] of cases) {
+        await page.goto(`thuc-don.html#${id}`);
+        await ready(page);
+        await expect(lit(page), `#${id}`).toHaveText(name);
+        // and a visitor who then types another address of the same page gets the other group
+        await page.evaluate(() => (location.hash = '#cafe'));
+        await expect(lit(page), `#${id} then #cafe`).toHaveText('Cafe');
+      }
+    });
+  }
+
   test('keyboard: Tab reaches the names, Enter jumps', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('thuc-don.html');
