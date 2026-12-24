@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, PAGES, ready, isoDay } from './fixtures.js';
+import { test, expect, PAGES, EVERY, ready, isoDay } from './fixtures.js';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -11,8 +11,8 @@ async function scan(page) {
 }
 
 test.describe('axe-core: no serious or critical violations', () => {
-  for (const width of [1440, 360]) {
-    for (const p of [...PAGES, { file: 'khong-co-trang.html', name: '404' }]) {
+  for (const width of [1440, 768, 360]) {
+    for (const p of [...EVERY, { file: 'khong-co-trang.html', name: '404' }]) {
       test(`${p.file} @${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(p.file);
@@ -25,7 +25,7 @@ test.describe('axe-core: no serious or critical violations', () => {
     }
   }
 
-  test('states: open mobile menu, open FAQ, empty filter result, form errors, form confirmation', async ({ page }) => {
+  test('states: open mobile menu, open FAQ, a dish opened from the counter, form errors, form confirmation', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('index.html');
     await page.locator('.nav-toggle').click();
@@ -52,9 +52,7 @@ test.describe('axe-core: no serious or critical violations', () => {
     r = await scan(page);
     expect(r.all, r.report(r.all)).toEqual([]);
 
-    await page.goto('thuc-don.html');
-    await page.getByLabel('Tìm món').fill('khong co mon nay');
-    await expect(page.locator('[data-empty]')).toBeVisible();
+    await page.goto('thuc-don.html#tra-vai'); // a dish opened from the counter, its row marked, a group lit in the bar
     r = await scan(page);
     expect(r.all, r.report(r.all)).toEqual([]);
   });
@@ -62,20 +60,18 @@ test.describe('axe-core: no serious or critical violations', () => {
 
 test.describe('Semantics checked by hand-written assertions', () => {
   test('every image has an alt attribute; informative art has text, decorative art is empty', async ({ page }) => {
-    for (const p of PAGES) {
+    for (const p of EVERY) {
       await page.goto(p.file);
       const imgs = await page.$$eval('img', (list) => list.map((i) => ({ src: i.getAttribute('src'), alt: i.getAttribute('alt') })));
       for (const i of imgs) expect(i.alt, `${p.file}: ${i.src}`).not.toBeNull();
     }
     await page.goto('index.html');
-    // the drawings that carry words (the shopfront, the map) say them; the dish and mascot drawings sit beside their names
-    await expect(page.locator('.hero__art img')).toHaveAttribute('alt', /Mặt tiền Xô Đây.*“Xô đây! Tìm là thấy em\.”/);
-    await expect(page.locator('.map img')).toHaveAttribute('alt', /Bản đồ vẽ tay.*“Xô đây!”.*93 Marina, Ecopark/);
-    for (const sel of ['.dish__art', '.char__art']) for (const alt of await page.locator(sel).evaluateAll((l) => l.map((i) => i.alt))) expect(alt, sel).toBe('');
+    // drawings that show something say it, and say that they are drawings; the dishes sit beside their names
+    await expect(page.locator('.mo-dau .nha')).toHaveAttribute('alt', /^Hình vẽ quán buổi tối/);
+    await expect(page.locator('.so-do .nha')).toHaveAttribute('alt', 'Hình vẽ quán ban ngày, bên kia đường là sân bóng Edison');
+    for (const sel of ['.mon-dung img', '.mo-dau .san', '.so-do .nen-sd', 'footer .dung-day img']) for (const alt of await page.locator(sel).evaluateAll((l) => l.map((i) => i.alt))) expect(alt, sel).toBe('');
     await page.goto('cau-chuyen.html');
-    // the story's scene is one image to assistive tech: role=img with a label, inner art hidden
-    await expect(page.locator('.scene')).toHaveAttribute('role', 'img');
-    await expect(page.locator('.scene')).toHaveAttribute('aria-label', /Boss, Em Ngả/);
+    await expect(page.locator('.buong')).toHaveAttribute('alt', /^Hình vẽ buồng điện thoại đỏ/);
   });
 
   test('every form control has a visible label or legend, and errors are linked', async ({ page }) => {
@@ -107,29 +103,36 @@ test.describe('Semantics checked by hand-written assertions', () => {
     };
     const pairs = [
       ['2b1d16', 'f6eedf', 'Nâu on Kem'],
-      ['f6eedf', '2b1d16', 'Kem on Nâu (footer)'],
-      ['2b1d16', 'f2c14e', 'Nâu on Vàng Bơ'],
-      ['ffffff', 'b44c37', 'white on Đất Nung đậm (buttons)'],
-      ['b44c37', 'f6eedf', 'Đất Nung đậm on Kem (accent text)'],
-      ['b44c37', 'ffffff', 'Đất Nung đậm on white (prices)'],
-      ['f6eedf', 'b44c37', 'Kem on Đất Nung đậm (band)'],
-      ['f6eedf', '597446', 'Kem on Rêu đậm (tile labels)'],
-      ['87601a', 'f6eedf', 'Bơ đậm on Kem'],
-      ['6b5a4e', 'f6eedf', 'muted text on Kem'],
-      ['6b5a4e', 'ffffff', 'muted text on white'],
+      ['2b1d16', 'e8d5b5', 'Nâu on Cát Mịn (the quiet fields)'],
+      ['f4ede1', '231b12', 'the dark tile of the logo'],
+      ['231b12', 'bd894d', 'the warm tile of the logo'],
+      ['f6eedf', 'b44c37', 'Kem on Đất Nung đậm (answers, buttons)'],
+      ['f6eedf', '9c3e2b', 'Kem on a button under the mouse'],
+      ['b44c37', 'f6eedf', 'prices on Kem'],
+      ['b44c37', 'fffbf3', 'prices on a sheet of paper'],
+      ['8f3826', 'e8d5b5', 'red words on Cát Mịn'],
+      ['f6eedf', '597446', 'Kem on Rêu đậm (tea groups, “Mới”)'],
+      ['7e5521', 'f6eedf', 'the star on Kem'],
+      ['6b5a4e', 'f6eedf', 'small print on Kem'],
+      ['6b5a4e', 'fffbf3', 'small print on a sheet of paper'],
+      ['5c4b3f', 'e8d5b5', 'small print on Cát Mịn'],
+      ['a02128', 'fffbf3', 'form errors on a sheet of paper'],
+      ['75655a', 'ffffff', 'the example in an empty field'],
     ];
     for (const [fg, bg, label] of pairs) expect(ratio(fg, bg), label).toBeGreaterThanOrEqual(4.5);
-    // Vàng Bơ is never text on a light background (handbook rule): no element has butter-coloured text on cream/white
-    const offenders = await page.evaluate(() => {
+    // brand rule: Vàng Bơ belongs to Em Ngả and to yellow fruit, never to a word, a ground or a button
+    for (const p of PAGES) {
+      await page.goto(p.file);
+      const offenders = await page.evaluate(() => {
       const out = [];
       for (const el of document.querySelectorAll('main *, header *')) {
         if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-        const c = getComputedStyle(el).color;
-        if (c === 'rgb(242, 193, 78)') out.push(el.className || el.tagName);
+        const c = getComputedStyle(el);
+        if (c.color === 'rgb(242, 193, 78)' || c.backgroundColor === 'rgb(242, 193, 78)') out.push(el.className || el.tagName);
       }
       return out;
-    });
-    // butter text is allowed only on dark/terracotta bands, which are marked .band or .feature
-    expect(offenders.filter((n) => !/band|feature|eyebrow/.test(String(n)))).toEqual([]);
+      });
+      expect(offenders, p.file).toEqual([]);
+    }
   });
 });

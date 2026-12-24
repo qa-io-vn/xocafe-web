@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect, PAGES, BASE_URL } from './fixtures.js';
+import { test, expect, EVERY, BASE_URL } from './fixtures.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.join(root, 'dist');
 
 async function htmlFiles() {
-  return (await readdir(dist)).filter((f) => f.endsWith('.html'));
+  return [...(await readdir(dist)), ...(await readdir(path.join(dist, 'en'))).map((f) => `en/${f}`)].filter((f) => f.endsWith('.html'));
 }
 
 test.describe('Security of the built site (static checks on dist/)', () => {
@@ -23,8 +23,8 @@ test.describe('Security of the built site (static checks on dist/)', () => {
       const d = Object.fromEntries(csp.split(';').map((s) => s.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
       expect(d['default-src'], f).toEqual(["'none'"]);
       expect(d['script-src'], f).toEqual(["'self'"]);
-      expect(d['style-src'], f).toEqual(["'self'", 'https://fonts.googleapis.com']);
-      expect(d['font-src'], f).toEqual(['https://fonts.gstatic.com']);
+      expect(d['style-src'], f).toEqual(["'self'"]);
+      expect(d['font-src'], f).toEqual(["'self'"]);
       expect(d['img-src'], f).toEqual(["'self'"]);
       expect(d['connect-src'], f).toEqual(["'self'"]); // endpoint is null -> nothing else allowed (both states: forms-config.spec.js)
       expect(d['object-src'], f).toEqual(["'none'"]);
@@ -46,7 +46,7 @@ test.describe('Security of the built site (static checks on dist/)', () => {
           // data blocks (the page config, the structured data): JSON only, never run by the browser
           expect(() => JSON.parse(body), `${f}: data block is valid JSON`).not.toThrow();
         } else {
-          expect(attrs, `${f}: only same-origin scripts`).toMatch(/src="assets\/site\.js"/);
+          expect(attrs, `${f}: only same-origin scripts`).toMatch(/^ src="(\.\.\/)?assets\/site\.js" defer$/);
           expect(body.trim(), `${f}: no inline code`).toBe('');
         }
       }
@@ -54,10 +54,10 @@ test.describe('Security of the built site (static checks on dist/)', () => {
     }
   });
 
-  test('external hosts used by the pages are only Google Fonts, Zalo and Google Maps links', async () => {
+  test('the only outside addresses are the shop’s Zalo chat and its place on Google Maps', async () => {
     // www.w3.org (the SVG namespace) and schema.org (the structured data's vocabulary) are names, not requests:
     // "no cookies, no storage, no third-party requests on any page" below proves the browser talks to neither
-    const allowed = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'zalo.me', 'www.google.com', 'maps.app.goo.gl', new URL(BASE_URL).host, 'www.w3.org', 'schema.org']);
+    const allowed = new Set(['zalo.me', 'maps.app.goo.gl', new URL(BASE_URL).host, 'www.w3.org', 'schema.org']);
     for (const f of await htmlFiles()) {
       const html = await readFile(path.join(dist, f), 'utf8');
       const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase()));
@@ -101,6 +101,16 @@ test.describe('Security of the built site (static checks on dist/)', () => {
     }
   });
 
+  test('no bank account, no payment code and nothing internal in what is published or in the data', async () => {
+    const texts = [];
+    for (const f of ['data/site.json', 'data/thuc-don.json', 'src/templates/loi-van.mjs', 'src/templates/pages.mjs', 'src/templates/chinh.mjs']) texts.push([f, await readFile(path.join(root, f), 'utf8')]);
+    for (const f of await htmlFiles()) texts.push([f, await readFile(path.join(dist, f), 'utf8')]);
+    for (const [f, text] of texts) {
+      expect(text.normalize('NFC').match(/số tài khoản|VietQR|napas|ngân hàng|vietcombank|techcombank|\bSTK\b|\bMST\b|mã số thuế|hộ kinh doanh|kiem-ke|brand-book\/|D:[\\/]/i)?.[0], f).toBeUndefined();
+      expect(text.match(/\b\d{12,}\b/)?.[0], `${f}: a long number like an account or a tax code`).toBeUndefined();
+    }
+  });
+
   test('data/site.json contains no personal data other than the public shop address', async () => {
     const text = await readFile(path.join(root, 'data', 'site.json'), 'utf8');
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/); // no e-mail addresses
@@ -119,14 +129,14 @@ test.describe('Runtime privacy', () => {
   test('no cookies, no storage, no third-party requests on any page', async ({ page, context }) => {
     const hosts = new Set();
     page.on('request', (r) => hosts.add(new URL(r.url()).hostname));
-    for (const p of PAGES) {
+    for (const p of EVERY) {
       await page.goto(p.file);
       await page.waitForLoadState('networkidle');
+      const storage = await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length, cookie: document.cookie }));
+      expect(storage, p.file).toEqual({ local: 0, session: 0, cookie: '' });
     }
-    expect([...hosts].sort()).toEqual(['fonts.googleapis.com', 'fonts.gstatic.com', 'localhost']);
+    expect([...hosts]).toEqual(['localhost']); // what thong-tin.html promises: no tracking, no outside request
     expect(await context.cookies()).toEqual([]);
-    const storage = await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }));
-    expect(storage).toEqual({ local: 0, session: 0 });
   });
 
   test('the build refuses an http endpoint; an https endpoint is allowed into connect-src and the page config', async () => {

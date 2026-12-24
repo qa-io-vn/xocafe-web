@@ -70,12 +70,12 @@ function header(ctx, page) {
   return `<header class="dau-web">
   <div class="khoang">
     ${logo(ctx)}
+    <div class="dau-web__phone">${en}<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="${esc(n.open)}" data-open="${esc(n.open)}" data-close="${esc(n.close)}"><i></i><i></i><i></i></button></div>
     <nav class="nav" id="site-nav" aria-label="${esc(n.main)}">
       <ul class="nav__main"><li><a href="thuc-don.html"${current('menu')}>${esc(n.menu)}</a></li><li><a href="index.html#ghe-quan">${esc(n.visit)}</a></li><li><a href="cau-chuyen.html"${current('story')}>${esc(n.story)}</a></li><li class="nav__en">${en}</li></ul>
       ${more}
       ${zaloChat(ctx.data, n.order, 'nut nav__order', '', ctx.W.call)}
     </nav>
-    <div class="dau-web__phone">${en}<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="${esc(n.open)}" data-open="${esc(n.open)}" data-close="${esc(n.close)}"><i></i><i></i><i></i></button></div>
   </div>
 </header>`;
 }

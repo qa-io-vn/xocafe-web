@@ -32,15 +32,21 @@ export const SAY = {
  * Builds the site from data/site.json with patch(data) applied, into a fresh temp folder (the real build script, so
  * the CSP and the page config are exactly what a deploy would produce). Returns { dir, tmp, status, stdout, stderr }.
  */
-export async function buildWith(patch) {
+export async function buildWith(patch, patchMenu = null) {
   const tmp = await mkdtemp(path.join(tmpdir(), 'xocafe-forms-'));
   const base = JSON.parse(await readFile(path.join(root, 'data', 'site.json'), 'utf8'));
   const data = patch(structuredClone(base)) ?? base;
   const dataFile = path.join(tmp, 'site.json');
   writeFileSync(dataFile, JSON.stringify(data));
+  const env = {};
+  if (patchMenu) {
+    const menu = JSON.parse(await readFile(path.join(root, 'data', 'thuc-don.json'), 'utf8'));
+    env.MENU_DATA = path.join(tmp, 'thuc-don.json');
+    writeFileSync(env.MENU_DATA, JSON.stringify(patchMenu(menu) ?? menu));
+  }
   const dir = path.join(tmp, 'dist');
   const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'build.mjs')], {
-    env: { ...process.env, SITE_DATA: dataFile, DIST_DIR: dir },
+    env: { ...process.env, ...env, SITE_DATA: dataFile, DIST_DIR: dir },
     encoding: 'utf8',
   });
   return { dir, tmp, status: r.status, stdout: r.stdout, stderr: r.stderr };
@@ -60,8 +66,8 @@ export const configure = ({ endpoint = ENDPOINT, store = STORE } = {}) => (d) =>
 
 /** Serves the HTML pages of another build instead of dist/ (CSS, JS and art are the same files). */
 export async function serveBuild(page, dir) {
-  await page.route(new RegExp(`${escapeRe(BASE_PATH)}[^/?#]+\\.html(?:[?#].*)?$`), async (route) => {
-    const file = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop());
+  await page.route(new RegExp(`${escapeRe(BASE_PATH)}(?:en/)?[^/?#]+\\.html(?:[?#].*)?$`), async (route) => {
+    const file = decodeURIComponent(new URL(route.request().url()).pathname.slice(BASE_PATH.length));
     return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: await readFile(path.join(dir, file)) });
   });
 }

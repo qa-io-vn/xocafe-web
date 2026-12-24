@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { test, expect } from './fixtures.js';
-import { csp, layout } from '../../src/templates/layout.mjs';
+import { context, csp, layout } from '../../src/templates/layout.mjs';
 import { events, careers } from '../../src/templates/pages.mjs';
 import { aboutMax, FORM_LIMITS, NOTE_SEP } from '../../src/templates/lib.mjs';
 import { root, ENDPOINT, ORIGIN, STORE, buildWith, removeBuild, configure, cspOf } from './endpoint-helpers.js';
@@ -14,6 +14,9 @@ import { root, ENDPOINT, ORIGIN, STORE, buildWith, removeBuild, configure, cspOf
  */
 
 const site = async () => JSON.parse(await readFile(path.join(root, 'data', 'site.json'), 'utf8'));
+const menu = JSON.parse(await readFile(path.join(root, 'data', 'thuc-don.json'), 'utf8'));
+/** What a template is given: the data, the menu, the language. */
+const at = (d) => context(d, menu);
 const directives = (policy) => Object.fromEntries(policy.split(';').map((s) => s.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
 
 test.describe('Unit: csp()', () => {
@@ -54,7 +57,7 @@ test.describe('Unit: templates', () => {
     const d = await site();
     d.events.items[0] = { ...d.events.items[0], title: 'Sổ "da" <A6> & mực', date: '2027-01-16', time: '09:00' };
     d.events.items[1] = { ...d.events.items[1], date: '2027-01-20', time: null }; // half set: not sendable
-    const html = events(d);
+    const html = events(at(d));
     const options = [...html.matchAll(/<option [^>]*>/g)].map((m) => m[0]);
     expect(options).toHaveLength(d.events.items.filter((e) => e.action === 'register').length);
     expect(options[0]).toBe('<option value="so-da" data-title="Sổ &quot;da&quot; &lt;A6&gt; &amp; mực" data-date="2027-01-16" data-time="09:00">');
@@ -63,7 +66,7 @@ test.describe('Unit: templates', () => {
 
   test('the application textarea maxlength is aboutMax of the shifts; names are limited to 60', async () => {
     const d = await site();
-    const html = careers(d);
+    const html = careers(at(d));
     expect(html).toContain(`<textarea id="job-about" name="about" rows="3" placeholder="" maxlength="${aboutMax(d.careers.shifts)}"></textarea>`);
     expect(html).toContain('autocomplete="name" maxlength="60"');
   });
@@ -72,11 +75,11 @@ test.describe('Unit: templates', () => {
     const d = await site();
     const page = { key: 'booking', file: 'dat-ban.html', title: 'Đặt bàn', description: 'x' };
     const cfg = (html) => JSON.parse(html.match(/<script type="application\/json" id="xo-config">([^<]*)<\/script>/)[1]);
-    expect(cfg(layout(d, page, ''))).toMatchObject({ endpoint: null, store: null });
+    expect(cfg(layout(at(d), page, ''))).toMatchObject({ endpoint: null, store: null });
     const on = { ...d, forms: { ...d.forms, endpoint: ENDPOINT, store: STORE } };
-    expect(cfg(layout(on, page, ''))).toMatchObject({ endpoint: ENDPOINT, store: STORE });
+    expect(cfg(layout(at(on), page, ''))).toMatchObject({ endpoint: ENDPOINT, store: STORE });
     const sneaky = { ...d, forms: { ...d.forms, store: '</script><script>alert(1)</script>' } };
-    expect(layout(sneaky, page, '')).not.toContain('</script><script>alert(1)');
+    expect(layout(at(sneaky), page, '')).not.toContain('</script><script>alert(1)');
   });
 });
 
@@ -103,8 +106,8 @@ test.describe('Integration: the committed data and the build', () => {
       const b = await buildWith(configure(forms));
       try {
         expect(b.status, b.stderr).toBe(0);
-        const files = (await readdir(b.dir)).filter((f) => f.endsWith('.html'));
-        expect(files).toHaveLength(9);
+        const files = [...(await readdir(b.dir)), ...(await readdir(path.join(b.dir, 'en'))).map((f) => `en/${f}`)].filter((f) => f.endsWith('.html'));
+        expect(files).toHaveLength(14);
         for (const f of files) {
           const html = await readFile(path.join(b.dir, f), 'utf8');
           expect(cspOf(html)['connect-src'], f).toEqual(connect);

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
-import { routeFonts, ALLOWED_HOSTS } from '../fonts-route.mjs';
+
+/** Hosts a page may talk to: only the site itself (its fonts and drawings are its own). */
+export const ALLOWED_HOSTS = ['localhost', '127.0.0.1'];
 
 const SITE = JSON.parse(readFileSync(new URL('../../data/site.json', import.meta.url), 'utf8')).site;
 /** The published address ("https://…/") and the sub-path the pages live under ("/" at a domain root), from data/site.json. */
@@ -13,26 +15,27 @@ export const atPage = (file) => new RegExp(`${escapeRe(BASE_PATH + file)}$`);
 export const UNDER_BASE = new RegExp(`^${escapeRe(BASE_PATH)}`);
 export { escapeRe };
 
+/** The Vietnamese pages. The first four have an English twin under the same name in en/. */
 export const PAGES = [
   { file: 'index.html', name: 'Trang chủ' },
   { file: 'thuc-don.html', name: 'Thực đơn' },
+  { file: 'cau-chuyen.html', name: 'Chuyện của Xô' },
+  { file: 'thong-tin.html', name: 'Thông tin' },
   { file: 'dat-ban.html', name: 'Đặt bàn' },
   { file: 'qua-luu-niem.html', name: 'Quà lưu niệm' },
-  { file: 'cau-chuyen.html', name: 'Câu chuyện' },
   { file: 'su-kien.html', name: 'Sự kiện' },
   { file: 'tuyen-dung.html', name: 'Tuyển dụng' },
   { file: 'goc-doc.html', name: 'Góc đọc' },
 ];
+export const TWINS = ['index.html', 'thuc-don.html', 'cau-chuyen.html', 'thong-tin.html'];
+export const PAGES_EN = TWINS.map((f) => ({ file: `en/${f}`, name: `EN ${f}` }));
+export const EVERY = [...PAGES, ...PAGES_EN];
 
 /**
- * Test fixture: fonts are served from tests/fixtures (hermetic), and every page collects
+ * Test fixture: every page collects
  * console errors, page errors, failed requests, HTTP >= 400 responses and requests to hosts we do not expect.
  */
 export const test = base.extend({
-  context: async ({ context }, use) => {
-    await routeFonts(context);
-    await use(context);
-  },
   problems: async ({ page }, use) => {
     const problems = [];
     page.on('console', (m) => {

@@ -1,100 +1,52 @@
 # Xô Đây website
 
-Static marketing website for **Xô Đây** (quán cà phê pha chậm, 93 Marina, Ecopark), built to match the owner's design and published on GitHub Pages at `https://xoday.vn/` (the custom domain of this repository's Pages site; `www.xoday.vn` and the old `https://qa-io-vn.github.io/xocafe-web/` redirect there). The café was called Xô Cafe before; the repository and the package keep the name `xocafe-web`.
+The website of **Xô Đây**, a café at 93 Marina, Ecopark, published on GitHub Pages at `https://xoday.vn/` (`www.xoday.vn` and the old `https://qa-io-vn.github.io/xocafe-web/` redirect there). The repository and the package keep the earlier name `xocafe-web`.
 
-Eight pages: Trang chủ, Thực đơn, Đặt bàn, Quà lưu niệm, Câu chuyện, Sự kiện & workshop, Tuyển dụng, Góc đọc, plus a 404 page where Em Ngơ looks for the missing page.
+It follows the website drawings of the brand book (S1: home, menu, story). Static output: HTML, one stylesheet, one small script. No framework, no tracker, no cookie, nothing loaded from another host.
 
-- Plain static output: HTML + one CSS file + one small vanilla JS file (about 28 kB, unminified). No framework, no tracker, no third-party script.
-- The home page opens with the brand's call and answer, "Bạn gọi, Xô đây.", the hand-drawn shopfront, the best sellers with their drawings and a hand-drawn map.
-- Fonts from Google Fonts (Baloo 2, Be Vietnam Pro, Patrick Hand; OFL licence, `display=swap`). Nothing else is loaded from outside.
-- Works under a sub-path: every link and asset is relative (the single exception is the `<base>` tag on `404.html`, see below).
-- Responsive from 360 px phones to 1440 px desktop, keyboard friendly, WCAG AA colours, respects `prefers-reduced-motion`.
-
-## The name and the logo
-
-- The name is **Xô Đây**, both words with a capital: page titles, descriptions, Open Graph and Twitter tags, the structured data, the footer line. It comes from `site.name` in `data/site.json`.
-- **"Xô đây!"** (small đ) is the café answering a call. It is written only as that spoken line, ending with "!" or ".", never as the name.
-- Always "đây": đ with its bar, â with its hat, no tone mark. Never "đẩy" or "dây". Only file names and addresses go without diacritics (`xo-day-…`).
-- "đây" is not used in error messages, form validation or the legal line; there the café speaks plainly.
-- The logo is the brand's SVG lockup (logo A2), never typed text: `src/art/xo-day-logo-ngang-mau.svg` on light grounds (header) and `…-nen-toi.svg` on dark (footer). This is the standard master, for tiles 40 px tall and up; below that the brand has a small master. The favicon and the touch icon are the four tiles alone, from the small master.
-- The home page carries a schema.org description of the café (`CafeOrCoffeeShop`: name, address, opening hours, map link, and the phone once `contact.phone` is a real number). It is built from `data/site.json`.
-
-## Where to change content: `data/site.json`
-
-**All content lives in one file, `data/site.json`**: menu, shop items, events, jobs, blog posts, team, contact details, the Zalo link and the form settings. Pages are generated from it at build time, so you never edit HTML.
-
-| What | Where in `data/site.json` |
-| --- | --- |
-| Address, opening hours, phone, handle, map search text | `contact` |
-| Zalo Mini App link, QR image | `zalo` (`miniAppUrl`, `qrImage`) |
-| Menu items and prices, the three "houses" | `menu.houses[].items[]` |
-| The best sellers on the home page ("Món của bạn đây") | `bestSellers[]` (`name`, `art`, optional `desc` and `price`) |
-| The three characters and the house each one runs | `characters[]` (`house` is a `menu.houses[].id`) |
-| Parking line in "Tìm là thấy em" (left out while it is removed or a place-holder) | `contact.parking` |
-| Souvenir items, the leather notebook band, service cards | `shop` |
-| Events and workshops (and the date and start time a workshop sign-up is sent with) | `events.items[]` (`date`, `time`) |
-| Open jobs and perks | `careers` |
-| Blog posts | `blog.posts[]` |
-| Timeline and team | `story` |
-| Booking page opening line (`[SỐ]` is replaced by `forms.bookingConfirmMinutes`), the line beside the pin | `booking.lead`, `booking.pinLine` |
-| Booking FAQ | `booking.faq[]` |
-| The note under the menu heading (empty it once the full menu is in) | `menu.intro` |
-| Where the forms send to, and for which store | `forms.endpoint`, `forms.store` |
-
-### Prices
-
-Every price is a number in dong, or `null` for "not set yet". `null` shows no price at all; `35000` shows `35.000đ`.
-
-The prices filled in on 2026-12-03 come from the shop's own POS catalogue (iPOS, synced into the manager's database), size M unless the text names the sizes: the best sellers (Nhài Ngọc Lan and Trà vải M 50.000đ · L 60.000đ, Phin nâu đá 35.000đ, Trà bưởi hồng L 65.000đ) and the two menu dishes whose POS name matches (Cà phê phin đen = "Phin đen đá" 30.000đ, Bạc xỉu = "Phin bạc xỉu" 40.000đ). The other seven dishes of the menu page have no POS dish of that name. On 2026-12-04 the owner let us choose a sample price for them, equal to the closest comparable POS dish (size M): Cà phê phin sữa 35.000đ (= Phin nâu đá), Cà phê muối 45.000đ (= Phin kem chanh, a phin coffee under a cream top), Trà đào cam sả 45.000đ (= Mọng đào, the peach fruit tea), Trà sen vàng 50.000đ (= Trà sen kem chanh, the lotus tea), Matcha sữa 50.000đ (= Matcha latte), Bánh chuối nướng 40.000đ (= Bánh sừng bò, the one pastry on the POS), Croissant bơ 40.000đ (= Bánh sừng bò).
-
-Every menu price says where it comes from in `priceSource`: `"pos"` (the POS catalogue) or `"owner-sample"` (chosen as above until the POS sells the dish). A POS price always wins: when the POS gains one of these dishes, put its price in and set `"priceSource": "pos"`. The build refuses any other value. The menu note (`menu.intro`) tells guests the prices are indicative ("Giá tham khảo, có thể thay đổi.").
-
-```json
-{ "name": "Cà phê phin sữa", "desc": "Sữa đặc vừa đủ ngọt", "price": 35000, "priceSource": "owner-sample", "color": "terra" }
-```
-
-A price can also be text (for example `"Miễn phí"` or `"M 50.000đ · L 60.000đ"`), which is shown as is.
-
-### Best sellers on the home page
-
-```json
-{ "name": "Trà vải", "art": "tra-vai" }
-```
-
-`art` is the brand's name for the dish drawing; `src/art/mon-<art>.webp` and `mon-<art>-2x.webp` must exist (the build says so if they do not, and `scripts/make-brand-art.mjs` makes them for every dish in the list). Add `"desc"` and `"price"` once the owner has confirmed them: until then the card shows the drawing and the name only, with no place-holder. An empty list removes the section. These dishes are the shop's real best sellers; the menu page still lists the design's nine dishes until the full menu is entered.
-
-### Placeholders to fill (hidden until the owner gives the fact)
-
-Texts in square brackets are placeholders from the design: `[GIÁ]`, `[SỐ ĐIỆN THOẠI]`, `[NGÀY]`, `[THỨ]`, `[SỐ]`, `[MÃ QR ZALO]`, `[TÊN]`, `[CÂU YÊU THÍCH]`, `[MỨC LƯƠNG]`, `[PHÍ GIAO]`, `[THÁNG]`, `[THÔNG TIN ĐỖ XE]`, `[THÔNG TIN CHỖ ĐỖ XE]`, `[QUY ĐỊNH THÚ CƯNG]`, `[ƯU ĐÃI]`, `[TÊN CỦA BẠN]`, `[NGÀY X]`. **They are never published.** A value that is `null`, empty or holds such a token counts as "not given yet" (`filled()` in `src/templates/lib.mjs`), and the templates leave out the field, the line or the card. Search `data/site.json` for `[` to find them; replace the token with the real fact and the line comes back with its design look.
-
-What is hidden today, until the owner gives it:
-
-| Fact | Where in `data/site.json` | Hidden today |
+| Page | Address | English |
 | --- | --- | --- |
-| The shop's phone | `contact.phone` | the phone line in the footer and on the booking page, and `telephone` in the structured data; it becomes a tap-to-call link once it looks like a real number (for example `0912 345 678`) |
-| The shop's Zalo chat link | `zalo.chatUrl` (`https://zalo.me/<OA id>`) | the "Nhắn Xô đặt giao" and "Gửi qua Zalo" buttons; the order buttons lead to the home page's delivery band, which names the Zalo account |
-| The Zalo QR image | `zalo.qrImage` (`assets/art/<file>`, the image in `src/art/`) | the QR box in the delivery band (Em Ngơ stands there) |
-| Parking | `contact.parking`, `booking.faq[0].a` | the parking line in "Tìm là thấy em" and the parking question of the booking FAQ |
-| Pets | `booking.faq[1].a` | the pet question of the booking FAQ |
-| Minutes to confirm a booking | `forms.bookingConfirmMinutes` | "trong [SỐ] phút" in the booking page's opening line |
-| The afternoon offer | `menu.houses[2].note` | the "Giờ ngả lưng 14:00–17:00 · ly thứ hai [ƯU ĐÃI]" pill |
-| Souvenir prices, delivery fee, notebook days and letters | `shop.items[].price`, `shop.services[1].text`, `shop.feature` | the prices, the fee (the card keeps "Nhận trong ngày."), ", nhận trong [SỐ] ngày" and the "In tối đa [SỐ] ký tự" bullet |
-| Team names, quotes, photos | `story.team[]` (`name`, `quote`, `photo`) | the team cards (a member shows once the name is given; until a photo is set the tile shows the Boss mark); the link to the jobs stays |
-| Event dates, prices, seats, the month | `events.items[]` (`when`, `dateLabel`, `price`, `seats`), `events.filters[0].label` | the date on the tile, the "[THỨ], [NGÀY]" line, the price and seats line; the first chip says "Tất cả" |
-| Pay, free drinks, call-back days | `careers.jobs[].pay`, `careers.perks[0].text`, `careers.callbackDays` | the "Thu nhập" lines, the drinks perk's line, and the days in "Quản lý gọi lại…" (it says "Quản lý sẽ gọi lại cho bạn.") |
-| Blog dates and reading times | `blog.posts[]` (`date`, `minutes`) | the date and "phút đọc" line (a post whose title holds a token is left out) |
+| Home, with "Ghé quán" (`#ghe-quan`) | `index.html` | `en/index.html` |
+| Thực đơn, 36 dishes | `thuc-don.html` | `en/thuc-don.html` |
+| Chuyện của Xô | `cau-chuyen.html` | `en/cau-chuyen.html` |
+| Bảo mật, khiếu nại, liên hệ | `thong-tin.html` | `en/thong-tin.html` |
+| Đặt bàn, Quà lưu niệm, Sự kiện, Tuyển dụng, Góc đọc | `dat-ban`, `qua-luu-niem`, `su-kien`, `tuyen-dung`, `goc-doc` `.html` | none (EN leads to the English home page) |
+| Not found | `404.html` | |
 
-- `tests/e2e/placeholders.spec.js` fails if any built page, the sitemap or robots.txt, the rendered text of a page or a form summary contains a square-bracket token; it also checks, with a build where the owner has filled the facts, that each one shows up.
-- Photos: set `story.team[].photo` to a file in `src/art/` (`assets/art/<file>`). (`seats[]` now only names the areas a booking can ask for; the home page no longer shows the seating corners.)
-- Blog posts: set `url` to a post address when the post exists; until then the title is plain text.
+The last five are reached from the foot of the page and the open phone menu, not from the bar. An English page has the same file name in `en/`; the four pairs point at each other with `hreflang`.
 
-### Colours of the Boss mark on cards
+## Where to change content
 
-`color` on a menu item, product or post recolours only the body of the Boss mark (outlines and eyes never change): `terra`, `butter`, `moss`, `kraft` (sand/brown) or `coffee`.
+| What | Where |
+| --- | --- |
+| Dishes, prices, sizes, stars, "Mới", ingredients, English names, guests' favourites | `data/thuc-don.json` |
+| Address, hours, phone, Zalo, map link, Wi-Fi, parking | `data/site.json`: `contact`, `zalo` |
+| Gifts, events, jobs, notes, booking questions | `data/site.json`: `shop`, `events`, `careers`, `blog`, `booking` |
+| The sentences of home, menu, story and information, in both languages | `src/templates/loi-van.mjs` |
+
+Then run `pnpm test`, commit, push to `main`.
+
+**Facts only.** A fact that is not known is `null`: its line, its button and its entry for search engines are then not there. Do not type a placeholder such as `[SỐ]`; should one slip in, the page leaves that part out as well, and the tests fail.
+
+**The menu** is copied from the brand book's `he-thong/mon.json` and is the one source for the menu page, the counter on the home page and the schema.org data. `gia` is in thousand dong per size (`{ "H": 50, "M": 50, "L": 60 }`, `{ "": 15 }` for a dish of one size); a size that is not listed is not sold. `dau` is `sao` (Ngả khuyên dùng), `tia` (nên thử) or `moi` (Mới). A new dish needs its drawing in `src/art/mon/`; the build says so.
+
+**No orders are taken here.** "Đặt giao" opens the shop's Zalo chat (`zalo.chatUrl`); without it, it becomes a phone call; without a phone there is no button. Nothing links to `dat-mon/`.
+
+## The look
+
+- Three voices, three letters: the guest calls in handwriting (`.goi`), the shop answers in one brick red tile (`.o-noi`), facts are plain (Be Vietnam Pro). The name is **Xô Đây**; "Xô đây!" or "Xô đây." is only the spoken answer.
+- `src/css/main.css` is written in the pixels of the drawings; the build turns lengths of 4 px and more into rem (`scripts/css.mjs`). Breakpoints: 700 (two columns), 900 (the bar shows its links), 1200 (as drawn at 1440), 1680 (the whole page grows with the screen).
+- Mascots are never recoloured. Yellow (Vàng Bơ) is never a word, a ground or a button.
+- The fonts are in `src/fonts/` (Latin and Vietnamese sets, SIL Open Font License, licences beside them).
+
+| Script | Does |
+| --- | --- |
+| `node scripts/make-brand-art.mjs <brand-book folder>` | reads the brand book (read only) and makes `src/art/`, `src/templates/bieu-tuong.mjs` (icons), favicon and touch icon. Heavy drawings become WebP; the list and the widths are in `src/templates/art.mjs` |
+| `node scripts/make-og.mjs` | makes `src/static/og.png`, the 1200 × 630 share image |
 
 ## The forms (Đặt bàn, đăng ký workshop, ứng tuyển)
 
-A valid form always shows a confirmation panel with a neat text summary, a **Sao chép nội dung** button (copies the summary) and a button that opens the Zalo Mini App, so the visitor can paste it to the shop. Validation is in `src/js/site.js` (Vietnamese messages: the shop says "em", the visitor is "bạn").
+A valid form shows a text summary with a **Sao chép nội dung** button and a button that opens the shop's Zalo chat, so the visitor sends it. Validation is in `src/js/site.js`.
 
 ### Off (today): nothing leaves the browser
 
@@ -108,7 +60,7 @@ Set **both** in `data/site.json`, then build and deploy:
 "forms": {
   "endpoint": "https://<project>.supabase.co/functions/v1/web-requests",
   "store": "<the store's customer code>",
-  "bookingConfirmMinutes": "[SỐ]"
+  "bookingConfirmMinutes": null
 }
 ```
 
@@ -160,67 +112,41 @@ What the visitor sees (never a raw code; the summary and the Zalo buttons stay i
 - Local test builds talk to a local stack over http and are refused here unless `DAT_MON_ALLOW_LOOPBACK=1`; `DAT_MON_DIR` points the build at another folder. Both are for tests only.
 - `.gitattributes` keeps `prebuilt/**` byte for byte (no line-ending changes).
 
-## Develop and preview locally
+## Develop
 
 Needs Node 20+ and pnpm 9.
 
 ```sh
 pnpm install
-pnpm build      # writes the site to dist/
-pnpm preview    # builds, then serves dist/ at http://localhost:4173/ (site.basePath)
+pnpm preview                              # builds, then serves dist/ at http://localhost:4173/
+pnpm exec playwright install chromium     # once
+pnpm test                                 # build + link check + all Playwright tests (two browsers at a time)
 ```
 
-The preview serves under `site.basePath` (`/` since the move to xoday.vn), exactly like GitHub Pages; the tests read the same value from `data/site.json`.
-
-Project layout:
-
 ```
-data/site.json          all content (edit this)
-src/templates/          page templates (layout.mjs, pages.mjs, lib.mjs)
-src/css/main.css        the one stylesheet
-src/js/site.js          nav, filters + search, forms
-src/art/                brand art: SVGs (Boss, Em Ngả, Em Ngơ, the Xô Đây logo) and WebP drawings (shopfront, map, dishes)
-src/static/             favicon, apple-touch-icon, og.png (the share image)
-scripts/build.mjs       build: data + templates -> dist/
-scripts/check-links.mjs link and asset checker for dist/
-tests/e2e/              Playwright tests
+data/                   content: site.json, thuc-don.json
+src/templates/          layout.mjs (head, bar, foot), chinh.mjs (main pages), pages.mjs (the others, the page list),
+                        mon.mjs (menu data), loi-van.mjs (words), art.mjs (drawings), bieu-tuong.mjs (icons), lib.mjs
+src/css, src/js         one stylesheet, one script
+src/art, src/fonts, src/static
+scripts/build.mjs       data + templates -> dist/; refuses wrong data (links, times, prices, missing drawings)
+scripts/check-links.mjs every link, picture and address in dist/ resolves, nothing lies there unused
+tests/e2e/              Playwright tests, unit tests among them
 ```
 
-`404.html` has `<base href="/">` (`site.basePath`) so its styles and links work from any depth (GitHub Pages serves it for every unknown URL). To move the site, change `site.basePath` and `site.baseUrl` in `data/site.json`; the preview server, the link check and the tests follow.
-
-Brand art comes from the brand file sets; these one-off helpers re-create it and only read the brand folders:
-
-| Script | Reads | Writes |
-| --- | --- | --- |
-| `node scripts/make-brand-art.mjs <brand folder xo-day/v2>` | the logo masters in `logo/svg/`, the drawing generator in `_src/` (it needs the brand kits beside it) and `bestSellers` in `data/site.json` | the two logo files, the shopfront (`xo-day-mat-tien`), the map (`xo-day-ban-do`) and one `mon-<art>` per best seller in `src/art/`, each drawing as `.webp` and `-2x.webp`; `src/static/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` |
-| `node scripts/optimise-art.mjs <brand folder 02-bo-file-thuong-hieu>` | the mascots | `boss.svg`, `em-nga.svg`, `em-ngo.svg` in `src/art/` |
-| `node scripts/make-og.mjs` | `src/art/` and the test fonts | `src/static/og.png`, the 1200 × 630 share image |
+`404.html` has `<base href="/">` (`site.basePath`) so it works from any depth. To move the site, change `site.basePath` and `site.baseUrl` in `data/site.json`.
 
 ## Tests
 
-```sh
-pnpm exec playwright install chromium   # once
-pnpm test                               # build + link check + all Playwright tests
-```
-
-What is covered (designed with ISTQB techniques):
-
-- **Smoke and structure**: every page loads with no console errors and no failed requests; landmarks, one `h1`, titles, descriptions, Open Graph tags, 404 behaviour from any depth, sitemap and robots.
-- **Name and logo** (`brand.spec.js`): no "Xô Cafe" left in anything published; the two spellings in their roles ("Xô Đây" the name, "Xô đây!" the answer) and no misspelling; no "đây" in errors, validation or the legal line; the logo's accessible name, files and 40 px limit on every page at 1440 and 360 px; icon and share image sizes; the structured data and its phone boundary values.
-- **Navigation**: all internal links and `#anchors` resolve under `site.basePath`; relative URLs only; Zalo and Google Maps links.
-- **Chips and search**: equivalence partitions (match, no match, Vietnamese with and without diacritics such as "ca phe" finds "Cà phê", markup in the search box), chip plus search, keyboard use.
-- **Forms**: valid submit sends nothing while the endpoint is null; every required field empty; boundary values (phone 9/10/11 digits and the 04x/06x prefixes, guests 0/1/20/21, date yesterday/today/+90/+91, opening hours 06:59/07:00/23:00/23:01); hostile input shown as text and never run.
-- **Forms and the endpoint** (`forms-endpoint.spec.js`, `forms-config.spec.js`; the endpoint is faked with route interception, nothing reaches a real back end): a decision table of endpoint/store set or null for all three forms; the exact body per kind; boundaries (name 60/61, guests 0/1/20/21, application note 500/501, body under 4 KiB, the 3-second minimum and the 24-hour cap of `elapsed_ms`); `request_id` across retry, edit and reload; every answer class (200, replayed, 400, 403, 405/413/415, each 422 refusal, 429, 5xx, network error, timeout); security (no request while off, honeypot, `credentials: omit`, no referrer, no keys, nothing personal in the URL, CSP `connect-src` in both states and proven to block a tampered config, server text never put in the page); the build's checks of the settings.
-- **Layout**: no horizontal scroll at 360/414/768/1440; mobile menu at 360 px; 44 px touch targets.
-- **Accessibility**: axe-core on every page at 1440 and 360 px and in the open states (menu, FAQ, errors, confirmation, empty results): zero violations; contrast pairs from the brand handbook.
-- **Security**: strict Content-Security-Policy on every page (and proven to block an injected inline script), no inline handlers, no third-party scripts, safe external links, secret scan, no cookies or storage.
-- **Home page** (`home.spec.js`): the hero's call and answer with their fonts, buttons and hours line; the sections in the design's order; the best sellers (a decision table for description and price, an empty list, what the build refuses); the find-us section and its links; 1280 and 360 px layouts with the order button within thumb reach; the brand's colour rules.
-- **Menu and booking openings** (`heroes.spec.js`): the customer's call and the answer with their fonts at 1280 and 360 px; the menu's three houses, nine dishes, chips and search as before; the booking form's fields, limits and submit button as before; the two-column and one-column layouts.
-- **Performance**: under 300 kB per page without fonts on a 1x screen (the home page under 420 kB on a sharp phone, which gets the `-2x` drawings), JavaScript under 30 kB, lazy images.
-- **The ordering page** (`dat-mon.spec.js`): the guard's equivalence classes (a clean build shipped byte for byte; a local build refused without the switch; http, other loopback and wildcard origins, a missing or loose CSP, no noindex, each kind of secret, the earlier name, a script, map or dot file, no `index.html`; a publishable key allowed), the build stopping with the reasons and leaving the page out of the sitemap; when a page is shipped: byte-identical to `prebuilt/dat-mon/`, https origins only, and in the browser it runs and reaches only the hosts its CSP names.
-- **Screenshots**: full pages at 1440 and 390 px are written to `test-results/screens/` (git-ignored) to compare with the design.
-
-The tests serve Google Fonts from `tests/fixtures/fonts/` (downloaded once with `pnpm fonts:fixtures`), so they run offline and always use the real brand fonts.
+| File | Covers |
+| --- | --- |
+| `pages`, `navigation`, `interactions` | every page loads clean, old addresses still open, both languages, links, menu, filters, FAQ, no sideways scroll from 320 to 3840 px and on a phone held sideways |
+| `home`, `menu`, `brand` | words, order and measures of the drawings; the 36 dishes against the data; the bar of groups; name, logo, icons, search data |
+| `facts`, `placeholders` | each fact known and unknown; no placeholder anywhere |
+| `forms`, `forms-config`, `forms-endpoint` | validation, boundaries, the switched-off and switched-on endpoint (faked) |
+| `security`, `performance`, `a11y`, `css` | CSP, no outside request, no secret, no bank data; weight per page; axe at three widths; the px-to-rem step |
+| `dat-mon` | the guard of the prebuilt ordering page |
+| `screens` | full-page pictures in `test-results/screens/` |
 
 ## How it is published
 

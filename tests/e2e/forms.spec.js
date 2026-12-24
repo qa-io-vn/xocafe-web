@@ -477,7 +477,7 @@ test.describe('Forms on a phone (360px)', () => {
     await expect(page.locator('[data-confirm]')).toBeVisible();
     const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     expect(m[0]).toBeLessThanOrEqual(m[1]);
-    for (const b of await page.locator('[data-confirm] .btn').all()) {
+    for (const b of await page.locator('[data-confirm] .nut').all()) {
       expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
   });

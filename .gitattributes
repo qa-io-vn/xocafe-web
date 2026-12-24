@@ -4,3 +4,4 @@
 *.jpg binary
 # the prebuilt ordering page is shipped byte for byte (scripts/dat-mon.mjs): never convert its line endings
 prebuilt/** -text
+*.webp binary

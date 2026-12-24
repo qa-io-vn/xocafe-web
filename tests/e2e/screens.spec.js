@@ -1,16 +1,21 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { test, expect, PAGES, ready } from './fixtures.js';
+import { test, expect, EVERY, ready } from './fixtures.js';
 
 /*
  * Visual evidence: full-page screenshots at 1440px (desktop design width) and 390px (phone) are written to
- * test-results/screens/ (git-ignored) so they can be compared with the design images side by side.
+ * test-results/screens/ (git-ignored) so they can be compared with the brand book's S1 pictures side by side.
  * The assertions only guard the basics (page is tall enough, nothing overflows); the comparison itself is by eye.
  */
 const out = path.resolve('test-results', 'screens');
 const names = {
   'index.html': 'home',
   'thuc-don.html': 'menu',
+  'thong-tin.html': 'info',
+  'en/index.html': 'en-home',
+  'en/thuc-don.html': 'en-menu',
+  'en/cau-chuyen.html': 'en-story',
+  'en/thong-tin.html': 'en-info',
   'dat-ban.html': 'booking',
   'qua-luu-niem.html': 'shop',
   'cau-chuyen.html': 'story',
@@ -25,7 +30,7 @@ test.describe('Screenshots', () => {
   });
 
   for (const width of [1440, 390]) {
-    for (const p of PAGES) {
+    for (const p of EVERY) {
       test(`${names[p.file]} @${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(p.file);

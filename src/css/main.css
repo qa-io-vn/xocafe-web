@@ -127,6 +127,7 @@ section { position: relative; padding: 54px 0; }
   .nav__more a { min-height: 44px; font: 500 16px/1.2 var(--than); }
   .nav__main [aria-current], .nav__more [aria-current] { text-decoration: underline; text-decoration-color: var(--o-am); text-decoration-thickness: 3px; text-underline-offset: 6px; }
   .nav__order { width: 100%; }
+  .nav__main + .nav__order { margin-top: 14px; }
 }
 
 /* ---------- home: the first picture ---------- */
@@ -337,7 +338,7 @@ section { position: relative; padding: 54px 0; }
 .mon-qua, .cac-buoi, .bai-viet, .quyen-loi { padding: 0 0 50px; }
 .luoi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
 .product { display: flex; flex-direction: column; padding: 14px; }
-.product__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
+.product__top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
 .product .nho { margin: 4px 0 14px; }
 .product .gia { margin: -8px 0 12px; }
 .product .nut { margin-top: auto; min-height: 48px; width: 100%; padding: 6px 8px; font-size: 14px; white-space: normal; }
@@ -371,7 +372,7 @@ section { position: relative; padding: 54px 0; }
 
 /* ================================================================== wider than a phone */
 @media (min-width: 560px) {
-  .form__row { grid-template-columns: 1fr 1fr; }
+  .form__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hang-tin:has(> .nut) { grid-template-columns: auto 1fr auto; }
   .hang-tin.job { grid-template-columns: 1fr auto; }
   .hang-tin > .nut { grid-column: auto; margin: 0; min-width: 120px; }
@@ -457,6 +458,13 @@ section { position: relative; padding: 54px 0; }
   .follow, .tai-quan { padding: 56px 0; }
   .tai-quan { padding-bottom: 0; }
   .nf { padding: 40px 0 0; }
+}
+
+@media (min-width: 700px) and (max-width: 767px) {
+  .mo-dau .than { font-size: 15.7px; } /* the hours stay on one line beside the house */
+}
+@media (min-width: 700px) and (max-width: 1023px) {
+  .form__row { grid-template-columns: minmax(0, 1fr); } /* a form in half the page */
 }
 
 @media (min-width: 900px) {

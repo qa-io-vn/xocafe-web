@@ -1,22 +1,22 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect, PAGES, ready, BASE_URL, atPage } from './fixtures.js';
-import { businessJsonLd, layout } from '../../src/templates/layout.mjs';
+import { test, expect, PAGES, EVERY, ready, BASE_URL, atPage } from './fixtures.js';
+import { businessJsonLd, context, layout } from '../../src/templates/layout.mjs';
 
 /*
- * The café's name is "Xô Đây" (it was "Xô Cafe"), and its logo is the A2 lockup.
+ * The café's name is "Xô Đây" (it was "Xô Cafe"), and its logo is the brand book's: four tiles, dark and caramel.
  * ISTQB techniques: checklist-based testing (every place a visitor or a crawler reads the name: titles, meta, Open
  * Graph, Twitter, structured data, header, footer, 404, sitemap, robots, alt texts, the script and the stylesheet),
  * equivalence partitions of the spelling (the name "Xô Đây", the spoken answer "Xô đây!", every other form is wrong),
- * boundary values (the logo's 40 px limit for the standard master, the phone number that makes a telephone entry),
+ * boundary values (the logo is never narrower than 130 px, the phone number that makes a telephone entry),
  * and error guessing (đẩy / dây / no diacritics, the old name left in a handle, an alt text or the share image's text).
  */
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.join(root, 'dist');
 const NAME = 'Xô Đây';
-const ALL = [...PAGES, { file: 'khong-co-trang-nay.html', name: '404' }];
+const ALL = [...EVERY, { file: 'khong-co-trang-nay.html', name: '404' }];
 const site = async () => JSON.parse(await readFile(path.join(root, 'data', 'site.json'), 'utf8'));
 
 /** Every text file the site publishes, as [relative path, content]. */
@@ -74,7 +74,7 @@ test.describe('The old name is gone (static checks on dist/)', () => {
 
 test.describe('The name where people and crawlers read it', () => {
   for (const p of ALL) {
-    test(`${p.file}: "Xô Đây" in the title, Open Graph and Twitter tags, the footer line and the logo`, async ({ page }) => {
+    test(`${p.file}: "Xô Đây" in the title, Open Graph and Twitter tags and the page config`, async ({ page }) => {
       await page.goto(p.file);
       expect(await page.title()).toContain(NAME);
       await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', NAME);
@@ -84,8 +84,6 @@ test.describe('The name where people and crawlers read it', () => {
       for (const sel of ['meta[property="og:image:alt"]', 'meta[name="twitter:image:alt"]']) {
         expect(await page.locator(sel).getAttribute('content'), sel).toContain(NAME);
       }
-      // the legal line carries the name, with both capitals
-      await expect(page.locator('.footer__copy')).toHaveText(`© ${NAME} · Ecopark`);
       // the page config that the script reads
       const cfg = JSON.parse(await page.locator('#xo-config').textContent());
       expect(cfg.shopName).toBe(NAME);
@@ -106,7 +104,7 @@ test.describe('The name where people and crawlers read it', () => {
 
   test('every page description names the café and none uses the old name', async ({ page }) => {
     const named = [];
-    for (const p of PAGES) {
+    for (const p of EVERY) {
       await page.goto(p.file);
       const desc = await page.locator('meta[name="description"]').getAttribute('content');
       if (desc.includes(NAME)) named.push(p.file);
@@ -114,7 +112,7 @@ test.describe('The name where people and crawlers read it', () => {
         expect(await page.locator(sel).getAttribute('content'), `${p.file} ${sel}`).toBe(desc);
       }
     }
-    expect(named).toEqual(PAGES.map((p) => p.file));
+    expect(named).toEqual(EVERY.map((p) => p.file));
   });
 
   test('sitemap.xml and robots.txt keep the published address and carry no café name to rename', async ({ request }) => {
@@ -122,12 +120,12 @@ test.describe('The name where people and crawlers read it', () => {
     const rb = await (await request.get('robots.txt')).text();
     for (const text of [sm, rb]) {
       expect(text).toContain(BASE_URL);
-      expect(text.replaceAll('xocafe-web', '')).not.toMatch(/cafe|xô|xo-day/i);
+      expect(text.replaceAll('xocafe-web', '')).not.toMatch(/cafe|xô|xo-day|dat-mon/i);
     }
   });
 });
 
-test.describe('"đây" is the answer, so it stays out of errors, validation and the legal line', () => {
+test.describe('"đây" is the answer, so it stays out of errors and validation', () => {
   test('the script has no "đây" in any message (validation, sending, refusals, statuses)', async () => {
     const js = (await readFile(path.join(root, 'src', 'js', 'site.js'), 'utf8')).normalize('NFC');
     const [firstLine, ...rest] = js.split('\n');
@@ -157,38 +155,31 @@ test.describe('"đây" is the answer, so it stays out of errors, validation and 
     const desc = (await page.locator('meta[name="description"]').getAttribute('content')).normalize('NFC');
     expect(desc).not.toMatch(/đây/iu);
   });
-
-  test('the legal line has the name and no other "đây"', async ({ page }) => {
-    await page.goto('index.html');
-    const line = (await page.locator('.footer__copy').innerText()).normalize('NFC');
-    expect(line.replace(NAME, '')).not.toMatch(/đây/iu);
-  });
 });
 
-test.describe('Logo (A2 lockup) in the header and the footer', () => {
-  for (const width of [1440, 360]) {
+test.describe('Logo in the header and the footer', () => {
+  for (const width of [1440, 320]) {
     test(`every page @${width}px: two home links named "Xô Đây, về trang chủ", each showing the brand SVG`, async ({ page, problems }) => {
       await page.setViewportSize({ width, height: 900 });
-      for (const p of PAGES) {
+      for (const p of EVERY) {
         await page.goto(p.file);
         await ready(page);
-        const links = page.getByRole('link', { name: `${NAME}, về trang chủ`, exact: true });
+        const links = page.getByRole('link', { name: `${NAME}, ${p.file.startsWith('en/') ? 'home page' : 'về trang chủ'}`, exact: true });
         await expect(links, p.file).toHaveCount(2);
         const header = page.locator('header .logo img');
         const footer = page.locator('footer .logo img');
-        await expect(header).toHaveAttribute('src', 'assets/art/xo-day-logo-ngang-mau.svg');
-        await expect(footer).toHaveAttribute('src', 'assets/art/xo-day-logo-ngang-nen-toi.svg');
+        for (const i of [header, footer]) await expect(i).toHaveAttribute('src', /^(\.\.\/)?assets\/art\/xoday-logo-ngang\.svg$/);
         await footer.scrollIntoViewIfNeeded();
         for (const [name, img] of [['header', header], ['footer', footer]]) {
           // the name comes from the link; the picture itself is silent, so it is not read twice
           await expect(img, `${p.file} ${name}`).toHaveAttribute('alt', '');
           await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0), { message: `${p.file} ${name} logo loads` }).toBe(true);
           const box = await img.boundingBox();
-          // boundary: the standard master is for tiles 40 px tall and up (the tiles are as tall as the lockup)
-          expect(box.height, `${p.file} ${name} height`).toBeGreaterThanOrEqual(40);
+          // boundary: under 130 px the brand has another drawing, so this one is never narrower
+          expect(box.width, `${p.file} ${name} width`).toBeGreaterThanOrEqual(130);
           expect(box.width / box.height, `${p.file} ${name} keeps the lockup's proportions`).toBeCloseTo(681 / 212, 1);
         }
-        expect((await header.boundingBox()).height, `${p.file} header`).toBeCloseTo(42, 0);
+        expect((await header.boundingBox()).width, `${p.file} header`).toBeCloseTo(width >= 900 ? 178 : 138, 0);
       }
       expect(problems).toEqual([]);
     });
@@ -198,19 +189,20 @@ test.describe('Logo (A2 lockup) in the header and the footer', () => {
     await page.goto('index.html');
     await expect(page.locator('.logo__text')).toHaveCount(0);
     await expect(page.locator('header img[src*="boss"], footer img[src*="boss"]')).toHaveCount(0);
-    // the lockup files are the brand's: four tiles (two Đất Nung, two Nâu or Kem) and the wordmark as outlines, no <text>
-    for (const f of ['xo-day-logo-ngang-mau.svg', 'xo-day-logo-ngang-nen-toi.svg']) {
-      const svg = await readFile(path.join(dist, 'assets', 'art', f), 'utf8');
-      expect(svg, f).toContain('viewBox="0 0 681 212"');
-      expect(svg.match(/#c8553d/gi), f).toHaveLength(2);
-      expect(svg, f).not.toMatch(/<text|<image|<script|href=/i);
-    }
+    // the file is the brand's: two caramel tiles, two dark ones, the word as outlines, no <text>; no brick red of the old set
+    const svg = (await readFile(path.join(dist, 'assets', 'art', 'xoday-logo-ngang.svg'), 'utf8')).toLowerCase();
+    expect(svg).toContain('viewbox="0 0 681 212"');
+    expect(svg.match(/#bd894d/g)).toHaveLength(2);
+    expect(svg).not.toMatch(/#c8553d|<text|<image|<script|href=/);
   });
 
   test('the logo link goes home from any page, with the mouse and with the keyboard', async ({ page }) => {
     await page.goto('thuc-don.html');
     await page.locator('header .logo').click();
     await expect(page).toHaveURL(atPage('index.html'));
+    await page.goto('en/thuc-don.html');
+    await page.locator('header .logo').click();
+    await expect(page).toHaveURL(atPage('en/index.html'));
     await page.goto('dat-ban.html');
     await page.keyboard.press('Tab'); // skip link
     await page.keyboard.press('Tab'); // logo
@@ -226,9 +218,9 @@ test.describe('Icons from the four tiles', () => {
 
   test('favicon.svg is the tiles on Kem Sữa; the PNG icons have the sizes the pages promise', async ({ request, page }) => {
     const svg = await (await request.get('favicon.svg')).text();
-    expect(svg).toContain('viewBox="0 0 212 212"');
+    expect(svg).toContain('viewBox="0 0 512 512"');
     expect(svg.toLowerCase()).toContain('#f6eedf'); // the ground, so the dark tiles read on a dark tab bar too
-    expect(svg.match(/#c8553d/gi)).toHaveLength(2); // the O tile and the heart tile
+    expect(svg.match(/#bd894d/gi)).toHaveLength(2); // the O tile and the heart tile
     expect(svg).not.toMatch(/<text|<image|<script/i);
     for (const [file, size] of [['favicon-32.png', 32], ['apple-touch-icon.png', 180]]) {
       const res = await request.get(file);
@@ -252,7 +244,7 @@ test.describe('Icons from the four tiles', () => {
 });
 
 test.describe('Structured data (schema.org) for crawlers', () => {
-  test('the home page describes the café as "Xô Đây" with what data/site.json says, and no other page repeats it', async ({ page }) => {
+  test('the home page describes the café as "Xô Đây" with what data/site.json says, and no other page repeats it (the menu page has the menu instead)', async ({ page }) => {
     await page.goto('index.html');
     const blocks = page.locator('script[type="application/ld+json"]');
     await expect(blocks).toHaveCount(1);
@@ -262,17 +254,19 @@ test.describe('Structured data (schema.org) for crawlers', () => {
       '@context': 'https://schema.org',
       '@type': 'CafeOrCoffeeShop',
       name: NAME,
-      slogan: 'Ghé vào. Ngồi xuống. Có em lo.',
+      slogan: 'Bạn gọi, Xô đây.',
       url: BASE_URL,
       image: `${BASE_URL}assets/og.png`,
       address: { '@type': 'PostalAddress', streetAddress: '93 Marina, Ecopark', addressLocality: 'Văn Giang, Hưng Yên', addressCountry: 'VN' },
       openingHours: 'Mo-Su 07:00-23:00',
       telephone: '0393062124',
       hasMap: d.contact.mapsLink,
+      hasMenu: `${BASE_URL}thuc-don.html`,
     });
     for (const p of ALL.filter((x) => x.file !== 'index.html')) {
       await page.goto(p.file);
-      await expect(page.locator('script[type="application/ld+json"]'), p.file).toHaveCount(0);
+      const kinds = await page.$$eval('script[type="application/ld+json"]', (l) => l.map((s) => JSON.parse(s.textContent)['@type']));
+      expect(kinds, p.file).toEqual(/thuc-don/.test(p.file) ? ['Menu'] : []);
     }
   });
 
@@ -298,7 +292,7 @@ test.describe('Structured data (schema.org) for crawlers', () => {
     const ld = businessJsonLd(d);
     expect(ld.name).toBe(d.site.name);
     expect(ld.openingHours).toBe('Mo-Su 06:30-22:00');
-    const html = layout(d, { key: 'home', file: 'index.html', title: 'Trang chủ', description: 'x' }, '');
+    const html = layout(context(d, {}), { key: 'home', file: 'index.html', title: 'Trang chủ', description: 'x', jsonLd: [ld] }, '');
     expect(html).not.toContain('</script><script>alert(1)');
     const block = html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1];
     expect(JSON.parse(block).name).toBe(d.site.name);

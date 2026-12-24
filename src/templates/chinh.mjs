@@ -35,12 +35,13 @@ export function home(ctx) {
   const steps = [['dam', 'goi-mon'], ['am', 'the-so'], ['am', 'ghe'], ['dam', 'chuong']];
   const facts = [['dia-chi', w.at(c)], ['gio', w.hours(c)], ['wifi', w.wifi(c)], ['de-xe', w.parking(c)]].filter(([, t]) => filled(t));
   const sign = w.sign(c);
+  const buttons = zaloChat(data, ctx.W.order, 'nut', 'giao-hang', ctx.W.call) + directions(ctx, 'nut phu');
   return `<section class="mo-dau" aria-labelledby="mo-dau">
   <div class="mo-dau__chu">
     <h1 class="goi-dap" id="mo-dau"><span class="goi">${esc(w.call)}</span> <span class="o-noi xuong-phai">${spoken(w.answer)}</span></h1>
     <div class="duoi">
       <p class="than">${rich(w.lead(c))}${open ? ` <span class="lien">${esc(open)}</span>` : ''}</p>
-      <div class="hai-nut">${zaloChat(data, ctx.W.order, 'nut', 'giao-hang', ctx.W.call)}${directions(ctx, 'nut phu')}</div>
+      ${buttons ? `<div class="hai-nut">${buttons}</div>` : ''}
     </div>
   </div>
   ${drawing(A, 'san-toi', { cls: 'san', sizes: '(min-width: 1680px) 76vw, 1263px' })}

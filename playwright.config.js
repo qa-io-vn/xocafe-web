@@ -12,6 +12,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // two browsers at a time on a desk computer, so it stays usable while the tests run
+  workers: process.env.CI ? undefined : 2,
   reporter: [['list']],
   timeout: 30_000,
   use: {
