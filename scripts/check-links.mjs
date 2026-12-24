@@ -28,10 +28,13 @@ async function idsOf(file) {
 function resolveRef(ref, fromFile) {
   if (/^(mailto:|tel:|data:)/.test(ref)) return null;
   if (/^https?:\/\//.test(ref)) {
-    if (ref.startsWith(site.baseUrl)) return { file: path.join(dist, ref.slice(site.baseUrl.length).split('#')[0] || 'index.html'), hash: ref.split('#')[1] };
+    if (ref.startsWith(site.baseUrl)) return { file: path.join(dist, ref.slice(site.baseUrl.length).split('#')[0].replace(/(^|\/)$/, '$1index.html')), hash: ref.split('#')[1] };
     return null;
   }
-  if (ref.startsWith('//')) return null;
+  if (ref.startsWith('//')) {
+    problems.push(`${rel(fromFile)}: protocol-relative reference "${ref}"`);
+    return null;
+  }
   if (ref.startsWith('/')) {
     problems.push(`${rel(fromFile)}: root-absolute reference "${ref}" (breaks under a sub-path)`);
     return null;
@@ -69,7 +72,7 @@ const htmlFiles = files.filter((f) => f.endsWith('.html'));
 // its scripts load at run time are referenced from code, not from HTML or CSS, so the orphan rule does not apply there.
 const ORDERING = 'dat-mon/';
 const sitePages = htmlFiles.filter((f) => !f.startsWith(ORDERING));
-if (sitePages.length < 9) problems.push(`expected at least 9 html pages, found ${sitePages.length}`);
+if (sitePages.length < 14) problems.push(`expected at least 14 html pages, found ${sitePages.length}`);
 
 for (const f of htmlFiles) {
   const file = path.join(dist, f);
@@ -119,14 +122,17 @@ if (!robots.includes(`Sitemap: ${site.baseUrl}sitemap.xml`)) problems.push('robo
 const referenced = new Set();
 for (const f of htmlFiles) {
   const html = await readFile(path.join(dist, f), 'utf8');
-  for (const m of html.matchAll(/(?:href|src|content)="([^"#]+)/g)) referenced.add(path.posix.normalize(m[1].replace(site.baseUrl, '')));
-  for (const m of html.matchAll(/\ssrcset="([^"]*)"/g)) for (const u of srcsetUrls(m[1])) referenced.add(path.posix.normalize(u));
+  const from = path.posix.dirname(f);
+  const add = (ref) => referenced.add(ref.startsWith(site.baseUrl) ? ref.slice(site.baseUrl.length) : path.posix.normalize(path.posix.join(from, ref)));
+  for (const m of html.matchAll(/\s(?:href|src|content)="([^"#]+)/g)) add(m[1]);
+  for (const m of html.matchAll(/\ssrcset="([^"]*)"/g)) for (const u of srcsetUrls(m[1])) add(u);
 }
 for (const f of files.filter((x) => x.endsWith('.css'))) {
   const css = await readFile(path.join(dist, f), 'utf8');
   for (const m of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) referenced.add(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
 }
-const ignore = new Set(['sitemap.xml', 'robots.txt', '.nojekyll', '404.html']);
+// (the fonts' licences lie beside the fonts, as the licence asks; nothing links to them)
+const ignore = new Set(['sitemap.xml', 'robots.txt', '.nojekyll', '404.html', 'assets/fonts/OFL-Baloo2.txt', 'assets/fonts/OFL-BeVietnamPro.txt', 'assets/fonts/OFL-PatrickHand.txt']);
 for (const f of files) {
   if (ignore.has(f) || f.endsWith('/') || !path.extname(f) || f.startsWith(ORDERING)) continue;
   if (!referenced.has(f) && !htmlFiles.includes(f)) problems.push(`orphan file never referenced: ${f}`);

@@ -1,4 +1,4 @@
-/* Xô Đây website: tiny vanilla script. Nav menu, filters + search, forms. No third-party code, no inline handlers. */
+/* Xô Đây website: tiny vanilla script. Nav menu, the menu page's group bar, filters, forms. No third-party code, no inline handlers. */
 (function () {
   'use strict';
 
@@ -20,7 +20,7 @@
     function set(open) {
       menu.classList.toggle('is-open', open);
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+      toggle.setAttribute('aria-label', toggle.getAttribute(open ? 'data-close' : 'data-open'));
     }
     toggle.addEventListener('click', function () {
       set(toggle.getAttribute('aria-expanded') !== 'true');
@@ -34,7 +34,7 @@
     menu.addEventListener('click', function (e) {
       if (e.target.closest('a')) set(false);
     });
-    window.matchMedia('(min-width: 961px)').addEventListener('change', function (m) {
+    window.matchMedia('(min-width: 900px)').addEventListener('change', function (m) {
       if (m.matches) set(false);
     });
   })();
@@ -52,80 +52,95 @@
     });
   })();
 
-  /* ---------- Text helpers ---------- */
-  function fold(s) {
-    return String(s || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
+  /* ---------- Menu page: the bar of groups follows the group that is being read ---------- */
+  (function groups() {
+    var bar = document.querySelector('[data-loc]');
+    if (!bar) return;
+    var row = bar.querySelector('ul');
+    var links = Array.prototype.slice.call(bar.querySelectorAll('a'));
+    var sections = links.slice(1).map(function (a) {
+      return document.getElementById(a.getAttribute('href').slice(1));
+    });
+    var chosen = -1; // the group the visitor tapped, until they scroll on by themselves
+    var lit = 0;
+    var waiting = false;
 
-  /* ---------- Filter chips + search ---------- */
+    function light(i) {
+      if (i === lit) return;
+      links[lit].removeAttribute('aria-current');
+      links[i].setAttribute('aria-current', 'true');
+      lit = i;
+      // only the bar moves, never the page: bring the lit name into view
+      var to = links[i].offsetLeft - parseFloat(getComputedStyle(row).paddingLeft);
+      if (row.scrollTo) row.scrollTo({ left: Math.max(0, to), behavior: 'auto' });
+    }
+    function reading() {
+      waiting = false;
+      if (chosen !== -1) return light(chosen);
+      // where the bar ends once it stands still under the head of the page, and a little below
+      var line = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight + 48;
+      var best = 0;
+      var top = -Infinity;
+      sections.forEach(function (s, i) {
+        var t = s.getBoundingClientRect().top;
+        if (t <= line && t > top + 1) {
+          top = t;
+          best = i + 1;
+        }
+      });
+      light(best);
+    }
+    function soon() {
+      if (!waiting) {
+        waiting = true;
+        requestAnimationFrame(reading);
+      }
+    }
+    function free() {
+      chosen = -1;
+    }
+    links.forEach(function (a, i) {
+      a.addEventListener('click', function () {
+        chosen = i;
+        soon();
+      });
+    });
+    addEventListener('scroll', soon, { passive: true });
+    addEventListener('resize', soon);
+    addEventListener('wheel', free, { passive: true });
+    addEventListener('touchmove', free, { passive: true });
+    addEventListener('keydown', function (e) {
+      if (/^(Arrow|Page|Home|End| )/.test(e.key)) free();
+    });
+    reading();
+  })();
+
+  /* ---------- Filter chips (gifts, events, notes) ---------- */
   document.querySelectorAll('[data-filter-root]').forEach(function (rootEl) {
     var chipEls = Array.prototype.slice.call(rootEl.querySelectorAll('.chip[data-filter]'));
-    var search = rootEl.querySelector('input[type="search"]');
     var items = Array.prototype.slice.call(rootEl.querySelectorAll('[data-item]'));
-    var groups = Array.prototype.slice.call(rootEl.querySelectorAll('section[data-category]'));
-    var list = rootEl.querySelector('[data-list]');
     var empty = rootEl.querySelector('[data-empty]');
-    var merch = rootEl.querySelector('[data-merch]');
     var status = rootEl.querySelector('[data-status]');
-    var state = { filter: 'all', query: '' };
-    var haystack = items.map(function (el) {
-      return fold(el.textContent);
-    });
 
-    function itemCategory(el) {
-      var own = el.getAttribute('data-category');
-      if (own) return [own];
-      var tags = el.getAttribute('data-tags');
-      if (tags) return tags.split(' ');
-      var g = el.closest('[data-category]');
-      return g ? [g.getAttribute('data-category')] : [];
-    }
-
-    function apply() {
-      var tokens = fold(state.query).split(' ').filter(Boolean);
+    function apply(filter) {
       var shown = 0;
-      items.forEach(function (el, i) {
-        var okFilter = state.filter === 'all' || itemCategory(el).indexOf(state.filter) !== -1;
-        var okQuery = tokens.every(function (t) {
-          return haystack[i].indexOf(t) !== -1;
-        });
-        var show = okFilter && okQuery;
-        el.hidden = !show;
-        if (show) shown++;
+      items.forEach(function (el) {
+        var tags = (el.getAttribute('data-category') || el.getAttribute('data-tags') || '').split(' ');
+        el.hidden = filter !== 'all' && tags.indexOf(filter) === -1;
+        if (!el.hidden) shown++;
       });
-      groups.forEach(function (g) {
-        g.hidden = !g.querySelector('[data-item]:not([hidden])');
-      });
-      if (list) list.classList.toggle('is-filtered', state.filter !== 'all');
-      var noMerch = !!merch && state.filter === 'luu-niem' && shown === 0;
-      if (merch) merch.hidden = !noMerch;
-      if (empty) empty.hidden = shown !== 0 || noMerch;
+      if (empty) empty.hidden = shown !== 0;
       if (status) status.textContent = shown === 0 ? 'Không có mục nào khớp.' : 'Đang hiện ' + shown + ' mục.';
     }
 
     chipEls.forEach(function (chip) {
       chip.addEventListener('click', function () {
-        state.filter = chip.getAttribute('data-filter');
         chipEls.forEach(function (c) {
           c.setAttribute('aria-pressed', String(c === chip));
         });
-        apply();
+        apply(chip.getAttribute('data-filter'));
       });
     });
-    if (search) {
-      search.addEventListener('input', function () {
-        state.query = search.value;
-        apply();
-      });
-      var form = search.closest('form');
-      if (form) form.addEventListener('submit', function (e) { e.preventDefault(); });
-    }
   });
 
   /* ---------- Forms ---------- */
@@ -262,9 +277,8 @@
     time: function (v, all) {
       if (!v) return 'Bạn chọn giờ giúp em nhé.';
       var mins = toMinutes(v);
-      var lo = toMinutes(config.open || '07:00');
-      var hi = toMinutes(config.close || '23:00');
-      if (isNaN(mins) || mins < lo || mins > hi) return 'Quán mở cửa ' + (config.open || '07:00') + '–' + (config.close || '23:00') + ', bạn chọn giờ trong khoảng này nhé.';
+      if (isNaN(mins)) return 'Giờ chưa đúng, bạn chọn lại giúp em nhé.';
+      if (config.open && config.close && (mins < toMinutes(config.open) || mins > toMinutes(config.close))) return 'Quán mở cửa ' + config.open + '–' + config.close + ', bạn chọn giờ trong khoảng này nhé.';
       if (all && all.date === isoDate(new Date())) {
         var now = new Date();
         var nowMins = now.getHours() * 60 + now.getMinutes();

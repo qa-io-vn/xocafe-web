@@ -1,0 +1,66 @@
+{
+ "_docs": "36 món của quán, chép từ bảng món của bộ nhận diện: nguồn duy nhất cho trang thực đơn, dãy món ở trang chủ và dữ liệu tìm kiếm. gia: nghìn đồng, theo cỡ (H, M, L; \"\" là món một cỡ); cỡ không ghi là không bán. dau: sao = Ngả khuyên dùng, tia = nên thử, moi = Mới. tp: thành phần. goi: tên ngắn. Đổi giá hay món thì sửa ở đây rồi chạy pnpm test.",
+ "co": [
+  { "ma": "H", "vi": "ly nóng", "en": "hot" },
+  { "ma": "M", "vi": "ly vừa", "en": "medium" },
+  { "ma": "L", "vi": "ly lớn", "en": "large" }
+ ],
+ "dau": {
+  "sao": { "vi": "Ngả khuyên dùng", "en": "recommended" },
+  "tia": { "vi": "nên thử", "en": "worth a try" },
+  "moi": { "vi": "Mới", "en": "new" }
+ },
+ "khachHayGoi": ["nhai-ngoc-lan", "huong-duong", "phin-nau-da", "tra-buoi-hong", "tra-vai", "o-long-hanh-nhan", "mang-cau-chanh-leo", "tra-sen-kem-chanh", "phin-bac-xiu", "tra-chanh-quang-dong"],
+ "nhom": [
+  { "ma": "cafe", "vi": "Cafe", "en": "Phin coffee", "nhan": { "vi": "phin nhỏ giọt, đợi xíu nha", "en": "slow drip, worth the wait" }, "mon": [
+   { "ma": "phin-den-da", "vi": "Phin đen đá", "en": "Iced black phin coffee", "gia": { "M": 30 }, "tp": "cà phê phin, đá" },
+   { "ma": "phin-nau-da", "vi": "Phin nâu đá", "en": "Iced phin coffee with condensed milk", "gia": { "H": 35, "M": 35 }, "tp": "cà phê phin, sữa đặc, đá" },
+   { "ma": "phin-bac-xiu", "vi": "Phin bạc xỉu", "en": "Extra-milky phin coffee", "gia": { "H": 40, "M": 40 }, "tp": "sữa tươi, sữa đặc, chút cà phê phin" },
+   { "ma": "phin-kem-chanh", "vi": "Phin kem chanh", "en": "Phin coffee with lemon cream", "dau": "sao", "gia": { "H": 45, "M": 45 }, "tp": "cà phê phin, kem chanh" },
+   { "ma": "phin-hanh-nhan", "vi": "Phin hạnh nhân", "en": "Almond milk phin coffee", "dau": "sao", "gia": { "H": 55, "L": 55 }, "tp": "cà phê phin, sữa hạnh nhân, thạch cà phê" }
+  ] },
+  { "ma": "cold-brew", "vi": "Cold Brew", "en": "Cold Brew", "phu": "Ủ lạnh 24 giờ", "phuEn": "Steeped 24h", "mon": [
+   { "ma": "cbr-truyen-thong", "vi": "CBR truyền thống", "en": "Classic cold brew", "gia": { "M": 45 }, "tp": "cold brew, đường" },
+   { "ma": "cbr-chanh-nuong", "vi": "CBR chanh nướng", "en": "Cold brew with grilled lemon", "dau": "sao", "gia": { "M": 50 }, "tp": "cold brew, đường, chanh nướng" },
+   { "ma": "cbr-kem-chanh", "vi": "CBR kem chanh", "en": "Cold brew with lemon cream", "dau": "sao", "gia": { "M": 55 }, "tp": "cold brew, đường, kem chanh" },
+   { "ma": "cbr-buoi-hong-mat-ong", "vi": "CBR bưởi hồng mật ong", "en": "Cold brew, pink grapefruit & honey", "dau": "tia", "gia": { "M": 50 }, "tp": "cold brew, bưởi hồng, mật ong" }
+  ] },
+  { "ma": "tra-sua", "vi": "Trà sữa", "en": "Milk tea", "mon": [
+   { "ma": "nhai-ngoc-lan", "vi": "Nhài Ngọc Lan", "en": "Jasmine & magnolia milk tea", "dau": "sao", "gia": { "H": 50, "M": 50, "L": 60 }, "tp": "trà nhài, hương ngọc lan, sữa, trân châu caramel" },
+   { "ma": "o-long-hanh-nhan", "vi": "Ô long hạnh nhân", "en": "Almond oolong milk tea", "dau": "tia", "gia": { "H": 65, "L": 65 }, "tp": "trà ô long, hạnh nhân, sữa, thạch cà phê" },
+   { "ma": "o-long-ba-la", "vi": "Ô long ba lá", "en": "Oolong milk tea with white pearls", "gia": { "M": 50, "L": 60 }, "tp": "trà ô long ba lá, sữa, trân châu trắng" },
+   { "ma": "hong-tra-thach-ca-phe", "vi": "Hồng trà thạch cà phê", "en": "Black milk tea with coffee jelly", "dau": "sao", "gia": { "M": 45, "L": 55 }, "tp": "hồng trà ủ lạnh, sữa, thạch cà phê" },
+   { "ma": "hong-tra-macchiato", "vi": "Hồng trà macchiato", "en": "Black tea with macchiato foam", "dau": "tia", "gia": { "H": 45, "M": 45, "L": 55 }, "tp": "hồng trà ủ lạnh, kem macchiato" },
+   { "ma": "thanh-dao", "vi": "Thanh đào", "en": "Peach milk tea with peach cream", "gia": { "M": 50, "L": 60 }, "tp": "trà, sữa, kem đào, đào miếng" }
+  ] },
+  { "ma": "tra-trai-cay", "vi": "Trà trái cây", "en": "Fruit tea", "nhan": { "vi": "chua chua ngọt ngọt, uống là tỉnh", "en": "sweet, tangy & refreshing" }, "mon": [
+   { "ma": "mang-cau-chanh-leo", "vi": "Mãng cầu chanh leo", "en": "Soursop & passion fruit tea", "dau": "moi", "gia": { "M": 50, "L": 60 }, "tp": "mãng cầu, chanh leo, trà" },
+   { "ma": "tra-chanh-quang-dong", "vi": "Trà chanh Quảng Đông", "en": "Cantonese lemon tea", "dau": "sao", "gia": { "L": 45 }, "tp": "trà ủ lạnh, chanh Quảng Đông, chanh vàng, nha đam" },
+   { "ma": "tra-sen-kem-chanh", "vi": "Trà sen kem chanh", "en": "Lotus tea with lemon cream", "gia": { "H": 50, "M": 50, "L": 55 }, "tp": "trà sen, kem chanh" },
+   { "ma": "tra-vai", "vi": "Trà vải", "en": "Lychee tea", "dau": "sao", "gia": { "M": 50, "L": 60 }, "tp": "trà ủ lạnh, thạch vải, vải ngâm" },
+   { "ma": "tra-buoi-hong", "vi": "Trà bưởi hồng", "en": "Pink grapefruit tea", "dau": "sao", "gia": { "L": 65 }, "tp": "trà ủ lạnh, si rô bưởi hồng, mứt bưởi hồng, thạch" },
+   { "ma": "mong-dao", "vi": "Mọng đào", "en": "Mixed berry tea", "gia": { "M": 45, "L": 55 }, "tp": "trà quả mọng, hoa đậu biếc, thạch" }
+  ] },
+  { "ma": "mon-nha-xo", "vi": "Món nhà Xô", "en": "Xô signatures", "mon": [
+   { "ma": "latte-xo", "vi": "Latte Xô", "en": "Brown sugar latte, macchiato foam", "dau": "tia", "gia": { "H": 60, "M": 60, "L": 65 }, "tp": "sữa tươi, đường đen, kem macchiato, kẹo Xô" },
+   { "ma": "matcha-latte", "vi": "Matcha latte", "en": "Iced matcha latte", "gia": { "H": 50, "M": 50 }, "tp": "matcha, sữa tươi, đá" },
+   { "ma": "matcha-kem-chanh", "vi": "Matcha kem chanh", "en": "Matcha latte with lemon cream", "dau": "tia", "gia": { "H": 60, "M": 60 }, "tp": "matcha, sữa tươi, kem chanh" },
+   { "ma": "matcha-kem-macchiato", "vi": "Matcha kem macchiato", "en": "Matcha latte with macchiato foam", "dau": "sao", "gia": { "H": 60, "M": 60 }, "tp": "matcha, sữa tươi, kem macchiato" },
+   { "ma": "cacao-latte", "vi": "Cacao latte", "en": "Iced cocoa latte", "gia": { "H": 45, "M": 45 }, "tp": "cacao, sữa tươi, đá" },
+   { "ma": "cacao-kem-macchiato", "vi": "Cacao kem macchiato", "en": "Cocoa latte with macchiato foam", "gia": { "H": 55, "M": 55 }, "tp": "cacao, sữa tươi, kem macchiato" }
+  ] },
+  { "ma": "do-an-kem", "vi": "Đồ ăn kèm", "en": "Snacks", "mon": [
+   { "ma": "huong-duong", "vi": "Hướng dương truyền thống", "goi": "Hướng dương", "en": "Sunflower seeds", "gia": { "": 15 } },
+   { "ma": "huong-duong-dua", "vi": "Hướng dương vị dừa", "en": "Coconut sunflower seeds", "gia": { "": 15 } },
+   { "ma": "bong-ngo", "vi": "Bỏng ngô", "en": "Popcorn", "gia": { "": 35 } },
+   { "ma": "banh-sung-bo", "vi": "Bánh sừng bò", "en": "Croissant", "gia": { "": 40 } },
+   { "ma": "banh-sung-bo-hanh-nhan", "vi": "Bánh sừng bò hạnh nhân", "en": "Almond croissant", "gia": { "": 45 } }
+  ] },
+  { "ma": "topping", "vi": "Topping", "en": "Add-ons", "phu": "Thêm vào ly", "mon": [
+   { "ma": "tran-chau-caramel", "vi": "Trân châu caramel", "en": "Caramel pearls", "gia": { "": 10 } },
+   { "ma": "tran-chau-trang", "vi": "Trân châu trắng", "en": "White pearls", "gia": { "": 10 } },
+   { "ma": "hat-no-yen-mach", "vi": "Hạt nổ yến mạch", "en": "Oat popping boba", "gia": { "": 15 } },
+   { "ma": "kem-chanh", "vi": "Kem chanh", "en": "Lemon cream", "gia": { "": 15 } }
+  ] }
+ ]
+}
