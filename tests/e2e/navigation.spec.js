@@ -139,6 +139,15 @@ test.describe('Mobile navigation at 360px', () => {
     await expect(toggle).toBeVisible();
     await expect(nav).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // the three bars are drawn by empty elements: they must have a width of their own. Older Safari gives a button
+    // "align-items: flex-start", the bars then had no width and the button was invisible on the owner's iPhone (2026-12-25)
+    const bars = () => toggle.locator('i').evaluateAll((l) => l.map((i) => Math.round(i.getBoundingClientRect().width)));
+    expect(await toggle.evaluate((b) => getComputedStyle(b).alignItems)).toBe('stretch');
+    expect(await bars()).toEqual([26, 26, 26]);
+    await toggle.evaluate((b) => { b.style.alignItems = 'flex-start'; }); // a browser that does not stretch them
+    expect(await bars()).toEqual([26, 26, 26]);
+    await toggle.evaluate((b) => { b.style.alignItems = ''; });
+    for (const bar of await toggle.locator('i').all()) await expect(bar).toBeVisible();
 
     await toggle.click();
     await expect(nav).toBeVisible();

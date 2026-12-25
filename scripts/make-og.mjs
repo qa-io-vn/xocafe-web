@@ -34,8 +34,8 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(html);
 await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(300);
-// the halftone dots make a plain PNG heavy; 96 colours keep the drawing
-const png = await sharp(await page.screenshot({ type: 'png' })).png({ palette: true, colours: 96, compressionLevel: 9, effort: 10 }).toBuffer();
+// soft tones: full colour, since a palette draws bands into the evening sky
+const png = await sharp(await page.screenshot({ type: 'png' })).png({ compressionLevel: 9, effort: 10 }).toBuffer();
 await writeFile(fileURLToPath(new URL('../src/static/og.png', import.meta.url)), png);
 await browser.close();
 console.log(`og.png written, ${(png.length / 1024).toFixed(0)} kB`);

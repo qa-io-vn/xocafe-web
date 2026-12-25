@@ -7,15 +7,17 @@ export const DISH_WIDTHS = [208, 312];
 /** A dish on the counter (home page, foot of the page) is up to 280 px wide. */
 export const SHELF_WIDTHS = [400, 560];
 
-/** The heavy drawings: where the brand book keeps them, the size of the drawing, and the widths made of it. */
+/** The brand book's drawings for screens: smooth tones in place of the printed dots, which flicker on a phone (he-thong/hinh-ve/nguon/min.mjs). */
+export const SMOOTH = 'he-thong/hinh-ve/min';
+/** The heavy drawings: their name in that folder, the size of the drawing, and the widths made of it. */
 export const DRAWINGS = {
-  'mat-tien': { from: 'he-thong/hinh-ve/mat-tien.svg', size: [1900, 1480], widths: [1160, 2000] },
-  'mat-tien-ngay': { from: 'he-thong/hinh-ve/mat-tien-ngay.svg', size: [1900, 1480], widths: [660, 1120] },
-  'ban-toi': { from: 'he-thong/hinh-ve/ban-toi.svg', size: [1820, 1820], widths: [920, 1520] },
-  'the-so-day': { from: 'he-thong/hinh-ve/the-so-day.svg', size: [1000, 1200], widths: [560, 1120] },
-  'buong-dien-thoai-mo': { from: 'he-thong/hinh-ve/buong-dien-thoai-mo.svg', size: [860, 1400], widths: [660, 940] },
-  'san-toi': { from: 'man-hinh/hinh/san-toi.svg', size: [2400, 560], widths: [1280, 2400] },
-  'so-do': { from: 'man-hinh/hinh/so-do.svg', size: [1600, 1000], widths: [1280] },
+  'mat-tien': { size: [1900, 1480], widths: [1160, 2000] },
+  'mat-tien-ngay': { size: [1900, 1480], widths: [660, 1120] },
+  'ban-toi': { size: [1820, 1820], widths: [920, 1520] },
+  'the-so-day': { size: [1000, 1200], widths: [560, 1120] },
+  'buong-dien-thoai-mo': { size: [860, 1400], widths: [660, 940] },
+  'san-toi': { size: [2400, 560], widths: [1280, 2400] },
+  'so-do': { size: [1600, 1000], widths: [1280] },
 };
 
 /** The dishes that stand on a counter: guests' favourites, and the two at the foot of every page. */
@@ -26,7 +28,7 @@ const LAZY = ' loading="lazy" decoding="async"';
 
 /**
  * A heavy drawing. `sizes` is its width on the page; `phone` caps what a phone (under 700 px) downloads, however sharp
- * its screen: these drawings are dots and flat inks, and 2x is as good as 3x to the eye.
+ * its screen: these drawings are flat inks and soft tones, and 2x is as good as 3x to the eye.
  */
 export function drawing(A, name, { alt = '', cls = '', sizes, lazy = true, first = false } = {}) {
   const { size, widths } = DRAWINGS[name];

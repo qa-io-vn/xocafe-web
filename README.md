@@ -41,7 +41,7 @@ Then run `pnpm test`, commit, push to `main`.
 
 | Script | Does |
 | --- | --- |
-| `node scripts/make-brand-art.mjs <brand-book folder>` | reads the brand book (read only) and makes `src/art/`, `src/templates/bieu-tuong.mjs` (icons), favicon and touch icon. Heavy drawings become WebP; the list and the widths are in `src/templates/art.mjs` |
+| `node scripts/make-brand-art.mjs <brand-book folder>` | reads the brand book (read only) and makes `src/art/`, `src/templates/bieu-tuong.mjs` (icons), favicon and touch icon. Heavy drawings become WebP; the list and the widths are in `src/templates/art.mjs`. All drawings come from the book's smooth set (`he-thong/hinh-ve/min`, made there by `node he-thong/hinh-ve/nguon/min.mjs`): the printed dots of the brand book flicker on a phone, so the site shows soft tones instead |
 | `node scripts/make-og.mjs` | makes `src/static/og.png`, the 1200 × 630 share image |
 
 ## The forms (Đặt bàn, đăng ký workshop, ứng tuyển)

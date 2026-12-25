@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { test, expect, PAGES, EVERY, ready, BASE_URL, atPage } from './fixtures.js';
 import { businessJsonLd, context, layout } from '../../src/templates/layout.mjs';
 
@@ -18,6 +19,22 @@ const dist = path.join(root, 'dist');
 const NAME = 'Xô Đây';
 const ALL = [...EVERY, { file: 'khong-co-trang-nay.html', name: '404' }];
 const site = async () => JSON.parse(await readFile(path.join(root, 'data', 'site.json'), 'utf8'));
+
+/**
+ * How much of a drawing is printed dots: the share of points that are clearly darker, or clearly lighter, than all four
+ * neighbours two points away. The print look of the brand book (halftone dots) flickers on a phone; the owner, 2026-12-25:
+ * "cái ảnh có chấm đen hơi đau mắt". The site therefore takes the book's smooth set (src/templates/art.mjs, SMOOTH).
+ */
+async function dotShare(file) {
+  const { data, info } = await sharp(file).flatten({ background: '#F6EEDF' }).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  let n = 0;
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const c = data[y * w + x], near = [data[y * w + x - 2], data[y * w + x + 2], data[(y - 2) * w + x], data[(y + 2) * w + x]];
+    if (near.every((v) => c < v - 30) || near.every((v) => c > v + 30)) n++;
+  }
+  return n / (w * h);
+}
 
 /** Every text file the site publishes, as [relative path, content]. */
 async function publishedText() {
@@ -296,5 +313,26 @@ test.describe('Structured data (schema.org) for crawlers', () => {
     expect(html).not.toContain('</script><script>alert(1)');
     const block = html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1];
     expect(JSON.parse(block).name).toBe(d.site.name);
+  });
+});
+
+test.describe('Drawings for a screen: smooth tones, no printed dots', () => {
+  // measured 2026-12-25: with dots 0.017 to 0.063, smooth 0.002 to 0.010
+  for (const name of ['mat-tien-1160', 'mat-tien-ngay-660', 'ban-toi-920', 'san-toi-1280']) {
+    test(`${name}: no field of dots`, async () => {
+      expect(await dotShare(path.join(root, 'src', 'art', `${name}.webp`))).toBeLessThan(0.013);
+    });
+  }
+  test('the measure itself tells dots from tones (a drawn field of dots, the same field as one tone)', async () => {
+    const dots = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#F6EEDF"/>${[...Array(2500)].map((_, i) => `<circle cx="${(i % 50) * 6 + 3.5}" cy="${Math.floor(i / 50) * 6 + 3.5}" r="1.5" fill="#2B1D16"/>`).join('')}</svg>`;
+    const tone = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#F6EEDF"/><rect width="300" height="300" fill="#2B1D16" fill-opacity=".2"/></svg>';
+    expect(await dotShare(Buffer.from(dots))).toBeGreaterThan(0.013);
+    expect(await dotShare(Buffer.from(tone))).toBe(0);
+  });
+  test('the counter under the dishes is a drawing without dots and without anything loaded from outside', async () => {
+    const svg = await readFile(path.join(dist, 'assets', 'art', 'quay-rong.svg'), 'utf8');
+    expect(svg).toContain('linearGradient');
+    expect(svg).not.toMatch(/<image|<script|href=|<circle/i);
+    expect((svg.match(/a[\d.]+,[\d.]+ 0 1 1/g) || []).length).toBe(0); // the arcs of which every dot was made
   });
 });

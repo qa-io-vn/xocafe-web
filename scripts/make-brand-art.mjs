@@ -3,6 +3,8 @@
 //
 //   src/art/*.svg            the logo, the counter line and the three mascots, small enough to stay drawings
 //   src/art/*-<width>.webp   the shopfront, the table, the map, the telephone box, the hand: too heavy as SVG
+//                            (all drawings come from the book's smooth set, he-thong/hinh-ve/min: no printed dots on a screen;
+//                            make it first with  node he-thong/hinh-ve/nguon/min.mjs  in the brand book)
 //   src/art/mon/*.webp       one drawing per dish of data/thuc-don.json (every dish needs its file)
 //   src/templates/bieu-tuong.mjs   the brand's icons as symbols; a page carries only those it uses
 //   src/static/              favicon and touch icon
@@ -11,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { optimize } from 'svgo';
-import { DISH_WIDTHS, SHELF_WIDTHS, DRAWINGS, shelfDishes } from '../src/templates/art.mjs';
+import { DISH_WIDTHS, SHELF_WIDTHS, DRAWINGS, SMOOTH, shelfDishes } from '../src/templates/art.mjs';
 
 const [, , bookArg] = process.argv;
 if (!bookArg) throw new Error('usage: make-brand-art.mjs <path to brand-book>');
@@ -28,7 +30,7 @@ const svgo = (raw, precision = 2) =>
 await mkdir(path.join(art, 'mon'), { recursive: true });
 for (const [from, to, precision] of [
   ['he-thong/logo/dang-dung/svg/xoday-logo-ngang.svg', 'xoday-logo-ngang.svg', 2],
-  ['man-hinh/hinh/quay-rong.svg', 'quay-rong.svg', 1],
+  [`${SMOOTH}/quay-rong.svg`, 'quay-rong.svg', 1],
   ['he-thong/linh-vat/boss.svg', 'boss.svg', 2],
   ['he-thong/linh-vat/em-nga.svg', 'em-nga.svg', 2],
   ['he-thong/linh-vat/em-ngo.svg', 'em-ngo.svg', 2],
@@ -40,7 +42,7 @@ for (const [from, to, precision] of [
 }
 
 // ---- drawings that become WebP ----------------------------------------------------------------------------
-/** Halftone drawings: a low quality is enough for flat inks, and the soft edges need few steps of transparency. */
+/** Flat inks and soft tones: a middle quality keeps the tones free of bands, and the soft edges need few steps of transparency. */
 async function webp(file, width, out, { quality, alphaQuality }) {
   const svg = path.join(book, file);
   const box = (await readFile(svg, 'utf8')).match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/);
@@ -51,14 +53,14 @@ async function webp(file, width, out, { quality, alphaQuality }) {
 }
 for (const [name, d] of Object.entries(DRAWINGS)) {
   const sizes = [];
-  for (const w of d.widths) sizes.push(`${w}: ${kb(await webp(d.from, w, `${name}-${w}.webp`, { quality: 36, alphaQuality: 20 }))}`);
+  for (const w of d.widths) sizes.push(`${w}: ${kb(await webp(`${SMOOTH}/${name}.svg`, w, `${name}-${w}.webp`, { quality: 58, alphaQuality: 30 }))}`);
   console.log(name, sizes.join(' · '));
 }
 let total = 0;
 const shelf = shelfDishes(menu);
 for (const dish of menu.nhom.flatMap((g) => g.mon)) {
   for (const w of shelf.includes(dish.ma) ? [...DISH_WIDTHS, ...SHELF_WIDTHS] : DISH_WIDTHS) {
-    total += await webp(`he-thong/hinh-ve/${dish.ma}.svg`, w, `mon/${dish.ma}-${w}.webp`, { quality: 50, alphaQuality: 40 });
+    total += await webp(`${SMOOTH}/${dish.ma}.svg`, w, `mon/${dish.ma}-${w}.webp`, { quality: 60, alphaQuality: 40 });
   }
 }
 console.log('mon/', kb(total));
