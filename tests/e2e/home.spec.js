@@ -12,8 +12,8 @@ const fontOf = (loc) => loc.evaluate((el) => getComputedStyle(el).fontFamily);
 test.describe('Home: the words and the order of the drawing', () => {
   test('call and answer, then dishes, how to order, the evening, the way', async ({ page }) => {
     await page.goto('index.html');
-    expect(await page.title()).toBe('Xô Đây · Bạn gọi, Xô đây.');
-    expect((await page.locator('h1').textContent()).replace(/\s+/g, ' ')).toBe('Bạn gọi, Xô đây.');
+    expect(await page.title()).toBe('Xô Đây · Ai gọi Xô đó, có Xô đây.');
+    expect((await page.locator('h1').textContent()).replace(/\s+/g, ' ')).toBe('Ai gọi Xô đó? Có Xô đây!');
     expect(await page.locator('main h2').allTextContents()).toEqual(['Món khách hay gọi', '“Gọi món thế nào Xô ơi?”', 'Sân nhà Xô đây!', 'Tìm là thấy em.']);
     await expect(page.locator('.mo-dau .than')).toHaveText('Cà phê phin, trà sữa, trà trái cây ở 93 Marina, Ecopark. Mở cửa 07:00–23:00 mỗi ngày.');
     await expect(page.locator('.bon-viec li')).toHaveText(['Gọi tại quầy', 'Cầm thẻ số', 'Ra sân ngồi', 'Nghe gọi số']);
@@ -112,6 +112,40 @@ test.describe('Layout from a small phone to a very wide screen', () => {
     expect(new Set(rows).size).toBe(2);
     expect(rows.filter((y) => y === rows[0])).toHaveLength(5);
   });
+
+  // boundaries: 320 (smallest phone), 393/394 (from there the tile has its full 62 px letters), 699/700, 899/900, 1679/1680
+  for (const width of [320, 360, 393, 394, 699, 700, 899, 900, 1440, 1679, 1680, 2560]) {
+    for (const file of ['index.html', 'en/index.html']) {
+      test(`@${width} ${file}: call and answer are one line each, inside the page and clear of the tree`, async ({ page }) => {
+        await page.setViewportSize({ width, height: width > 2000 ? 1440 : 900 });
+        await page.goto(file);
+        await ready(page);
+        const r = await page.evaluate(() => {
+          const q = (s) => document.querySelector(s);
+          const b = (s) => q(s).getBoundingClientRect();
+          const [call, tile, house] = [b('.mo-dau .goi'), b('.mo-dau .o-noi'), b('.mo-dau .nha')];
+          const size = (s) => parseFloat(getComputedStyle(q(s)).fontSize);
+          const side = parseFloat(getComputedStyle(q('.mo-dau .goi-dap')).paddingLeft) || call.left;
+          return {
+            lines: [call.height / size('.mo-dau .goi'), tile.height / size('.mo-dau .o-noi')],
+            left: Math.min(call.left, tile.left), right: Math.max(call.right, tile.right), side,
+            // the drawing leaves its first twentieth empty: the tree starts after it
+            tree: house.left + house.width * 0.05, wide: innerWidth >= 700, inner: innerWidth,
+            scroll: document.documentElement.scrollWidth - innerWidth,
+            ratio: size('.mo-dau .o-noi') / size('.mo-dau .goi'),
+          };
+        });
+        // one line of handwriting is 1.13 letter sizes high, one tile 1.69; two lines would be 2.26 and 2.75
+        expect(r.lines[0]).toBeLessThan(1.5);
+        expect(r.lines[1]).toBeLessThan(2);
+        expect(r.left).toBeGreaterThanOrEqual(r.side - 0.5);
+        expect(r.right).toBeLessThanOrEqual(r.wide ? r.tree : r.inner - r.side + 0.5);
+        expect(r.scroll).toBe(0);
+        // the answer is always the bigger voice
+        expect(r.ratio).toBeGreaterThan(1.1);
+      });
+    }
+  }
 
   for (const width of [320, 360, 699, 700, 844, 899, 900, 1023, 1199, 1200, 1679, 1680, 2560, 3840]) {
     test(`@${width} words, buttons and the house do not lie on each other`, async ({ page }) => {

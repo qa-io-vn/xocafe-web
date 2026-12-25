@@ -102,6 +102,7 @@ section { position: relative; padding: 54px 0; }
 .dau-web > .khoang { height: 100%; display: flex; align-items: center; justify-content: space-between; }
 .logo { display: inline-flex; align-items: center; min-height: 44px; }
 .logo img { width: 138px; }
+.logo--o img { width: 46px; } /* home: the four tiles alone, the name is in the answer under them */
 .dau-web .en { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; font: 400 13px/1.28 var(--than); }
 .dau-web .en:hover, .nav__main a:hover, .nav__more a:hover, .chan-web .muc a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .dau-web__phone { display: flex; align-items: center; gap: 2px; margin-right: -9px; }
@@ -135,7 +136,8 @@ section { position: relative; padding: 54px 0; }
 .mo-dau { padding: 0 0 14px; overflow: hidden; }
 .mo-dau__chu { position: relative; z-index: 3; }
 .mo-dau .goi { font-size: 44px; }
-.mo-dau .o-noi { font-size: 62px; }
+/* "Có Xô đây!" stays on one line: 5.6 times its letter size is its width, so a 320 px phone gets 50 px letters */
+.mo-dau .o-noi { font-size: min(62px, (100vw - 2 * var(--le)) / 5.6); white-space: nowrap; }
 .mo-dau .san { display: none; }
 .mo-dau .nha { max-width: none; }
 .mo-dau .than { font-size: 16.5px; }
@@ -410,8 +412,9 @@ section { position: relative; padding: 54px 0; }
   /* the first picture: a unit that is one pixel at 1440 and shrinks with the screen */
   .mo-dau { --u: min(.0625rem, .0694444vw); padding: 0; min-height: calc(820 * var(--u)); }
   .mo-dau__chu { padding: calc(42 * var(--u)) 0 24px max(var(--le), 50% - 580px); }
-  .mo-dau .goi { font-size: calc(86 * var(--u)); }
-  .mo-dau .o-noi { font-size: calc(112 * var(--u)); }
+  /* both lines end before the tree: the tile is 5.45 letter sizes wide and the house starts 464 units after the words */
+  .mo-dau .goi { font-size: calc(72 * var(--u)); }
+  .mo-dau .o-noi { font-size: calc(92 * var(--u)); }
   .mo-dau .nha { position: absolute; width: calc(1000 * var(--u)); left: calc(50% - 116 * var(--u)); top: calc(34 * var(--u)); }
   .mo-dau .duoi { margin-top: calc(16 * var(--u)); width: min(452px, 50vw - 116 * var(--u) - var(--le) - 8px); }
   .mo-dau .than { font-size: clamp(16.5px, 1.32vw, 19px); }
@@ -472,6 +475,7 @@ section { position: relative; padding: 54px 0; }
 @media (min-width: 900px) {
   :root { --dau: 80px; }
   .logo img { width: 178px; }
+  .logo--o img { width: 56px; }
   .dau-web__phone, .nav__more { display: none; }
   .nav { display: flex; align-items: center; gap: clamp(20px, 2.36vw, 34px); }
   .nav__main { display: flex; align-items: center; gap: clamp(20px, 2.36vw, 34px); }

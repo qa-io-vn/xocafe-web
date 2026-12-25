@@ -34,7 +34,7 @@ Then run `pnpm test`, commit, push to `main`.
 
 ## The look
 
-- Three voices, three letters: the guest calls in handwriting (`.goi`), the shop answers in one brick red tile (`.o-noi`), facts are plain (Be Vietnam Pro). The name is **Xô Đây**; "Xô đây!" or "Xô đây." is only the spoken answer.
+- Three voices, three letters: the guest calls in handwriting (`.goi`), the shop answers in one brick red tile (`.o-noi`), facts are plain (Be Vietnam Pro). The name is **Xô Đây**; "Xô đây!" or "Xô đây." is only the spoken answer. The home page opens with "Ai gọi Xô đó?" and the answer "Có Xô đây!"; its bar shows the four tiles of the logo alone (`xoday-bon-o.svg`), so that the name is not written three times on one screen. Every other page keeps the full logo.
 - `src/css/main.css` is written in the pixels of the drawings; the build turns lengths of 4 px and more into rem (`scripts/css.mjs`). Breakpoints: 700 (two columns), 900 (the bar shows its links), 1200 (as drawn at 1440), 1680 (the whole page grows with the screen, as far as the height of the window allows). A phone held sideways (height up to 480 px) has no fixed bar, and its open menu stands in two columns so that every button is on the screen.
 - Mascots are never recoloured. Yellow (Vàng Bơ) is never a word, a ground or a button.
 - The fonts are in `src/fonts/` (Latin and Vietnamese sets, SIL Open Font License, licences beside them).

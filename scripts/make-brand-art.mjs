@@ -30,6 +30,7 @@ const svgo = (raw, precision = 2) =>
 await mkdir(path.join(art, 'mon'), { recursive: true });
 for (const [from, to, precision] of [
   ['he-thong/logo/dang-dung/svg/xoday-logo-ngang.svg', 'xoday-logo-ngang.svg', 2],
+  ['he-thong/logo/dang-dung/svg/xoday-bon-o.svg', 'xoday-bon-o.svg', 2],
   [`${SMOOTH}/quay-rong.svg`, 'quay-rong.svg', 1],
   ['he-thong/linh-vat/boss.svg', 'boss.svg', 2],
   ['he-thong/linh-vat/em-nga.svg', 'em-nga.svg', 2],

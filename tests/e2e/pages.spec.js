@@ -32,7 +32,7 @@ test.describe('Every page loads cleanly (ISTQB: smoke / structure)', () => {
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
       // the three brand letters are really there, from the site itself
       const fonts = await page.evaluate(async () => {
-        await Promise.all([document.fonts.load('800 20px "Baloo 2"', 'Xô đây'), document.fonts.load('400 20px "Patrick Hand"', 'Bạn gọi'), document.fonts.load('600 20px "Be Vietnam Pro"', 'Thực đơn')]);
+        await Promise.all([document.fonts.load('800 20px "Baloo 2"', 'Xô đây'), document.fonts.load('400 20px "Patrick Hand"', 'Ai gọi'), document.fonts.load('600 20px "Be Vietnam Pro"', 'Thực đơn')]);
         return {
           goi: getComputedStyle(document.querySelector('.goi')).fontFamily,
           body: getComputedStyle(document.body).fontFamily,

@@ -296,7 +296,7 @@ export function notFound(ctx) {
 const V = LOI.vi;
 const E = LOI.en;
 export const PAGES = [
-  { key: 'home', file: 'index.html', render: home, title: V.home.title, description: ({ data: { contact: c, zalo } }) => `Xô Đây: cà phê phin, trà sữa, trà trái cây${filled(c.address) ? ` ở ${c.address}` : ''}.${hoursRange(c) ? ` Mở cửa ${hoursRange(c)} mỗi ngày${filled(zalo.chatUrl) ? ', đặt giao qua Zalo' : ''}.` : ''} Bạn gọi, Xô đây.` },
+  { key: 'home', file: 'index.html', render: home, title: V.home.title, description: ({ data: { contact: c, zalo } }) => `Xô Đây: cà phê phin, trà sữa, trà trái cây${filled(c.address) ? ` ở ${c.address}` : ''}.${hoursRange(c) ? ` Mở cửa ${hoursRange(c)} mỗi ngày${filled(zalo.chatUrl) ? ', đặt giao qua Zalo' : ''}.` : ''} Ai gọi Xô đó, có Xô đây.` },
   { key: 'menu', file: 'thuc-don.html', render: menuPage, title: V.menu.title, description: ({ menu }) => `Thực đơn Xô Đây: ${allDishes(menu).length} món có giá theo cỡ ly. Cà phê phin, cold brew, trà sữa, trà trái cây, món nhà Xô, đồ ăn kèm và topping.` },
   { key: 'story', file: 'cau-chuyen.html', render: story, title: V.story.title, description: 'Sao lại là Xô Đây? “Xô” là tên khách gọi thân, “Đây” là tiếng quán đáp. Chuyện buồng điện thoại đỏ và ba em nhà Xô.' },
   { key: 'info', file: 'thong-tin.html', render: info, title: V.info.title, description: 'Trang web Xô Đây không theo dõi bạn và không tự lưu thông tin của khách. Cách khiếu nại, cách nhờ quán xóa số điện thoại, cách liên hệ.' },

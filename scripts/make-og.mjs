@@ -1,5 +1,5 @@
 // One-off helper: renders the social share image (1200x630) from the site's own art and fonts into src/static/og.png.
-// It shows the home page's opening: the logo, "Bạn gọi, Xô đây." and the café in the evening.
+// It shows the home page's opening: the four tiles of the logo, "Ai gọi Xô đó? Có Xô đây!" and the café in the evening.
 // usage: node scripts/make-og.mjs   (after scripts/make-brand-art.mjs; needs Playwright's Chromium)
 import { chromium } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -18,15 +18,15 @@ const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8">
   *{box-sizing:border-box;margin:0}
   body{width:1200px;height:630px;background:#F6EEDF;color:#2B1D16;position:relative;overflow:hidden}
   img{display:block;position:absolute}
-  .logo{left:64px;top:52px;width:232px}
-  .goi{position:absolute;left:64px;top:182px;font:400 78px/1.13 "Patrick Hand"}
-  .o-noi{position:absolute;left:64px;top:290px;font:800 104px/1.06 "Baloo 2";letter-spacing:-.012em;color:#F6EEDF;background:#B44C37;padding:.36em .44em .27em;border-radius:.37em .37em .055em .37em;white-space:nowrap}
-  p.nho{position:absolute;left:64px;top:510px;font:600 27px/1.3 "Be Vietnam Pro"}
+  .logo{left:64px;top:52px;width:84px}
+  .goi{position:absolute;left:64px;top:186px;font:400 66px/1.13 "Patrick Hand"}
+  .o-noi{position:absolute;left:64px;top:280px;font:800 76px/1.06 "Baloo 2";letter-spacing:-.012em;color:#F6EEDF;background:#B44C37;padding:.36em .44em .27em;border-radius:.37em .37em .055em .37em;white-space:nowrap}
+  p.nho{position:absolute;left:64px;top:470px;font:600 27px/1.3 "Be Vietnam Pro"}
   .nha{width:792px;left:478px;top:12px}
 </style></head><body>
 <img class="nha" src="${await inline('art/mat-tien-2000.webp', 'image/webp')}" alt="">
-<img class="logo" src="${await inline('art/xoday-logo-ngang.svg', 'image/svg+xml')}" alt="">
-<div class="goi">Bạn gọi,</div><div class="o-noi">Xô đây.</div>
+<img class="logo" src="${await inline('art/xoday-bon-o.svg', 'image/svg+xml')}" alt="">
+<div class="goi">Ai gọi Xô đó?</div><div class="o-noi">Có Xô đây!</div>
 <p class="nho">${data.contact.address ?? ''}</p>
 </body></html>`;
 const browser = await chromium.launch();

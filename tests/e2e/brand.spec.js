@@ -185,18 +185,29 @@ test.describe('Logo in the header and the footer', () => {
         await expect(links, p.file).toHaveCount(2);
         const header = page.locator('header .logo img');
         const footer = page.locator('footer .logo img');
-        for (const i of [header, footer]) await expect(i).toHaveAttribute('src', /^(\.\.\/)?assets\/art\/xoday-logo-ngang\.svg$/);
+        // the home page's bar shows the four tiles alone: the answer right under it already says the name
+        const home = /^(en\/)?index\.html$/.test(p.file);
+        await expect(header, p.file).toHaveAttribute('src', home ? /^(\.\.\/)?assets\/art\/xoday-bon-o\.svg$/ : /^(\.\.\/)?assets\/art\/xoday-logo-ngang\.svg$/);
+        await expect(footer, p.file).toHaveAttribute('src', /^(\.\.\/)?assets\/art\/xoday-logo-ngang\.svg$/);
         await footer.scrollIntoViewIfNeeded();
         for (const [name, img] of [['header', header], ['footer', footer]]) {
           // the name comes from the link; the picture itself is silent, so it is not read twice
           await expect(img, `${p.file} ${name}`).toHaveAttribute('alt', '');
           await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0), { message: `${p.file} ${name} logo loads` }).toBe(true);
           const box = await img.boundingBox();
+          if (home && name === 'header') {
+            // the tiles are square, as high as the lockup's tiles were, and a finger finds the link (44 px)
+            expect(box.width / box.height, `${p.file} tiles are square`).toBeCloseTo(1, 2);
+            expect(box.width, `${p.file} tiles`).toBeCloseTo(width >= 900 ? 56 : 46, 0);
+            const link = await page.locator('header .logo').boundingBox();
+            expect(Math.min(link.width, link.height), `${p.file} home link`).toBeGreaterThanOrEqual(44);
+            continue;
+          }
           // boundary: under 130 px the brand has another drawing, so this one is never narrower
           expect(box.width, `${p.file} ${name} width`).toBeGreaterThanOrEqual(130);
           expect(box.width / box.height, `${p.file} ${name} keeps the lockup's proportions`).toBeCloseTo(681 / 212, 1);
         }
-        expect((await header.boundingBox()).width, `${p.file} header`).toBeCloseTo(width >= 900 ? 178 : 138, 0);
+        if (!home) expect((await header.boundingBox()).width, `${p.file} header`).toBeCloseTo(width >= 900 ? 178 : 138, 0);
       }
       expect(problems).toEqual([]);
     });
@@ -211,7 +222,29 @@ test.describe('Logo in the header and the footer', () => {
     expect(svg).toContain('viewbox="0 0 681 212"');
     expect(svg.match(/#bd894d/g)).toHaveLength(2);
     expect(svg).not.toMatch(/#c8553d|<text|<image|<script|href=/);
+    // the tiles alone, for the home page's bar: the same four tiles, and nothing a drawing should not carry
+    const tiles = (await readFile(path.join(dist, 'assets', 'art', 'xoday-bon-o.svg'), 'utf8')).toLowerCase();
+    expect(tiles).toContain('viewbox="0 0 212 212"');
+    expect(tiles.match(/#bd894d/g)).toHaveLength(2);
+    expect(tiles).not.toMatch(/#c8553d|<text|<image|<script|<foreignobject|href=|\son[a-z]+=/);
   });
+
+  for (const [file, call] of [['index.html', 'Ai gọi Xô đó?'], ['en/index.html', 'Who’s calling Xô?']]) {
+    test(`${file}: the first screen writes "Xô đây" once, in the answer; the bar has no word beside the tiles`, async ({ page }) => {
+      // owner, 2026-12-25: the wordmark, the answer and the sign looked alike; the sign belongs to the drawing and stays
+      await page.setViewportSize({ width: 393, height: 667 });
+      await page.goto(file);
+      const said = (await page.locator('.dau-web, .mo-dau').allInnerTexts()).join(' ').normalize('NFC');
+      expect(said.match(/xô đây/giu)).toEqual(['Xô đây']);
+      await expect(page.locator('.mo-dau .goi')).toHaveText(call);
+      const answer = page.locator('.mo-dau .o-noi');
+      await expect(answer).toHaveText('Có Xô đây!');
+      // Vietnamese words on the English page say which language they are, for a screen reader
+      if (file.startsWith('en/')) await expect(answer.locator('[lang="vi"]')).toHaveText('Có Xô đây!');
+      await expect(page.locator('header .logo')).toHaveAccessibleName(file.startsWith('en/') ? `${NAME}, home page` : `${NAME}, về trang chủ`);
+      await expect(page.locator('header .logo')).toHaveText('');
+    });
+  }
 
   test('the logo link goes home from any page, with the mouse and with the keyboard', async ({ page }) => {
     await page.goto('thuc-don.html');
@@ -271,7 +304,7 @@ test.describe('Structured data (schema.org) for crawlers', () => {
       '@context': 'https://schema.org',
       '@type': 'CafeOrCoffeeShop',
       name: NAME,
-      slogan: 'Bạn gọi, Xô đây.',
+      slogan: 'Ai gọi Xô đó, có Xô đây.',
       url: BASE_URL,
       image: `${BASE_URL}assets/og.png`,
       address: { '@type': 'PostalAddress', streetAddress: '93 Marina, Ecopark', addressLocality: 'Văn Giang, Hưng Yên', addressCountry: 'VN' },

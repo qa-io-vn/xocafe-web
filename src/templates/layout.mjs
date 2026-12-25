@@ -32,10 +32,15 @@ export function csp(data) {
   return ["default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", "img-src 'self'", `connect-src ${connect}`, "form-action 'self'", "base-uri 'self'", "object-src 'none'"].join('; ');
 }
 
-/** The logo is the brand's drawing; the link carries the name. */
+/**
+ * The logo is the brand's drawing; the link carries the name.
+ * On the home page the bar shows the four tiles alone (`mark`): the answer tile right under it already says the name,
+ * and the sign in the drawing says it again (owner, 2026-12-25: too many look-alike "xô đây" on one screen).
+ */
 const LOGO = [681, 212];
-const logo = (ctx, lazy = false) =>
-  `<a class="logo" href="index.html" aria-label="${esc(ctx.data.site.name)}, ${esc(ctx.W.nav.home)}"><img src="${ctx.A}xoday-logo-ngang.svg" width="${LOGO[0]}" height="${LOGO[1]}" alt=""${lazy ? ' loading="lazy"' : ''}></a>`;
+const MARK = [212, 212];
+const logo = (ctx, lazy = false, mark = false) =>
+  `<a class="logo${mark ? ' logo--o' : ''}" href="index.html" aria-label="${esc(ctx.data.site.name)}, ${esc(ctx.W.nav.home)}"><img src="${ctx.A}${mark ? 'xoday-bon-o.svg' : 'xoday-logo-ngang.svg'}" width="${(mark ? MARK : LOGO)[0]}" height="${(mark ? MARK : LOGO)[1]}" alt=""${lazy ? ' loading="lazy"' : ''}></a>`;
 
 /** schema.org description of the café for crawlers: only what data/site.json already says; a missing fact has no entry. */
 export function businessJsonLd(data) {
@@ -69,7 +74,7 @@ function header(ctx, page) {
   const more = ctx.lang === 'vi' ? `<ul class="nav__more" aria-label="${esc(n.more)}">${MORE.map((m) => `<li><a href="${m.file}"${current(m.key)}>${esc(m.label)}</a></li>`).join('')}</ul>` : '';
   return `<header class="dau-web">
   <div class="khoang">
-    ${logo(ctx)}
+    ${logo(ctx, false, page.key === 'home')}
     <div class="dau-web__phone">${en}<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="${esc(n.open)}" data-open="${esc(n.open)}" data-close="${esc(n.close)}"><i></i><i></i><i></i></button></div>
     <nav class="nav" id="site-nav" aria-label="${esc(n.main)}">
       <ul class="nav__main"><li><a href="thuc-don.html"${current('menu')}>${esc(n.menu)}</a></li><li><a href="index.html#ghe-quan">${esc(n.visit)}</a></li><li><a href="cau-chuyen.html"${current('story')}>${esc(n.story)}</a></li><li class="nav__en">${en}</li></ul>
@@ -101,8 +106,8 @@ function footer(ctx) {
 
 /** What the share image (src/static/og.png, made by scripts/make-og.mjs) shows. */
 const OG_IMAGE_ALT = {
-  vi: (data) => `Logo ${data.site.name}, lời chào “Bạn gọi, Xô đây.” và hình vẽ quán buổi tối`,
-  en: (data) => `The ${data.site.name} logo, the greeting “Bạn gọi, Xô đây.” and a drawing of the café in the evening`,
+  vi: (data) => `Bốn ô logo ${data.site.name}, lời chào “Ai gọi Xô đó? Có Xô đây!” và hình vẽ quán buổi tối`,
+  en: (data) => `The four tiles of the ${data.site.name} logo, the greeting “Ai gọi Xô đó? Có Xô đây!” and a drawing of the café in the evening`,
 };
 
 const FONTS = ['patrick-hand-400-latin', 'baloo-2-800-latin', 'be-vietnam-pro-400-latin'];
